@@ -1,0 +1,28 @@
+# Lean / Lake build outputs
+/.lake/
+/build/
+*.olean
+*.ilean
+*.trace
+
+# Compiled C++ binaries
+k3_vns_pro
+*.o
+*.out
+
+# LaTeX auxiliary files (keep paper.pdf)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.nav
+*.snm
+*.synctex.gz
+*.toc
+
+# Python & OS
+__pycache__/
+*.pyc
+.DS_Store

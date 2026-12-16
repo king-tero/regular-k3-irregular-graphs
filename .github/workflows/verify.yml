@@ -1,0 +1,76 @@
+name: Verify proofs and witnesses
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  python-and-audit:
+    name: Python verifier, C++ build, and Lean hygiene audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify all 19 witnesses, symbolic certificate, and G_0 (n=82,993)
+        run: python3 verify_k3.py
+
+      - name: Check zero sorry / admit / native_decide / custom axioms
+        run: |
+          python3 - <<'EOF'
+          import pathlib, re
+          for fn in ["GeneralTheorems.lean", "RefutationOpenProblem2.lean", "InfiniteFamily.lean"]:
+              txt = pathlib.Path(fn).read_text()
+              no_blk = re.sub(r"/-.*?-/", "", txt, flags=re.S)
+              no_cmt = re.sub(r"--[^\n]*", "", no_blk)
+              hits = re.findall(r"\b(sorry|admit|native_decide|axiom|sorryAx)\b", no_cmt)
+              assert not hits, f"Forbidden token in {fn}: {hits}"
+              print(f"OK {fn}: clean")
+          EOF
+
+      - name: Build C++17 VNS solver
+        run: g++ -O3 -std=c++17 -pthread k3_vns_pro.cpp -o k3_vns_pro
+
+  lean-verify:
+    name: Lean 4 + Mathlib kernel verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan and pinned Lean toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+
+      - name: Fetch prebuilt Mathlib cache
+        run: lake exe cache get
+
+      - name: Build all Lean 4 targets and verify axioms
+        run: |
+          set -o pipefail
+          # Build sequentially to keep peak RAM well under runner limits
+          {
+            lake build GeneralTheorems
+            lake build RefutationOpenProblem2
+            lake build InfiniteFamily
+          } 2>&1 | tee lean_build.log
+          # Confirm all 13 exported theorems depend ONLY on standard Lean axioms
+          # (Lake may wrap long axiom lists across multiple lines)
+          python3 - <<'EOF'
+          import pathlib, re
+          log = pathlib.Path("lean_build.log").read_text()
+          matches = re.findall(r"'([^']+)' depends on axioms: \[([^\]]+)\]", log, flags=re.S)
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for thm, raw in matches:
+              axs = {a.strip() for a in raw.split(",") if a.strip()}
+              print(f"  {thm}: {sorted(axs)}")
+              assert axs <= allowed, f"Non-standard axioms for {thm}: {axs - allowed}"
+          assert len(matches) == 13, f"Expected 13 audited theorems, found {len(matches)}"
+          print(f"ALL {len(matches)} EXPORTED THEOREMS VERIFIED WITH STANDARD AXIOMS ONLY.")
+          EOF

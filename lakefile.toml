@@ -1,0 +1,21 @@
+name = "regular_k3_irregular_graphs"
+version = "1.0.0"
+keywords = ["math", "combinatorics", "graph-theory", "lean4"]
+defaultTargets = ["GeneralTheorems", "RefutationOpenProblem2", "InfiniteFamily"]
+
+[leanOptions]
+pp.unicode.fun = true
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.34.1"
+
+[[lean_lib]]
+name = "GeneralTheorems"
+
+[[lean_lib]]
+name = "RefutationOpenProblem2"
+
+[[lean_lib]]
+name = "InfiniteFamily"

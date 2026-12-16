@@ -1,0 +1,809 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem,xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black,pdfencoding=auto]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{question}[theorem]{Question}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclarePairedDelimiter{\ceil}{\lceil}{\rceil}
+\DeclarePairedDelimiter{\floor}{\lfloor}{\rfloor}
+
+\title{Regular $K_3$-irregular graphs with fewer triangles than edges,\\
+and a $9$-regular example of order $22$}
+
+\author{Bernardo Quintero\\[2pt]
+\small Independent Research\\
+\small \texttt{bernardo.quintero@gmail.com}}
+
+\date{December 16, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A finite simple graph $G = (V,E)$ is \emph{$K_3$-irregular} (or \emph{triangle-distinct}) if its vertices belong to pairwise distinct numbers of triangles. We settle two open problems recently posed by Hak, Kozerenko, and Serdiuk concerning regular $K_3$-irregular graphs, and establish general structural bounds on their triangle-to-edge ratio $T(G)/|E(G)|$.
+
+First, we strongly refute Question~2 of Hak, Kozerenko, and Serdiuk (\emph{Regular $K_3$-irregular graphs}, arXiv:2507.18776), which asked whether every regular $K_3$-irregular graph satisfies $T(G) > |E(G)|$. Using parallel variable neighborhood search, we construct $19$ explicit connected regular $K_3$-irregular graphs with $T(G) \le |E(G)|$, including strict counterexamples $T(G) < |E(G)|$ for every regularity $9 \le r \le 20$ and for $r = 22$; at the minimum regularity $r = 9$ and original order $n = 24$, we obtain $G_{24,9}$ with $|E| = 108$ and $T = 100$ ($T/|E| = 25/27$), while $(n,r) = (38,16)$ achieves $T/|E| = 63/76 \approx 0.8289$ and $(n,r) = (46,20)$ achieves $T - |E| = -70$. Moreover, inspired by the unbalanced near-bipartite structure of these examples, we give an explicit closed-form infinite family of connected $(18k)$-regular $K_3$-irregular graphs of order $n = 48k + 1$ for every $k = 1729(2s + 1)$ ($s \ge 0$) with $|E| = 432k^2 + 9k$ and $T = 420k^2 - 207k < \frac{35}{36}|E|$, proving that $\liminf T(G)/|E(G)| \le 35/36$ and that $|E(G)| - T(G) = \Omega(n^2)$ is unbounded.
+
+Complementing this refutation, we prove that every finite regular $K_3$-irregular graph unconditionally satisfies $T(G) \ge \frac{2}{3}|E(G)|$, and that every such graph with $n \ge 2$ and $T(G) \le |E(G)|$ is necessarily connected and lies in the narrow order window $2r \le n \le 3r + 1$.
+
+Second, we construct a connected $9$-regular $K_3$-irregular graph $G_{22,9}$ on $n = 22$ vertices (with $|E| = T = 99$ and consecutive $K_3$-degrees $3,\dots,24$; its complement is connected, $12$-regular, with $T = 253$). This resolves the $n = 22$ case of the open problem in Hak, Kozerenko, and Serdiuk (\emph{There is no $8$-regular $K_3$-irregular graph}, arXiv:2609.37978), lowering the minimum known order of a $9$-regular $K_3$-irregular graph from $24$ to $22$ and reducing the complete determination of the smallest regular $K_3$-irregular graph to the single remaining case $(n,r) = (20,9)$.
+
+All general theorems, the infinite family theorem (for all $s \in \mathbb{N}$), and five key explicit witnesses (including $G_{22,9}$, $\overline{G_{22,9}}$, $G_{24,9}$, $G_{24,10}$, $G_{38,16}$, and $G_{46,20}$) are formally verified in Lean~4 with Mathlib (v4.34.1) using zero \texttt{sorry}, zero \texttt{native\_decide}, and only the standard axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+\end{abstract}
+
+\section{Introduction}
+
+By the pigeonhole principle, no simple graph on $n \ge 2$ vertices has pairwise distinct vertex degrees. Chartrand, Holbert, Oellermann, and Swart~\cite{Char:87} and Chartrand, Erd\H{o}s, and Oellermann~\cite{Char-Erd-Oell:88} introduced $F$-degrees as a natural generalization: for a fixed graph $F$ and a vertex $v$ of a finite simple graph $G = (V,E)$, the \emph{$F$-degree} of $v$ is the number of subgraphs of $G$ isomorphic to $F$ that contain $v$. When $F = K_3$, we denote by
+\[
+  t_G(v) \coloneqq |\{\{u,w\} \subseteq N_G(v) : uw \in E(G)\}|
+\]
+the \emph{$K_3$-degree} (or \emph{triangle-degree}) of $v$, and by $T(G) \coloneqq \frac{1}{3}\sum_{v \in V(G)} t_G(v)$ the total number of triangles in $G$. A graph $G$ is \emph{$K_3$-irregular} (or \emph{triangle-distinct}) if $t_G(u) \ne t_G(v)$ for all distinct $u, v \in V(G)$; see also~\cite{dist-triangle:2024}.
+
+Chartrand, Erd\H{o}s, and Oellermann~\cite{Char-Erd-Oell:88} asked whether there exist \emph{regular} $K_3$-irregular graphs. After foundational observations on triangles in complements by Nair and Vijayakumar~\cite{Nair:94}, Stevanovi\'c, Ghebleh, Caporossi, Vijayakumar, and Stevanovi\'c~\cite{reg-triangle:24} gave the first explicit examples via variable neighborhood search, including a $10$-regular example on $21$ vertices. Subsequently, Hak, Kozerenko, and Serdiuk~\cite{Hak:25} proved that no $r$-regular $K_3$-irregular graph exists for $r \le 7$, discovered the first $9$-regular example (on $n = 24$ vertices, with $|E| = 108$ and $T = 116$), and posed four open questions in~\cite{Hak:25}, Section~7. Two of those questions were recently resolved in September--October~2026: Hak, Kozerenko, and Serdiuk~\cite{Hak:26} eliminated $r = 8$ by ILP-assisted case analysis (Question~1), while Zhang~\cite{Zhang:26} constructed $r$-regular $K_3$-irregular graphs for every $r \ge 9$ (Question~3). Together, these establish the exact regularity threshold: an $r$-regular $K_3$-irregular graph exists if and only if $r \ge 9$.
+
+Two concrete open questions remained from~\cite{Hak:25,Hak:26}:
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Open Problem~2 of~\cite{Hak:25} (Section~7, Question~2):}
+  \emph{``Is the number of triangles in a regular $K_3$-irregular graph always greater than the number of edges? All our found graphs satisfy this property.''}
+  \item \textbf{Minimum order for $r = 9$ in~\cite{Hak:26} (Section~5):}
+  Because regularity $r \le 8$ is impossible and regularity/$K_3$-irregularity is closed under complementation, every regular $K_3$-irregular graph has $n \ge 20$ vertices (\cite{Hak:26}, Theorem~5.1). Since $(n,r) = (21,10)$ exists~\cite{reg-triangle:24} and $(n,r) = (24,9)$ was the smallest known $9$-regular graph~\cite{Hak:25}, Hak, Kozerenko, and Serdiuk highlighted resolving the existence of $9$-regular $K_3$-irregular graphs on $n = 20$ and $n = 22$ vertices as the final step toward determining the smallest regular $K_3$-irregular graphs.
+\end{enumerate}
+
+\subsection{Main results}
+
+In this note we completely resolve~(a) in the negative (both concretely across small regularities and asymptotically via an explicit infinite family), establish sharp companion lower bounds on $T(G)/|E(G)|$, and resolve the $n = 22$ case of~(b).
+
+\begin{theorem}[Strong refutation of Open Problem~2 for small regularities]\label{thm:concrete}
+There exist connected $r$-regular $K_3$-irregular graphs with $T(G) < |E(G)|$ for every $r \in \{9, 10, \dots, 20\} \cup \{22\}$. In particular:
+\begin{itemize}
+  \item For $(n,r) = (24,9)$, there is a connected graph $G_{24,9}$ with $|E| = 108$, $T = 100$ ($T - |E| = -8$, $T/|E| = 25/27 \approx 0.9259$), and consecutive $K_3$-degrees $1,2,\dots,24$.
+  \item For $(n,r) = (24,10)$, there is a connected graph $G_{24,10}$ with $|E| = 120$, $T = 108$ ($T/|E| = 9/10 = 0.9000$), and consecutive $K_3$-degrees $2,3,\dots,25$.
+  \item For $(n,r) = (38,16)$, there is a connected graph $G_{38,16}$ with $|E| = 304$ and $T = 252$, achieving $T/|E| = 63/76 \approx 0.8289 < 0.83$.
+  \item For $(n,r) = (46,20)$, there is a connected graph $G_{46,20}$ with $|E| = 460$ and $T = 390$, achieving $T - |E| = -70$.
+\end{itemize}
+\end{theorem}
+
+\begin{theorem}[Explicit infinite family with $T(G) < \frac{35}{36}|E(G)|$]\label{thm:infinite}
+For every integer $s \ge 0$, set $t = 2s + 1$ and $k = 1729\,t$ (where $1729 = 91 \cdot 19$). There exists an explicitly constructed connected $(18k)$-regular $K_3$-irregular simple graph $\mathcal{G}_s$ of order $n = 48k + 1$ satisfying
+\[
+  |E(\mathcal{G}_s)| = 432k^2 + 9k, \qquad T(\mathcal{G}_s) = 420k^2 - 207k.
+\]
+Consequently, for every $s \ge 0$,
+\[
+  36\,T(\mathcal{G}_s) = 35\,|E(\mathcal{G}_s)| - 7767k < 35\,|E(\mathcal{G}_s)|,
+\]
+so $T(\mathcal{G}_s)/|E(\mathcal{G}_s)| < 35/36 \approx 0.9722$, and
+\[
+  |E(\mathcal{G}_s)| - T(\mathcal{G}_s) = 12k(k + 18) = \frac{(n-1)^2}{192} + \frac{9(n-1)}{2} = \Omega(n^2).
+\]
+In particular, $\liminf T(G)/|E(G)| \le 35/36$ over connected regular $K_3$-irregular graphs.
+\end{theorem}
+
+The smallest graph $\mathcal{G}_0$ ($s = 0$, $k = 1729$) has $n = 82{,}993$ vertices, regularity $r = 31{,}122$, $|E| = 1{,}291{,}454{,}073$ edges, and $T = 1{,}255{,}207{,}317$ triangles ($T/|E| \approx 0.971933$).
+
+\begin{theorem}[Universal lower bound, order window, and connectivity]\label{thm:bounds}
+Let $G$ be any finite $r$-regular $K_3$-irregular simple graph on $n$ vertices.
+\begin{enumerate}[label=(\roman*)]
+  \item \emph{(Universal lower bound)} Unconditionally, $T(G) \ge \frac{2}{3}|E(G)|$ (i.e., $3T(G) \ge 2|E(G)|$).
+  \item \emph{(Exact order window)} If $n \ge 2$ and $T(G) \le |E(G)|$, then $2r \le n \le 3r + 1$.
+  \item \emph{(Automatic connectivity)} If $n \ge 1$ and $T(G) \le |E(G)|$, then $G$ is connected.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[A $9$-regular $K_3$-irregular graph of order $22$]\label{thm:n22}
+There exists a connected $9$-regular $K_3$-irregular graph $G_{22,9}$ on $n = 22$ vertices with $|E(G_{22,9})| = T(G_{22,9}) = 99$ and consecutive $K_3$-degrees $3,4,\dots,24$. Its complement $\overline{G_{22,9}}$ is a connected $12$-regular $K_3$-irregular graph on $22$ vertices with $|E| = 132$, $T = 253$, and $K_3$-degrees $24,25,\dots,45$.
+\end{theorem}
+
+Every theorem above is accompanied by a complete, machine-checked formal proof in Lean~4 + Mathlib (Section~\ref{sec:lean})---covering Theorems~\ref{thm:infinite}--\ref{thm:n22} in full and all four highlighted counterexamples of Theorem~\ref{thm:concrete}---with zero \texttt{sorry} and zero \texttt{native\_decide}.
+
+\section{General bounds and structural properties}\label{sec:bounds}
+
+We recall two short elementary facts for any finite $r$-regular $K_3$-irregular graph $G = (V,E)$ of order $n \ge 2$, following~\cite{Nair:94,Hak:25}.
+
+\begin{lemma}[Preliminary bounds~\cite{Nair:94,Hak:25}]\label{lem:prelim}
+Let $G = (V,E)$ be a finite $r$-regular $K_3$-irregular graph of order $n$.
+\begin{enumerate}[label=(\alph*)]
+  \item For every $v \in V$, $t_{\overline{G}}(v) = \binom{n-1}{2} - \frac{3}{2}r(n-r-1) - t_G(v)$; hence $\overline{G}$ is $(n-1-r)$-regular and $K_3$-irregular.
+  \item If $n \ge 2$, then $G$ contains neither false twins ($N(u) = N(v)$) nor true twins ($uv \in E$ and $N(u)\setminus\{v\} = N(v)\setminus\{u\}$). Consequently, for every $v \in V$,
+  \begin{equation}\label{eq:td-bounds}
+    2r^2 - nr + (n - r - 1) \;\le\; 2t_G(v) \;\le\; r(r - 2).
+  \end{equation}
+  \item If $n \ge 2$, then $r \ge 5$ and $n \ge r + 3$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(a) is~\cite{Nair:94}, Corollary~2.5. For~(b), if $u \ne v$ are false twins then $G[N(u)] = G[N(v)]$ so $t_G(u) = t_G(v)$; if they are true twins then swapping $u$ and $v$ is an isomorphism $G[N(u)] \cong G[N(v)]$, again giving $t_G(u) = t_G(v)$. Fix $v \in V$ and partition $V = \{v\} \sqcup A \sqcup B$ with $A = N_G(v)$ ($|A| = r$) and $B = V \setminus (\{v\} \cup A)$ ($|B| = n - r - 1$). Every $a \in A$ has $\deg_{G[A]}(a) \le r - 2$ (otherwise $a$ and $v$ are true twins), so $2t_G(v) = \sum_{a \in A} \deg_{G[A]}(a) \le r(r - 2)$. Similarly, no $b \in B$ is isolated in $G[B]$ (otherwise $N_G(b) = A$, making $b$ and $v$ false twins), so $2|E(G[B])| \ge |B| = n - r - 1$. Double-counting edges between $A$ and $B$ yields
+\[
+  r(r - 1) - 2t_G(v) = |E(A,B)| = r(n - r - 1) - 2|E(G[B])|,
+\]
+and substituting $2|E(G[B])| \ge n - r - 1$ gives $2t_G(v) \ge 2r^2 - nr + (n - r - 1)$.
+
+For~(c), since $n \ge 2$ and $G$ has no false twins, $r \ge 1$; since $G$ has no true twins, $G \ne K_{r+1}$, so $B \ne \emptyset$. Because $G[B]$ has no isolated vertices, $|B| \ge 2$, giving $n = r + 1 + |B| \ge r + 3$. Meanwhile, the $n$ distinct integers $t_G(v)$ lie in $[0, \floor{r(r-2)/2}]$, so $r + 3 \le n \le \floor{r(r-2)/2} + 1$, forcing $2(r + 2) \le r(r - 2)$, i.e., $r^2 - 4r - 4 \ge 0$, hence $r \ge 5$.
+\end{proof}
+
+Note that Lemma~\ref{lem:prelim}(c) is completely elementary and suffices for Theorem~\ref{thm:bounds} without appealing to the computer-assisted elimination of $r \in \{7,8\}$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:bounds}]
+For any injective map $f : V \to \mathbb{N}$ with $f(v) \ge m_0$ for all $v \in V$, the shifted values $f(v) - m_0$ are $n$ distinct nonnegative integers, so
+\begin{equation}\label{eq:sum-inj}
+  6T(G) = 2\sum_{v \in V} t_G(v) \;\ge\; n\bigl(2m_0 + n - 1\bigr).
+\end{equation}
+First suppose $n \ge 2$ and $n \le 2r - 1$. By Lemma~\ref{lem:prelim}(b)--(c), $r \ge 5$ and every vertex satisfies $2t_G(v) \ge 2r^2 - nr + (n - r - 1) > 0$. Taking $m_0 = \min_v t_G(v)$ in~\eqref{eq:sum-inj} gives
+\begin{align*}
+  6\bigl(T(G) - |E(G)|\bigr)
+    &\ge n\bigl(2r^2 - nr + (n - r - 1) + (n - 1) - 3r\bigr) \\
+    &= n\bigl((r - 2)(2r - 1 - n) + (r - 4)\bigr) \;\ge\; n(r - 4) \;>\; 0,
+\end{align*}
+because $r \ge 5$ and $2r - 1 - n \ge 0$. Thus $T(G) > |E(G)|$ whenever $2 \le n \le 2r - 1$.
+
+Now prove~(ii): if $n \ge 2$ and $T(G) \le |E(G)|$, then $n \ge 2r$ by what was just shown. Taking $m_0 = 0$ in~\eqref{eq:sum-inj} yields $n(n - 1) \le 6T(G) \le 6|E(G)| = 3nr$, so $n \le 3r + 1$.
+
+Next prove~(i): if $n \le 1$, then $T(G) = |E(G)| = 0$. If $2 \le n \le 2r - 1$, then $T(G) > |E(G)| \ge \frac{2}{3}|E(G)|$. If $n = 2r$, then~\eqref{eq:td-bounds} gives $2m_0 \ge r - 1$, so~\eqref{eq:sum-inj} yields
+\[
+  6T(G) \ge n(r - 1 + 2r - 1) = n(3r - 2) \ge 2nr = 4|E(G)|
+\]
+(since $r \ge 5$), indeed $T(G) \ge \frac{3r-2}{3r}|E(G)|$. Finally, if $n \ge 2r + 1$, then~\eqref{eq:sum-inj} with $m_0 = 0$ gives $6T(G) \ge n(n - 1) \ge 2nr = 4|E(G)|$. In every case $3T(G) \ge 2|E(G)|$.
+
+Finally prove~(iii): assume $n \ge 1$ and $T(G) \le |E(G)|$. If $n = 1$ (or $r = 0$, which forces $n = 1$ by $K_3$-irregularity), $G$ is connected. Otherwise $n \ge 2$ and $n \le 3r + 1$ by~(ii). Suppose for contradiction that $G$ has connected components $C_1, \dots, C_s$ with $s \ge 2$. Since triangles are contained within single components, each induced subgraph $G[C_i]$ is $r$-regular and $K_3$-irregular, and has $|C_i| \ge 2$ (as $r \ge 5$). By Lemma~\ref{lem:prelim}(c), $|C_i| \ge r + 3$ for every $i$. Since $s \ge 2$, every component satisfies
+\[
+  2 \;\le\; |C_i| \;\le\; n - (r + 3) \;\le\; (3r + 1) - (r + 3) \;=\; 2r - 2 \;<\; 2r.
+\]
+Hence $T(G[C_i]) > |E(G[C_i])|$ for every $i = 1, \dots, s$. Summing over $i$ gives $T(G) = \sum_{i=1}^s T(G[C_i]) > \sum_{i=1}^s |E(G[C_i])| = |E(G)|$, a contradiction.
+\end{proof}
+
+\begin{remark}
+The lower bound $T(G) \ge \frac{2}{3}|E(G)|$ is the exact limit of the distinctness inequality $3T \ge \binom{n}{2}$ at the left end of the near-bipartite regime $n = 2r + 1$: equality requires $n = 2r + 1$ (so $r$ even, $3 \mid r(2r+1)$) and the full consecutive spectrum $\{\,0,1,\dots,2r\,\}$. Whether $\inf T(G)/|E(G)| = 2/3$ is attained asymptotically remains open (Section~\ref{sec:open}). Also note that at $n = 2r$, our proof shows $T(G) \ge \frac{3r-2}{3r}|E(G)|$, allowing at most a deficit of $|E(G)| - T(G) \le \frac{2}{3}r$, whereas for $n \ge 2r + 1$ the floor $T_{\min}(n) \coloneqq \ceil{n(n-1)/6}$ drops to $\frac{2}{3}|E(G)|$ and then rises back to $|E(G)|$ at $n = 3r + 1$.
+\end{remark}
+
+\section{Explicit counterexamples for \texorpdfstring{$9 \le r \le 20$ and $r = 22$}{9 <= r <= 20 and r = 22}}\label{sec:concrete}
+
+By Theorem~\ref{thm:bounds}(ii), for $r = 9$ any graph with $T(G) \le |E(G)|$ must have even order $n \in \{18, 20, 22, 24, 26, 28\}$ (and $n \ge 20$ by~\cite{Hak:26}). The first $9$-regular $K_3$-irregular graph, constructed by Hak et~al.~\cite{Hak:25} (Table~1), has $n = 24$, $|E| = 108$, and $T = 116$ ($T - |E| = +8$).
+
+Our variable neighborhood search (Section~\ref{sec:comp}) immediately refuted $T(G) > |E(G)|$ at the exact same parameters $(n,r) = (24,9)$, producing the connected graph $G_{24,9}$ in Table~\ref{tab:ce24r9} with $|E| = 108$, $T = 100$ ($T - |E| = -8$, $T/|E| = 25/27 \approx 0.9259$), diameter~$3$, clique number $\omega(G_{24,9}) = 6$, and consecutive $K_3$-degrees $t(v) = v + 1 \in \{1,2,\dots,24\}$. Its \texttt{graph6} encoding is
+\[\texttt{\footnotesize W\allowbreak{}l\allowbreak{}U\allowbreak{}l\allowbreak{}T\allowbreak{}P\allowbreak{}V\allowbreak{}P\allowbreak{}Q\allowbreak{}m\allowbreak{}I\allowbreak{}W\allowbreak{}i\allowbreak{}B\allowbreak{}i\allowbreak{}?\allowbreak{}T\allowbreak{}B\allowbreak{}q\allowbreak{}\_\allowbreak{}E\allowbreak{}O\allowbreak{}\textasciigrave{}\allowbreak{}U\allowbreak{}?\allowbreak{}o\allowbreak{}W\allowbreak{}h\allowbreak{}a\allowbreak{}G\allowbreak{}M\allowbreak{}\textbar{}\allowbreak{}?\allowbreak{}c\allowbreak{}@\allowbreak{}]\allowbreak{}A\allowbreak{}v\allowbreak{}g\allowbreak{}O\allowbreak{}@\allowbreak{}a\allowbreak{}\textbar{}\allowbreak{}A\allowbreak{}C\allowbreak{}J\allowbreak{}t}.\]
+Notice that $T = 100$ is only $8$ above the unconditional distinctness floor $\ceil{24\cdot 23/6} = 92$, and $16$ below the baseline of~\cite{Hak:25}.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Adjacency lists and $K_3$-degrees of the connected $9$-regular $K_3$-irregular graph $G_{24,9}$ ($|E| = 108$, $T = 100$, $T - |E| = -8$, $T/|E| = 25/27$). Vertices are ordered so that $t(v) = v + 1$ for $0 \le v \le 23$.}
+\label{tab:ce24r9}
+\begin{tabular}{rrl@{\qquad}rrl}
+\toprule
+$v$ & $t(v)$ & Neighbors of $v$ & $v$ & $t(v)$ & Neighbors of $v$ \\
+\midrule
+0 & 1 & 1, 3, 5, 6, 7, 12, 13, 14, 17 & 12 & 13 & 0, 2, 4, 10, 11, 14, 15, 19, 21 \\
+1 & 2 & 0, 2, 4, 8, 9, 10, 11, 15, 16 & 13 & 14 & 0, 2, 4, 15, 16, 18, 20, 22, 23 \\
+2 & 3 & 1, 3, 5, 6, 7, 12, 13, 14, 20 & 14 & 15 & 0, 2, 4, 9, 10, 11, 12, 19, 21 \\
+3 & 4 & 0, 2, 4, 8, 10, 11, 15, 18, 23 & 15 & 16 & 1, 3, 12, 13, 16, 17, 20, 22, 23 \\
+4 & 5 & 1, 3, 5, 6, 7, 12, 13, 14, 21 & 16 & 17 & 1, 6, 11, 13, 15, 17, 20, 22, 23 \\
+5 & 6 & 0, 2, 4, 8, 9, 10, 18, 19, 20 & 17 & 18 & 0, 8, 9, 15, 16, 18, 20, 22, 23 \\
+6 & 7 & 0, 2, 4, 8, 10, 11, 16, 19, 21 & 18 & 19 & 3, 5, 8, 9, 13, 17, 20, 22, 23 \\
+7 & 8 & 0, 2, 4, 8, 9, 10, 11, 19, 21 & 19 & 20 & 5, 6, 7, 9, 10, 11, 12, 14, 21 \\
+8 & 9 & 1, 3, 5, 6, 7, 17, 18, 22, 23 & 20 & 21 & 2, 5, 13, 15, 16, 17, 18, 22, 23 \\
+9 & 10 & 1, 5, 7, 14, 17, 18, 19, 21, 22 & 21 & 22 & 4, 6, 7, 9, 10, 11, 12, 14, 19 \\
+10 & 11 & 1, 3, 5, 6, 7, 12, 14, 19, 21 & 22 & 23 & 8, 9, 13, 15, 16, 17, 18, 20, 23 \\
+11 & 12 & 1, 3, 6, 7, 12, 14, 16, 19, 21 & 23 & 24 & 3, 8, 13, 15, 16, 17, 18, 20, 22 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Extending our search across $9 \le r \le 22$ inside the window $2r \le n \le 3r + 1$ produced $19$ verified connected regular $K_3$-irregular graphs with $T(G) \le |E(G)|$, including strict counterexamples ($T < |E|$) for all twelve consecutive regularities $r = 9, 10, \dots, 20$ and for $r = 22$ (Table~\ref{tab:all-witnesses}; full \texttt{graph6} strings in Appendix~\ref{app:g6}).
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{All $19$ independently verified connected regular $K_3$-irregular graphs with $T(G) \le |E(G)|$. Here $T_{\min} = \ceil{n(n-1)/6}$ is the distinctness floor, $\mathrm{diam}$ is the diameter, $\omega$ is the exact clique number, and ``Cut'' reports a large bipartition cut $(|L|,|R|)$ found by local search. Superscript $^\star$ marks consecutive $K_3$-degree intervals; $^\dagger$ marks graphs additionally verified in Lean~4 (\texttt{RefutationOpenProblem2.lean}).}
+\label{tab:all-witnesses}
+\begin{tabular}{lrrrlrrrrcl}
+\toprule
+$(n, r)$ & $|E|$ & $T$ & $T{-}|E|$ & $T/|E|$ & $T_{\min}$ & $\mathrm{diam}$ & $\omega$ & Cut (\% of $|E|$) & $(|L|,|R|)$ & $K_3$-deg range \\
+\midrule
+\textbf{(22, 9)}$^\dagger$ & 99 & 99 & $0$ & $1$ (1.0000) & 77 & 3 & 6 & 77 (77.8\%) & $(11,11)$ & $[3,24]^\star$ \\
+\textbf{(24, 9)}$^\dagger$ & 108 & 100 & $-8$ & $25/27$ (0.9259) & 92 & 3 & 6 & 86 (79.6\%) & $(12,12)$ & $[1,24]^\star$ \\
+(23, 10) & 115 & 115 & $0$ & $1$ (1.0000) & 85 & 3 & 6 & 94 (81.7\%) & $(11,12)$ & $[4,26]^\star$ \\
+(24, 10)$^\dagger$ & 120 & 108 & $-12$ & $9/10$ (0.9000) & 92 & 3 & 5 & 98 (81.7\%) & $(11,13)$ & $[2,25]^\star$ \\
+(26, 10) & 130 & 127 & $-3$ & $127/130$ (0.9769) & 109 & 3 & 6 & 102 (78.5\%) & $(13,13)$ & $[2,28]$ \\
+(28, 11) & 154 & 150 & $-4$ & $75/77$ (0.9740) & 126 & 3 & 6 & 124 (80.5\%) & $(14,14)$ & $[2,32]$ \\
+(28, 12) & 168 & 164 & $-4$ & $41/42$ (0.9762) & 126 & 2 & 5 & 140 (83.3\%) & $(13,15)$ & $[4,33]$ \\
+(32, 13) & 208 & 190 & $-18$ & $95/104$ (0.9135) & 166 & 3 & 5 & 175 (84.1\%) & $(15,17)$ & $[1,37]$ \\
+(32, 14) & 224 & 198 & $-26$ & $99/112$ (0.8839) & 166 & 3 & 5 & 198 (88.4\%) & $(15,17)$ & $[3,36]$ \\
+(34, 14) & 238 & 202 & $-36$ & $101/119$ (0.8487) & 187 & 3 & 4 & 204 (85.7\%) & $(16,18)$ & $[1,39]$ \\
+(36, 15) & 270 & 224 & $-46$ & $112/135$ (0.8296) & 210 & 3 & 5 & 234 (86.7\%) & $(18,18)$ & $[1,37]$ \\
+\textbf{(38, 16)}$^\dagger$ & 304 & 252 & $-52$ & $63/76$ (0.8289) & 235 & 3 & 4 & 270 (88.8\%) & $(18,20)$ & $[1,43]$ \\
+(40, 17) & 340 & 287 & $-53$ & $287/340$ (0.8441) & 260 & 3 & 5 & 305 (89.7\%) & $(19,21)$ & $[1,53]$ \\
+(42, 18) & 378 & 318 & $-60$ & $53/63$ (0.8413) & 287 & 3 & 4 & 342 (90.5\%) & $(20,22)$ & $[1,53]$ \\
+(44, 19) & 418 & 355 & $-63$ & $355/418$ (0.8493) & 316 & 3 & 5 & 384 (91.9\%) & $(22,22)$ & $[1,70]$ \\
+(44, 20) & 440 & 391 & $-49$ & $391/440$ (0.8886) & 316 & 3 & 4 & 406 (92.3\%) & $(21,23)$ & $[3,82]$ \\
+\textbf{(46, 20)}$^\dagger$ & 460 & 390 & $-70$ & $39/46$ (0.8478) & 345 & 3 & 4 & 424 (92.2\%) & $(22,24)$ & $[1,70]$ \\
+(48, 20) & 480 & 412 & $-68$ & $103/120$ (0.8583) & 376 & 3 & 4 & 434 (90.4\%) & $(23,25)$ & $[0,75]$ \\
+(50, 22) & 550 & 498 & $-52$ & $249/275$ (0.9055) & 409 & 3 & 4 & 512 (93.1\%) & $(24,26)$ & $[1,97]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two empirical features of Table~\ref{tab:all-witnesses} are noteworthy:
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{Triangle-free vertex:} $G_{48,20}$ achieves $\min_v t(v) = 0$ (an independent neighborhood $N(v)$), while $G_{22,9}$, $G_{24,9}$, $G_{23,10}$, and $G_{24,10}$ all realize completely consecutive $K_3$-degree sets.
+  \item \textbf{Unbalanced near-bipartite anatomy:} For $r \ge 14$, every low-ratio counterexample sits near $n \approx 2.3\,r$ and admits a bipartition $V = L \sqcup R$ capturing $85\%$--$93\%$ of all edges (e.g., $270/304 = 88.8\%$ for $G_{38,16}$, $424/460 = 92.2\%$ for $G_{46,20}$, $512/550 = 93.1\%$ for $G_{50,22}$); moreover, $9$ of the $11$ graphs with $r \ge 14$ (including every even-$r$ graph) have \emph{slightly unbalanced} parts $|R| - |L| = 2$ (while the odd-order $G_{23,10}$ has $|R| - |L| = 1$). By edge counting, a bipartition of an $r$-regular graph with $|R| - |L| = 1$ enforces $|E(G[R])| - |E(G[L])| = r/2$ (and $= r$ when $|R| - |L| = 2$), naturally offsetting the $K_3$-degree bands of $L$ and $R$ so they interleave without colliding. This exact observation directly motivated our analytic construction in Section~\ref{sec:infinite}.
+\end{enumerate}
+
+\section{An explicit infinite family with \texorpdfstring{$T(G) < \frac{35}{36}|E(G)|$}{T(G) < (35/36)|E(G)|}}\label{sec:infinite}
+
+We now prove Theorem~\ref{thm:infinite} by combining three elementary ingredients: (i) a \emph{zero-overlap bipartite-cut reduction} that linearizes all $K_3$-degrees, (ii) an \emph{offset running-sum matrix lemma} giving exact prescribed row sums and near-constant column sums, and (iii) a \emph{checkerboard two-scale slope decomposition} with a one-line offset $q$-split for the single extra vertex $z^*$.
+
+\subsection{Two elementary lemmas}
+
+\begin{lemma}[Zero-overlap linear reduction]\label{lem:zero-overlap}
+Let $H_L = (L, E_L)$ and $H_R = (R, E_R)$ be finite bipartite simple graphs with proper $2$-colorings $\sigma_L : L \to \{1,2\}$ and $\sigma_R : R \to \{1,2\}$, and let $M \in \{0,1\}^{L \times R}$ be a cross non-edge matrix satisfying the \emph{zero-overlap condition}
+\begin{equation}\label{eq:zero-overlap}
+  M_{u,v} = 1 \implies \sigma_L(u) = \sigma_R(v).
+\end{equation}
+Form the simple graph $G$ on $L \sqcup R$ with internal graphs $H_L, H_R$ and cross adjacency $uv \in E(G) \iff M_{u,v} = 0$. Write $d_L(u) = \deg_{H_L}(u)$, $d_R(v) = \deg_{H_R}(v)$, $c_L(u) = \sum_{v \in R} M_{u,v}$, and $c_R(v) = \sum_{u \in L} M_{u,v}$. Then:
+\begin{enumerate}[label=(\roman*)]
+  \item $\deg_G(u) = d_L(u) + |R| - c_L(u)$ for $u \in L$, and $\deg_G(v) = d_R(v) + |L| - c_R(v)$ for $v \in R$.
+  \item For every $u \in L$ and every $v \in R$,
+  \begin{align}
+    t_G(u) &= |E_R| + d_L(u)\bigl(|R| - c_L(u)\bigr) - \sum_{u' \in N_{H_L}(u)} c_L(u') - (M d_R)_u, \label{eq:td-L}\\
+    t_G(v) &= |E_L| + d_R(v)\bigl(|L| - c_R(v)\bigr) - \sum_{v' \in N_{H_R}(v)} c_R(v') - (M^\top d_L)_v. \label{eq:td-R}
+  \end{align}
+  \item If both color classes of $L$ and $R$ are nonempty and there exist $u_1 \in \sigma_L^{-1}(1)$, $v_1 \in \sigma_R^{-1}(1)$ with $M_{u_1,v_1} = 0$, then $G$ is connected.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(i) is immediate. For~(ii), let $u \in L$. Since $H_L$ is triangle-free, every triangle through $u$ has either one other vertex in $L$ and one in $R$ (type~LLR), or two vertices in $R$ (type~LRR).
+\begin{itemize}
+  \item \emph{Type~LLR:} For each edge $uu' \in E_L$, we have $\sigma_L(u) \ne \sigma_L(u')$, so by~\eqref{eq:zero-overlap} no $v \in R$ can satisfy $M_{u,v} = M_{u',v} = 1$. Hence the number of $v \in R$ adjacent to both $u$ and $u'$ is exactly $|R| - c_L(u) - c_L(u')$. Summing over $u' \in N_{H_L}(u)$ gives $d_L(u)(|R| - c_L(u)) - \sum_{u' \in N_{H_L}(u)} c_L(u')$.
+  \item \emph{Type~LRR:} For each edge $vv' \in E_R$, we have $\sigma_R(v) \ne \sigma_R(v')$, so by~\eqref{eq:zero-overlap} at most one of $M_{u,v}, M_{u,v'}$ equals~$1$. Thus $(1 - M_{u,v})(1 - M_{u,v'}) = 1 - M_{u,v} - M_{u,v'}$. Summing over $vv' \in E_R$ gives $|E_R| - \sum_{v \in R} M_{u,v} d_R(v) = |E_R| - (M d_R)_u$.
+\end{itemize}
+Adding the two types yields~\eqref{eq:td-L}, and~\eqref{eq:td-R} follows by swapping $(L, H_L, M)$ with $(R, H_R, M^\top)$.
+
+For~(iii), write $L_a = \sigma_L^{-1}(a)$ and $R_a = \sigma_R^{-1}(a)$ ($a \in \{1,2\}$). By~\eqref{eq:zero-overlap}, the pairs $(L_1, R_2)$ and $(L_2, R_1)$ are complete bipartite in $G$. Using the cross edge $u_1 v_1 \in E(G)$ and fixing any $u_2 \in L_2$, $v_2 \in R_2$, every vertex reaches $v_2$ by a walk in $G$: $x \to v_2$ ($x \in L_1$), $y \to u_1 \to v_2$ ($y \in R_2$), $x \to v_1 \to u_1 \to v_2$ ($x \in L_2$), and $y \to u_2 \to v_1 \to u_1 \to v_2$ ($y \in R_1$). Thus $G$ is connected.
+\end{proof}
+
+Note how~\eqref{eq:zero-overlap} completely eliminates all quadratic entries $M_{u,v} M_{u',v}$ and $M_{u,v} M_{u,v'}$. When $|L| = mk$, $|R| = mk + 1$, $r = r_0 k$ with $r_0 = m - \delta$ even, $c_0 = m - 2\delta > 0$, $c_L(u) = \delta k + 1 + d_L(u)$, and $c_R(v) = \delta k + d_R(v)$, equations~\eqref{eq:td-L}--\eqref{eq:td-R} simplify to
+\begin{align}
+  t_G(u) &= |E_R| + d_L(u)(c_0 k - 1 - d_L(u)) - \Sigma_L(u) - (M d_R)_u, \label{eq:lin-L}\\
+  t_G(v) &= |E_L| + d_R(v)(c_0 k - d_R(v)) - \Sigma_R(v) - (M^\top d_L)_v, \label{eq:lin-R}
+\end{align}
+where $\Sigma_L(u) \coloneqq \sum_{u' \in N_{H_L}(u)} d_L(u')$ and $\Sigma_R(v) \coloneqq \sum_{v' \in N_{H_R}(v)} d_R(v')$.
+
+\begin{lemma}[Offset running-sum matrix]\label{lem:rs}
+Let $k \ge 1$, $P_0 \in \mathbb{N}$, and let $r_0, r_1, \dots, r_{k-1} \in \{0, 1, \dots, k\}$ satisfy $\sum_{x=0}^{k-1} r_x = c k + \mathrm{rem}$ with $c \in \mathbb{N}$ and $0 \le \mathrm{rem} < k$. Set $P_x = P_0 + \sum_{a=0}^{x-1} r_a$ and define $R(k, P_0; r) \in \{0,1\}^{k \times k}$ by
+\[
+  A_{x,y} = \mathbf{1}\bigl[(y - P_x) \bmod k < r_x\bigr] \qquad (0 \le x, y < k).
+\]
+Then every row $x$ has sum exactly $r_x$, and every column $y$ has sum exactly
+\[
+  \sum_{x=0}^{k-1} A_{x,y} \;=\; c + \mathbf{1}\bigl[(y - P_0) \bmod k < \mathrm{rem}\bigr].
+\]
+In particular, if $\mathrm{rem} = 0$ then every column sum equals $c$; if $P_0 = 0$ and $\mathrm{rem} = q$ then column $y$ has sum $c + \mathbf{1}[y < q]$; and if $P_0 = q$ ($0 < q < k$) and $\mathrm{rem} = k - q$ then column $y$ has sum $c + \mathbf{1}[y \ge q]$.
+\end{lemma}
+
+\begin{proof}
+For each $x$, as $z$ runs over $\{0,\dots,r_x-1\}$, the residues $(P_x + z) \bmod k$ are pairwise distinct and give precisely the $y$ with $(y - P_x) \bmod k < r_x$, so row $x$ has sum $r_x$. For any $a \in \mathbb{N}$, $0 \le \ell \le k$, and $0 \le y < k$, write $a = q_a k + p$ with $0 \le p < k$; checking the two cases $p \le y$ and $p > y$ directly gives the telescoping identity
+\[
+  \mathbf{1}\bigl[(y - a) \bmod k < \ell\bigr]
+    \;=\; \floor*{\frac{a + \ell + k - 1 - y}{k}} - \floor*{\frac{a + k - 1 - y}{k}}.
+\]
+Summing over $x = 0, \dots, k - 1$ with $a = P_x$, $\ell = r_x$, and $P_k = P_0 + ck + \mathrm{rem}$ telescopes to
+\begin{align*}
+  \sum_{x=0}^{k-1} A_{x,y}
+    &= \floor*{\frac{P_0 + ck + \mathrm{rem} + k - 1 - y}{k}} - \floor*{\frac{P_0 + k - 1 - y}{k}} \\
+    &= c + \mathbf{1}\bigl[(y - P_0) \bmod k < \mathrm{rem}\bigr]. \qedhere
+\end{align*}
+\end{proof}
+
+\subsection{Construction of the family \texorpdfstring{$\mathcal{G}_s$}{G\_s} and proof of Theorem~\ref{thm:infinite}}
+
+Fix the macro-parameters
+\[
+  m = 24,\quad \delta = 6,\quad r_0 = 18,\quad c_0 = 12,\quad m_1 = 9,\quad m_2 = 15,\quad e_L = 13,\quad e_R = 22,
+\]
+and the odd scaling constants
+\[
+  D = 91,\qquad W = 19 \;\;(h = 9),\qquad DW = 1729,\qquad q_{\mathrm{num}} = 50.
+\]
+Note that $m_1 + m_2 = m = 24$, $e_R - e_L = r_0/2 = 9$, and $c_0(e_L + e_R)/(m r_0) = 12\cdot 35/(24\cdot 18) = 420/432 = 35/36$.
+
+Let $H_L^{(0)}$ and $H_R^{(0)}$ be the simple bipartite graphs on $[m_1] \sqcup [m_2]$ (using $[p] = \{0,\dots,p-1\}$) with edge sets listed in Appendix~\ref{app:cert}, having $|E(H_L^{(0)})| = 13$, $|E(H_R^{(0)})| = 22$, and vertex degree sequences
+\begin{align*}
+  d_{X_1} &= (0,0,0,1,1,2,2,3,4), & d_{X_2} &= (0,0,0,0,0,0,1,1,1,1,1,1,1,2,4),\\
+  d_{Y_1} &= (0,0,2,2,3,3,4,4,4), & d_{Y_2} &= (0,0,0,0,1,1,1,1,1,2,2,2,3,4,4),
+\end{align*}
+with $\sum d_L^2 = 62$ and $\sum d_R^2 = 132$, so $e_L + \sum d_L^2 + \sum d_R^2 = 207$.
+
+For each $b \in \{1,2\}$ (with $p_1 = 9$, $p_2 = 15$), partition $[p_b] \times [p_b]$ by the exact checkerboard rule
+\[
+  S_{\mathrm{row}}^{(b)} = \{(i,j) : i + j \equiv 0 \pmod 2\}, \qquad
+  S_{\mathrm{col}}^{(b)} = \{(i,j) : i + j \equiv 1 \pmod 2\}.
+\]
+Let $N_b, V_b, U_b, E_b, F_b, \Delta_b \in \mathbb{Z}^{p_b \times p_b}$ be the explicit integer matrices given in Appendix~\ref{app:cert} (with $N_b \in [1, 90]$, $V_b, U_b \in [-17, 17]$, $E_b, F_b, \Delta_b \in \{-1,0,1\}$; $V_b, E_b$ supported on $S_{\mathrm{row}}^{(b)}$ and $U_b, F_b$ supported on $S_{\mathrm{col}}^{(b)}$). They satisfy:
+\begin{enumerate}[label=(C\arabic*)]
+  \item \emph{Doubly constant base:} Every row and column of $N_b$ sums to $\delta D = 546$.
+  \item \emph{Unit two-scale slopes:} For every row $i$ of block $b$, $\sum_j V_{b;ij} = \sum_j E_{b;ij} = 0$, $\sum_j d_{Y_b}(j) V_{b;ij} = W = 19$, and $\sum_j d_{Y_b}(j) E_{b;ij} = 1$. Symmetrically, for every column $j$, $\sum_i U_{b;ij} = \sum_i F_{b;ij} = 0$, $\sum_i d_{X_b}(i) U_{b;ij} = 19$, and $\sum_i d_{X_b}(i) F_{b;ij} = 1$.
+  \item \emph{Constant offsets:} With $S_{\mathrm{base}} = \{1,2,3,4,5\}$, $j_0 = 0$, $i_0 = 0$, $i_1 = 6$, we have $d_{Y_2}(0) = 0$, $d_{X_2}(i) = 0$ for $i \in \{0,\dots,5\}$, $d_{X_2}(6) = 1$, and $(0,0), (6,0) \in S_{\mathrm{row}}^{(2)}$. Moreover, $\Delta_1$ has row sums $d_{X_1}(i) + 1$ and column sums $d_{Y_1}(j)$, while $\Delta_2$ has row sums $d_{X_2}(i) + \mathbf{1}[i \ge 7]$ and column sums $d_{Y_2}(j) - \mathbf{1}[j = 0]$.
+  \item \emph{Cell validity for all odd $t \ge 1$:} For every $(i,j)$ in block $b$, writing $v = V_{b;ij}$ (resp.\ $U_{b;ij}$), $e = E_{b;ij}$ (resp.\ $F_{b;ij}$), and $\varepsilon = \mathbf{1}[b = 2 \land j = 0 \land i \in \{0,6\}]$, we have
+  \begin{gather*}
+    2N_{b;ij} W - D|v| \ge 23 > 0, \qquad 2(D - N_{b;ij})W - D|v| \ge 23 > 0,\\
+    2(N_{b;ij} W + \Delta_{b;ij}) - (D - 1)|v| - 2h|e| \ge 0,\\
+    2(N_{b;ij} W + \Delta_{b;ij} + \varepsilon) + (D - 1)|v| + 2h|e| \le 2DW.
+  \end{gather*}
+  \item \emph{Strict separation of all $49$ blocks for all odd $t \ge 1$:} Define integer centers and constant shifts for the $48$ vertex classes and $z^*$ by
+  \begin{align*}
+    T_{X_b}(i) &= D(e_R + c_0 d_{X_b}(i)) - \sum_j N_{b;ij} d_{Y_b}(j),\\
+    c_{X_b}(i) &= -d_{X_b}(i) - d_{X_b}(i)^2 - \Sigma_{X_b}(i) - \sum_j \Delta_{b;ij} d_{Y_b}(j),\\
+    T_{Y_b}(j) &= D(e_L + c_0 d_{Y_b}(j)) - \sum_i N_{b;ij} d_{X_b}(i),\\
+    c_{Y_b}(j) &= -d_{Y_b}(j)^2 - \Sigma_{Y_b}(j) - \sum_i \Delta_{b;ij} d_{X_b}(i),
+  \end{align*}
+  and $T_{z^*} = D e_L - q_{\mathrm{num}} = 91\cdot 13 - 50 = 1133$, $c_{z^*} = 0$. Set $c^{\mathrm{hi}}_u = c_u$ for all $49$ blocks, and $c^{\mathrm{lo}}_u = c_u - \mathbf{1}[u = Y_2[0]]$. Ordering the $49$ blocks by strictly increasing $T_u$ as $u_0, u_1, \dots, u_{48}$ (with $h_u = 0$ if $u = z^*$ and $h_u = 1$ otherwise), every consecutive pair $(a, b) = (u_\ell, u_{\ell+1})$ satisfies
+  \begin{gather*}
+    2(T_b - T_a) - (h_a + h_b)D \ge 1,\\
+    2(T_a W + c^{\mathrm{hi}}_a) + h_a(DW - 1) + 2 \;\le\; 2(T_b W + c^{\mathrm{lo}}_b) - h_b(DW - 1).
+  \end{gather*}
+  For instance, $z^*$ ($T_{z^*} = 1133$) lies symmetrically between $X_2[2]$ ($T = 1087, c = 0$) and $X_2[3]$ ($T = 1179, c = 0$), with $2(1133 - 1087) - 91 = 1$ and $2(1179 - 1133) - 91 = 1$.
+\end{enumerate}
+
+\begin{proof}[Proof of Theorem~\ref{thm:infinite}]
+Fix $s \ge 0$, and put $t = 2s + 1$, $k = DWt = 1729\,t$, $M_a = (Dt - 1)/2 = 45 + 91s$, $H = (k - 1)/2 = M_a W + h$, and $q = q_{\mathrm{num}} W t = 950\,t$ (so $0 < q < k$). For each $x \in [k]$, define the centered base-$W$ coordinates
+\[
+  a(x) \coloneqq \floor{x/W} - M_a \in [-M_a, M_a], \qquad b(x) \coloneqq (x \bmod W) - h \in [-h, h].
+\]
+By the division algorithm, $W a(x) + b(x) = x - H$ maps $[k]$ bijectively onto $[-H, H] \cap \mathbb{Z}$. Moreover, the reversal involution $x \mapsto k - 1 - x$ satisfies $a(k-1-x) = -a(x)$ and $b(k-1-x) = -b(x)$, whence $\sum_{x=0}^{k-1} a(x) = \sum_{x=0}^{k-1} b(x) = \sum_{x=0}^{k-1} (x - H) = 0$.
+
+Define the vertex sets
+\[
+  L = X_1 \sqcup X_2 = ([9]\times [k]) \sqcup ([15]\times [k]), \qquad
+  R = Y_1 \sqcup Y_2 \sqcup \{z^*\} = ([9]\times [k]) \sqcup ([15]\times [k]) \sqcup \{z^*\},
+\]
+so $|L| = 24k$, $|R| = 24k + 1$, and $n = |L| + |R| = 48k + 1$. Let $H_L$ be $k$ vertex-disjoint copies of $H_L^{(0)}$ (copy $x$ on $([9]\times\{x\}) \sqcup ([15]\times\{x\})$), and let $H_R$ be $k$ vertex-disjoint copies of $H_R^{(0)}$ together with the isolated vertex $z^*$; thus $|E_L| = 13k$ and $|E_R| = 22k$. Color $X_1, Y_1$ by~$1$ and $X_2, Y_2 \cup \{z^*\}$ by~$2$.
+
+Build the block-diagonal cross non-edge matrix $M = \operatorname{diag}(M_1, [M_2 \mid c^*])$ (which trivially satisfies~\eqref{eq:zero-overlap}):
+\begin{itemize}
+  \item For each cell $(i,j)$ of block $b \in \{1,2\}$, define the sequence
+  \[
+    \rho^{(b)}_{ij}(x) \coloneqq N_{b;ij} Wt + \Delta_{b;ij} + a(x)\,v + b(x)\,e + \varepsilon^{(b)}_{ij}(x),
+  \]
+  where $(v,e) = (V_{b;ij}, E_{b;ij})$ on $S_{\mathrm{row}}^{(b)}$ and $(U_{b;ij}, F_{b;ij})$ on $S_{\mathrm{col}}^{(b)}$, and the $q$-split indicator $\varepsilon^{(b)}_{ij}(x)$ is $0$ everywhere except $\varepsilon^{(2)}_{0,0}(x) = \mathbf{1}[x \ge k - q]$ and $\varepsilon^{(2)}_{6,0}(x) = \mathbf{1}[x \ge q]$. By~(C4), since $t = 1 + 2s$ with $s \ge 0$ and $2M_a = Dt - 1$, every entry satisfies $0 \le \rho^{(b)}_{ij}(x) \le k$ (the margins at $t = 1$ only increase by $2s \cdot (2\min(N, D-N)W - D|v|) \ge 46s$).
+  \item Place the $k \times k$ matrix $R(k, P_0; \rho^{(b)}_{ij})$ in cell $(i,j) \in S_{\mathrm{row}}^{(b)}$ (with offset $P_0 = q$ for $(b,i,j) = (2,6,0)$ and $P_0 = 0$ otherwise), and the transpose $R(k, 0; \rho^{(b)}_{ij})^\top$ in cell $(i,j) \in S_{\mathrm{col}}^{(b)}$.
+  \item Define the column $c^*$ for $z^*$ on $X_2$ by $c^*(i, x) = 1$ for $i \in \{1,2,3,4,5\}$ (all $x$), $c^*(0, x) = \mathbf{1}[x < k - q]$, $c^*(6, x) = \mathbf{1}[x < q]$, and $0$ for $i \ge 7$.
+\end{itemize}
+Let $\mathcal{G}_s$ be the graph of Lemma~\ref{lem:zero-overlap} for $(H_L, H_R, M)$.
+
+\emph{Row and column sums (regularity).} Because $\sum_x a(x) = \sum_x b(x) = 0$, every cell except $(2,0,0)$ and $(2,6,0)$ has total sum $(N_{b;ij} Wt + \Delta_{b;ij})k$, so Lemma~\ref{lem:rs} gives constant column sum (on $S_{\mathrm{row}}$) or constant row sum (on $S_{\mathrm{col}}$) equal to $N_{b;ij} Wt + \Delta_{b;ij}$. Cell $(2,0,0)$ has extra sum $q$ and $P_0 = 0$, adding $\mathbf{1}[y < q]$ to column $y$ of $Y_2[0]$; cell $(2,6,0)$ has extra sum $k - q$ and $P_0 = q$, adding $\mathbf{1}[y \ge q]$ to column $y$ of $Y_2[0]$. Their sum is identically $\mathbf{1}[y < q] + \mathbf{1}[y \ge q] = 1$, canceling the $-1$ in column~$0$ of $\Delta_2$. Similarly, on rows $X_2[0]$ and $X_2[6]$, the contributions $\varepsilon^{(2)}_{i,0}(x) + c^*(i,x)$ are identically $\mathbf{1}[x \ge k-q] + \mathbf{1}[x < k-q] = 1$ and $\mathbf{1}[x \ge q] + \mathbf{1}[x < q] = 1$, while $c^*$ has total sum $5k + (k-q) + q = 6k = \delta k$. Using~(C1)--(C3), every $u \in L$ has $c_L(u) = \delta k + 1 + d_L(u)$ and every $v \in R$ has $c_R(v) = \delta k + d_R(v)$. By Lemma~\ref{lem:zero-overlap}(i), $\mathcal{G}_s$ is $(m - \delta)k = 18k$-regular.
+
+\emph{Connectivity.} For $u_1 = (0,0) \in X_1$, $c_L(u_1) = 6k + 1 < 9k = |Y_1|$, so some $v_1 \in Y_1$ has $M_{u_1,v_1} = 0$. By Lemma~\ref{lem:zero-overlap}(iii), $\mathcal{G}_s$ is connected. (In fact, every $x_1 \in X_1$ has at least $3k - 5 > 0$ neighbors in $Y_1$ and every $y_1 \in Y_1$ has at least $3k - 4 > 0$ neighbors in $X_1$, which together with the complete bipartite pairs $(X_1, Y_2 \cup \{z^*\})$ and $(X_2, Y_1)$ gives $\operatorname{diam}(\mathcal{G}_s) \le 3$.)
+
+\emph{Exact $K_3$-degrees and $K_3$-irregularity.} By~(C2) and $Wa(x) + b(x) = x - H$, the weighted row and column sums of $M$ are:
+\begin{align*}
+  (Md_R)_{X_b(i,x)} &= \Bigl(\sum_j N_{b;ij} d_{Y_b}(j)\Bigr)Wt + \sum_j \Delta_{b;ij} d_{Y_b}(j) + (x - H),\\
+  (M^\top d_L)_{Y_b(j,y)} &= \Bigl(\sum_i N_{b;ij} d_{X_b}(i)\Bigr)Wt + \sum_i \Delta_{b;ij} d_{X_b}(i) + (y - H) + \mathbf{1}[b=2 \land j=0]\,\mathbf{1}[y \ge q],\\
+  (M^\top d_L)_{z^*} &= 0\cdot 5k + 0\cdot(k-q) + 1\cdot q = q,
+\end{align*}
+where the $q$-split leaves $(Md_R)_{X_2}$ unchanged because $d_{Y_2}(0) = 0$, and shifts $(M^\top d_L)_{Y_2(0,y)}$ by $d_{X_2}(0)\mathbf{1}[y < q] + d_{X_2}(6)\mathbf{1}[y \ge q] = \mathbf{1}[y \ge q]$. Substituting into~\eqref{eq:lin-L}--\eqref{eq:lin-R} gives:
+\begin{align*}
+  t(X_b(i,x)) &= T_{X_b}(i)\,Wt + c_{X_b}(i) - (x - H),\\
+  t(Y_b(j,y)) &= T_{Y_b}(j)\,Wt + c_{Y_b}(j) - (y - H) - \mathbf{1}[b=2 \land j=0]\,\mathbf{1}[y \ge q],\\
+  t(z^*) &= e_L k - q = (13\cdot 91 - 50)Wt = 1133\,Wt.
+\end{align*}
+Because $x - H \in [-H, H]$, every vertex in block $u$ lies in the closed interval $[I_u^{-}(t), I_u^{+}(t)]$ where $I_u^{-}(t) = T_u Wt + c^{\mathrm{lo}}_u - h_u H$ and $I_u^{+}(t) = T_u Wt + c^{\mathrm{hi}}_u + h_u H$. By~(C5) and $2H = DWt - 1$, for every consecutive pair $(a,b) = (u_\ell, u_{\ell+1})$ we have $2(I_b^{-}(t) - I_a^{+}(t)) \ge 2 + 2sW(2(T_b - T_a) - (h_a + h_b)D) \ge 2$, so the $49$ intervals are pairwise strictly disjoint. Within each block $u \ne z^*$, the map $x \mapsto -(x - H)$ (and for $Y_2[0]$, $y \mapsto -(y - H) - \mathbf{1}[y \ge q]$) is strictly decreasing, hence injective. Thus all $48k + 1$ vertices of $\mathcal{G}_s$ have pairwise distinct $K_3$-degrees.
+
+\emph{Exact edge and triangle counts.} We have $|E(\mathcal{G}_s)| = \frac{1}{2}(48k+1)(18k) = 432k^2 + 9k$. Because $H_L$ and $H_R$ are bipartite (triangle-free), every triangle in $\mathcal{G}_s$ contains either a unique edge $uu' \in E_L$ or a unique edge $vv' \in E_R$. By the zero-overlap count in the proof of Lemma~\ref{lem:zero-overlap}(ii), each edge $uu' \in E_L$ lies in $|R| - c_L(u) - c_L(u') = c_0 k - 1 - d_L(u) - d_L(u')$ triangles, and each edge $vv' \in E_R$ lies in $|L| - c_R(v) - c_R(v') = c_0 k - d_R(v) - d_R(v')$ triangles. Summing over the $k e_L$ edges of $H_L$ and $k e_R$ edges of $H_R$ (each vertex $w$ contributes $d(w)$ times) gives
+\[
+  T(\mathcal{G}_s) = c_0(e_L + e_R)k^2 - \Bigl(e_L + \sum_{u \in V(H_L^{(0)})} d_L(u)^2 + \sum_{v \in V(H_R^{(0)})} d_R(v)^2\Bigr)k = 420k^2 - 207k.
+\]
+(Equivalently, summing our explicit $K_3$-degree formulas directly with $\sum_x (x - H) = 0$, $\sum_{u \ne z^*} T_u = 114{,}660 = 3\cdot 420\cdot 91$, and $91\sum_{u \ne z^*} c_u + 1133 - 41 = 91(-633) + 1092 = -56{,}511 = -3\cdot 207\cdot 91$ yields $3T(\mathcal{G}_s) = 3(420k^2 - 207k)$.) Finally, $36\,T(\mathcal{G}_s) - 35\,|E(\mathcal{G}_s)| = (15120 - 15120)k^2 - (7452 + 315)k = -7767k < 0$, and $|E(\mathcal{G}_s)| - T(\mathcal{G}_s) = 12k^2 + 216k = 12k(k + 18)$.
+\end{proof}
+
+\begin{remark}
+The construction above does not depend on any special property of $35/36$: given any macro-parameters $(m, \delta, e_L, e_R)$ with $r_0 = m - \delta$ even, $c_0 = m - 2\delta > 0$, $e_R - e_L = r_0/2$, and bipartite degree sequences admitting a strictly positive interior margin in the joint continuous LP for $(N/D, V/W, U/W)$ and block spacing, the exact same checkerboard running-sum + $q$-split pipeline produces a closed-form infinite family with $T/|E| \to c_0(e_L + e_R)/(mr_0)$. Because $3T \ge 2m^2 k^2$ forces $T/|E| \ge \frac{2}{3}\frac{m}{m - \delta}$, pushing the ratio further down toward $2/3$ requires smaller $\delta/m$ with higher internal degree spread (or a non-constant-copy internal graph $H_L, H_R$).
+\end{remark}
+
+\section{A \texorpdfstring{$9$-regular $K_3$-irregular}{9-regular K3-irregular} graph of order \texorpdfstring{$22$}{22}}\label{sec:n22}
+
+We now resolve the $n = 22$ case of the open challenge in Hak, Kozerenko, and Serdiuk~\cite{Hak:26}, Section~5. Table~\ref{tab:n22r9} gives the complete adjacency lists of a connected $9$-regular $K_3$-irregular graph $G_{22,9}$ on $n = 22$ vertices (diameter~$3$, $\omega(G_{22,9}) = 6$, max-cut $\ge 77/99$), whose \texttt{graph6} encoding is
+\[\texttt{\footnotesize U\allowbreak{}s\allowbreak{}]\allowbreak{}J\allowbreak{}j\allowbreak{}i\allowbreak{}J\allowbreak{}W\allowbreak{}J\allowbreak{}h\allowbreak{}O\allowbreak{}J\allowbreak{}\textbackslash{}\allowbreak{}?\allowbreak{}E\allowbreak{}P\allowbreak{}M\allowbreak{}D\allowbreak{}k\allowbreak{}S\allowbreak{}c\allowbreak{}\_\allowbreak{}c\allowbreak{}s\allowbreak{}S\allowbreak{}R\allowbreak{}[\allowbreak{}R\allowbreak{}Z\allowbreak{}?\allowbreak{}K\allowbreak{}k\allowbreak{}w\allowbreak{}h\allowbreak{}l\allowbreak{}a\allowbreak{}P\allowbreak{}c\allowbreak{}f\allowbreak{}O}.\]
+Its vertices have the consecutive $K_3$-degrees $t(v) = v + 3 \in \{3,4,\dots,24\}$, summing to $297 = 3\cdot 99$. Thus $G_{22,9}$ also gives exact equality $T(G_{22,9}) = |E(G_{22,9})| = 99$, already refuting strict inequality in Open Problem~2.
+
+By Lemma~\ref{lem:prelim}(a), its complement $\overline{G_{22,9}}$ is $12$-regular on $22$ vertices ($|E| = 132$) with $K_3$-degrees $t_{\overline{G_{22,9}}}(v) = \binom{21}{2} - \frac{3}{2}\cdot 9\cdot 12 - (v + 3) = 45 - v \in \{24,25,\dots,45\}$, hence $T(\overline{G_{22,9}}) = 253$, and it is likewise connected (diameter~$2$).
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Adjacency lists and $K_3$-degrees of the connected $9$-regular $K_3$-irregular graph $G_{22,9}$ ($|E| = T = 99$, $t(v) = v + 3$) and its connected $12$-regular complement $\overline{G_{22,9}}$ ($|E| = 132$, $T = 253$, $\bar{t}(v) = 45 - v$).}
+\label{tab:n22r9}
+\begin{tabular}{rrl@{\qquad}rrl}
+\toprule
+$v$ & $t(v)/\bar{t}(v)$ & Neighbors of $v$ & $v$ & $t(v)/\bar{t}(v)$ & Neighbors of $v$ \\
+\midrule
+0 & 3/45 & 1, 2, 3, 5, 8, 11, 15, 16, 18 & 11 & 14/34 & 0, 7, 9, 10, 13, 14, 18, 19, 20 \\
+1 & 4/44 & 0, 4, 6, 7, 9, 10, 12, 14, 21 & 12 & 15/33 & 1, 2, 3, 5, 15, 16, 17, 19, 21 \\
+2 & 5/43 & 0, 4, 6, 7, 9, 10, 12, 14, 20 & 13 & 16/32 & 3, 4, 7, 11, 14, 16, 17, 18, 20 \\
+3 & 6/42 & 0, 4, 6, 7, 10, 12, 13, 14, 17 & 14 & 17/31 & 1, 2, 3, 8, 10, 11, 13, 18, 20 \\
+4 & 7/41 & 1, 2, 3, 5, 8, 13, 15, 18, 20 & 15 & 18/30 & 0, 4, 6, 9, 12, 16, 17, 19, 21 \\
+5 & 8/40 & 0, 4, 6, 7, 10, 12, 17, 19, 21 & 16 & 19/29 & 0, 6, 9, 12, 13, 15, 17, 19, 21 \\
+6 & 9/39 & 1, 2, 3, 5, 8, 15, 16, 19, 21 & 17 & 20/28 & 3, 5, 9, 12, 13, 15, 16, 19, 21 \\
+7 & 10/38 & 1, 2, 3, 5, 8, 11, 13, 18, 20 & 18 & 21/27 & 0, 4, 7, 8, 10, 11, 13, 14, 20 \\
+8 & 11/37 & 0, 4, 6, 7, 9, 10, 14, 18, 20 & 19 & 22/26 & 5, 6, 9, 11, 12, 15, 16, 17, 21 \\
+9 & 12/36 & 1, 2, 8, 11, 15, 16, 17, 19, 21 & 20 & 23/25 & 2, 4, 7, 8, 10, 11, 13, 14, 18 \\
+10 & 13/35 & 1, 2, 3, 5, 8, 11, 14, 18, 20 & 21 & 24/24 & 1, 5, 6, 9, 12, 15, 16, 17, 19 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Updated dichotomy for the smallest regular $K_3$-irregular graph.}
+Combining Theorem~\ref{thm:n22} with~\cite{reg-triangle:24,Hak:26}, the minimum order of a $9$-regular $K_3$-irregular graph is now known to be either $20$ or $22$, and the dichotomy of~\cite{Hak:26} collapses to the single pair $(n,r) = (20,9)$:
+\begin{itemize}
+  \item If a $9$-regular $K_3$-irregular graph of order $20$ exists, then it (and its $10$-regular complement) simultaneously minimizes both order ($n = 20$) and regularity ($r = 9$).
+  \item Otherwise, the unique minimum order of any regular $K_3$-irregular graph is $n = 21$ (attained by the $10$-regular graph of~\cite{reg-triangle:24}), while the unique minimum order at the minimum regularity $r = 9$ is $n = 22$ (attained by $G_{22,9}$).
+\end{itemize}
+We also ran our $32$-core parallel VNS solver on $(n,r) = (20,9)$ (for $135$\,s wall-clock time across $30$ independent threads); the search repeatedly achieved a single colliding pair of $K_3$-degrees ($19$ distinct values among $20$ vertices), without finding a collision-free graph. For reference, at $(20,9)$ Lemma~\ref{lem:prelim}(b) (and~\cite{Hak:25}, Lemma~3.5) restricts $t_G(v) \in \{0,\dots,31\}$ (equivalently, its $10$-regular complement satisfies $t_{\overline{G}}(v) = 36 - t_G(v) \in \{5,\dots,36\}$, matching~\cite{Hak:25}, Lemma~3.7), and because $G$ is nearly half-dense ($|B| = 10$, $|E(G[B])| = 9 + t_G(v)$), low $K_3$-degrees are substantially harder to realize simultaneously than at $n = 22$; we leave the existence of $(20,9)$ open.
+
+\section{Computational search and Lean~4 formal verification}\label{sec:comp}\label{sec:lean}
+
+\subsection{Variable neighborhood search (\texorpdfstring{\texttt{k3\_vns\_pro.cpp}}{k3\_vns\_pro.cpp})}
+
+All $19$ graphs in Table~\ref{tab:all-witnesses} were discovered by a multithreaded C++17 solver (\texttt{k3\_vns\_pro.cpp}) maintaining an $r$-regular simple graph via $64$-bit adjacency bitmasks and exploring degree-preserving $2$-switches (replacing two vertex-disjoint edges $ab, cd$ with non-edges $ac, bd$). Because a single $2$-switch affects only triangles touching $\{a,b,c,d\}$, all vertex $K_3$-degrees are updated incrementally in $O(r)$ bit operations via hardware \texttt{popcount}.
+
+To escape collisions while simultaneously driving $T(G)$ below $|E(G)|$, we combine:
+\begin{itemize}
+  \item \emph{Initialization:} Randomized near-bipartite $r$-regular graphs (maximizing cross-edges across a balanced or slightly unbalanced cut $V = L \sqcup R$ before performing random $2$-switches), which start with $T(G) \ll |E(G)|$.
+  \item \emph{Objective function:} A weighted combination of the repetition count $f_0 = \sum_t \max(0, c_t - 1)$ (where $c_t = |\{v : t(v) = t\}|$), Stevanovi\'c et~al.'s~\cite{reg-triangle:24} spread penalty, a local Coulomb repulsion encouraging vacant gaps around duplicate $K_3$-degrees, and a soft penalty $\max(0, T(G) - T_{\mathrm{cap}})$ with adaptive ratcheting of $T_{\mathrm{cap}}$ below $|E(G)|$.
+  \item \emph{Search dynamics:} Simulated annealing combined with variable neighborhood shaking ($k$-switch perturbations on stagnation) across $30$ parallel threads sharing a global best triangle cap.
+\end{itemize}
+
+For the infinite family (Section~\ref{sec:infinite}), degree sequences and macro-block orderings were located by CP-SAT (OR-Tools) and continuous margin optimization via HiGHS (\texttt{scipy.optimize}), followed by a decoupled $W$-first rounding: fixing integer $(V,U)$ at $W = 19$, re-optimizing the continuous base $B$ to maximize gap slack, and solving pure integer feasibility for $N$ at $D = 91$, which yielded $DW = 1729$ and $t_{\min} = 1$.
+
+\subsection{Independent verification and Lean~4 formalization}
+
+Every graph in Table~\ref{tab:all-witnesses} was independently verified in Python by brute-force triple enumeration and $(A^3)_{uu}/2$ cross-checks, BFS connectivity/diameter, exact Bron--Kerbosch clique number, complement verification, and round-trip \texttt{graph6} decoding. For the infinite family, we additionally ran (a) an exact $145\times 145$ $A^3/2$ sanity test of Lemma~\ref{lem:zero-overlap} + Lemma~\ref{lem:rs} + the $q$-split, and (b) a direct cell-by-cell running-sum verification of the smallest instance $\mathcal{G}_0$ ($n = 82{,}993$, all $306$ cells and all $82{,}993$ distinct $K_3$-degrees in $0.03$\,s, giving $\min t = 561$, $\max t = 105{,}471$).
+
+Most importantly, all four main theorems of this paper have been formally verified in \textbf{Lean~4} with \textbf{Mathlib} (\texttt{leanprover/lean4:v4.34.1}). Every file compiles standalone with zero \texttt{sorry}, zero \texttt{admit}, and zero \texttt{native\_decide} (all finite checks are reduced purely inside the Lean kernel via \texttt{rfl} or \texttt{decide}), and \texttt{\#print axioms} confirms that every exported theorem depends solely on the three standard Lean axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Summary of standalone Lean~4 + Mathlib (\texttt{v4.34.1}) formalization files. All three compile with $0$ errors, $0$ warnings, zero \texttt{sorry}, zero \texttt{native\_decide}, and standard axioms only (times for \texttt{lake env lean} with cached Mathlib).}
+\label{tab:lean}
+\begin{tabular}{llrl}
+\toprule
+File & Key verified theorems & Time & Axioms \\
+\midrule
+\texttt{GeneralTheorems.lean} & \texttt{isRegular\_and\_isK3Irregular\_compl}, & 11.3\,s & \texttt{propext,} \\
+  & \texttt{order\_window\_of\_triangles\_le\_edges}, & & \texttt{Classical.choice,} \\
+  & \texttt{three\_mul\_triangles\_ge\_two\_mul\_edges}, & & \texttt{Quot.sound} \\
+  & \texttt{connected\_of\_triangles\_le\_edges} & & \\
+\midrule
+\texttt{RefutationOpenProblem2.lean} & \texttt{refutation\_hak\_open\_problem\_2} ($G_{24,9}$), & 12.8\,s & \texttt{propext,} \\
+  & \texttt{not\_always\_triangles\_gt\_edges}, & & \texttt{Classical.choice,} \\
+  & \texttt{not\_always\_triangles\_ge\_edges}, & & \texttt{Quot.sound} \\
+  & \texttt{exists\_22\_9\_and\_22\_12\_regular\_k3Irregular}, & & \\
+  & \texttt{ce24r10\_triangles\_strict\_lt\_edges}, & & \\
+  & \texttt{exists\_low\_ratio\_and\_large\_deficit} & & \\
+\midrule
+\texttt{InfiniteFamily.lean} & \texttt{infinite\_family\_strict\_ratio} ($\forall s \in \mathbb{N}$), & 26.8\,s & \texttt{propext,} \\
+  & \texttt{infinitely\_many\_counterexamples}, & & \texttt{Classical.choice,} \\
+  & \texttt{unbounded\_edge\_triangle\_deficit} & & \texttt{Quot.sound} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In addition, negative-control mutations (tightening $T(G_{24,9}) = 100$ to $99$, $2r \le n$ to $2r + 1 \le n$, $2|E| \le 3T$ to $2|E| + 1 \le 3T$, and $36T < 35|E|$ to $36T < 34|E|$) were all cleanly rejected by the Lean kernel.
+
+\section{Open problems}\label{sec:open}
+
+Our results suggest several natural questions:
+\begin{enumerate}[label=\textbf{Question~\arabic*.},leftmargin=*]
+  \item \emph{Sharp triangle-to-edge infimum.} Over all regular $K_3$-irregular graphs $G$ of order $n = |V(G)| \ge 2$, set $\alpha^* \coloneqq \inf \bigl(T(G)/|E(G)|\bigr)$ and $\alpha_\infty \coloneqq \liminf_{n\to\infty} \bigl(T(G)/|E(G)|\bigr)$. By Theorems~\ref{thm:concrete}--\ref{thm:bounds},
+  \[
+    \frac{2}{3} \;\le\; \alpha^* \;\le\; \frac{63}{76} \approx 0.8289, \qquad
+    \frac{2}{3} \;\le\; \alpha_\infty \;\le\; \frac{35}{36} \approx 0.9722.
+  \]
+  What are the exact values of $\alpha^*$ and $\alpha_\infty$? In particular, is $\alpha_\infty = 2/3$?
+  \item \emph{All regularities $r \ge 9$.} Does there exist a connected $r$-regular $K_3$-irregular graph with $T(G) < |E(G)|$ for \emph{every} integer $r \ge 9$? (We have verified $9 \le r \le 20$, $r = 22$, and all $r = 31{,}122(2s + 1)$.)
+  \item \emph{Minimum triangle counts for $(24,9)$ and $(22,9)$.} What is the exact minimum of $T(G)$ among $9$-regular $K_3$-irregular graphs of order $24$ (currently in $[92, 100]$) and of order $22$ (currently in $[77, 99]$)? In particular, is $T(G) < 99$ possible for $(n,r) = (22,9)$?
+  \item \emph{The single remaining smallest case~\cite{Hak:26}.} Does there exist a $9$-regular $K_3$-irregular graph on $n = 20$ vertices?
+\end{enumerate}
+
+\section*{Data availability and reproducibility}
+
+\begin{sloppypar}
+All $19$ verified graphs (\texttt{witnesses.json}), the complete infinite-family certificate (\texttt{infinite\_family\_cert.json}), the C++17 VNS solver (\texttt{k3\_vns\_pro.cpp}), the standalone Python verifier (\texttt{verify\_k3.py}), and the three Lean~4 formalization files (\texttt{GeneralTheorems.lean}, \texttt{RefutationOpenProblem2.lean}, \texttt{InfiniteFamily.lean}, pinned to \texttt{leanprover/lean4:v4.34.1} with Lake configuration and CI) are publicly available at
+\begin{center}
+\url{https://github.com/king-tero/regular-k3-irregular-graphs}
+\end{center}
+\end{sloppypar}
+
+\section*{Declaration of generative AI and AI-assisted technologies}
+
+During the preparation of this work, the author made substantial use of an AI research assistant (Antigravity / Gemini) to design and run computational search scripts, formulate and refine the analytic infinite-family construction (including the offset running-sum and $q$-split lemmas), author the Lean~4 formal proofs, and draft and polish the manuscript. All mathematical claims were independently verified by the Lean~4 proof kernel (with zero \texttt{sorry}, zero \texttt{native\_decide}, and standard axioms only) and by standalone Python scripts. The author reviewed the complete work and takes full responsibility for the content of the publication.
+
+\begin{thebibliography}{10}
+\footnotesize\itemsep=2pt
+
+\bibitem{dist-triangle:2024}
+Z.~Berikkyzy, B.~Bjorkman, H.~S.~Blake, S.~Jahanbekam, L.~Keough, K.~Moss, D.~Rorabaugh, and S.~Shan,
+Triangle-degree and triangle-distinct graphs,
+\textit{Discrete Math.} \textbf{347} (2024), Paper No.~113695, 8~pp.
+\href{https://doi.org/10.1016/j.disc.2023.113695}{doi:10.1016/j.disc.2023.113695}.
+
+\bibitem{Char-Erd-Oell:88}
+G.~Chartrand, P.~Erd\H{o}s, and O.~R.~Oellermann,
+How to define an irregular graph,
+\textit{College Math. J.} \textbf{19} (1988), 36--42.
+\href{https://doi.org/10.2307/2686701}{doi:10.2307/2686701}.
+
+\bibitem{Char:87}
+G.~Chartrand, K.~S.~Holbert, O.~R.~Oellermann, and H.~C.~Swart,
+$F$-degrees in graphs,
+\textit{Ars Combin.} \textbf{24} (1987), 133--148.
+
+\bibitem{Hak:25}
+A.~Hak, S.~Kozerenko, and A.~Serdiuk,
+Regular $K_3$-irregular graphs,
+preprint, 2025,
+\href{https://arxiv.org/abs/2507.18776}{arXiv:2507.18776}.
+
+\bibitem{Hak:26}
+A.~Hak, S.~Kozerenko, and A.~Serdiuk,
+There is no $8$-regular $K_3$-irregular graph,
+preprint, 2026,
+\href{https://arxiv.org/abs/2609.37978}{arXiv:2609.37978}.
+
+\bibitem{Nair:94}
+B.~R.~Nair and A.~Vijayakumar,
+About triangles in a graph and its complement,
+\textit{Discrete Math.} \textbf{131} (1994), 205--210.
+\href{https://doi.org/10.1016/0012-365X(94)90385-9}{doi:10.1016/0012-365X(94)90385-9}.
+
+\bibitem{reg-triangle:24}
+D.~Stevanovi\'c, M.~Ghebleh, G.~Caporossi, A.~Vijayakumar, and S.~Stevanovi\'c,
+On regular triangle-distinct graphs,
+\textit{Comput. Appl. Math.} \textbf{43} (2024), article no.~336, 19~pp.
+\href{https://doi.org/10.1007/s40314-024-02854-9}{doi:10.1007/s40314-024-02854-9}.
+
+\bibitem{Zhang:26}
+Z.~Zhang,
+Regular $K_3$-irregular graphs of every regularity at least nine,
+preprint, 2026,
+\href{https://arxiv.org/abs/2610.08478}{arXiv:2610.08478}.
+
+\end{thebibliography}
+
+\appendix
+
+\section{Graph6 encodings of all \texorpdfstring{$19$}{19} verified witnesses}\label{app:g6}
+
+All graphs are labeled by strictly increasing $K_3$-degree ($t(0) < t(1) < \dots < t(n-1)$). Full edge lists and $K_3$-degree sequences are also provided in machine-readable form in \texttt{witnesses.json}.
+
+{\raggedright
+\begin{description}[itemsep=1.5pt,parsep=0pt,leftmargin=1.2em,labelsep=0.5em]
+\item[\textbf{(22,9)}] ($|E|=99$, $T=99$): \texttt{\scriptsize U\allowbreak{}s\allowbreak{}]\allowbreak{}J\allowbreak{}j\allowbreak{}i\allowbreak{}J\allowbreak{}W\allowbreak{}J\allowbreak{}h\allowbreak{}O\allowbreak{}J\allowbreak{}\textbackslash{}\allowbreak{}?\allowbreak{}E\allowbreak{}P\allowbreak{}M\allowbreak{}D\allowbreak{}k\allowbreak{}S\allowbreak{}c\allowbreak{}\_\allowbreak{}c\allowbreak{}s\allowbreak{}S\allowbreak{}R\allowbreak{}[\allowbreak{}R\allowbreak{}Z\allowbreak{}?\allowbreak{}K\allowbreak{}k\allowbreak{}w\allowbreak{}h\allowbreak{}l\allowbreak{}a\allowbreak{}P\allowbreak{}c\allowbreak{}f\allowbreak{}O}
+\item[\textbf{(24,9)}] ($|E|=108$, $T=100$): \texttt{\scriptsize W\allowbreak{}l\allowbreak{}U\allowbreak{}l\allowbreak{}T\allowbreak{}P\allowbreak{}V\allowbreak{}P\allowbreak{}Q\allowbreak{}m\allowbreak{}I\allowbreak{}W\allowbreak{}i\allowbreak{}B\allowbreak{}i\allowbreak{}?\allowbreak{}T\allowbreak{}B\allowbreak{}q\allowbreak{}\_\allowbreak{}E\allowbreak{}O\allowbreak{}\textasciigrave{}\allowbreak{}U\allowbreak{}?\allowbreak{}o\allowbreak{}W\allowbreak{}h\allowbreak{}a\allowbreak{}G\allowbreak{}M\allowbreak{}\textbar{}\allowbreak{}?\allowbreak{}c\allowbreak{}@\allowbreak{}]\allowbreak{}A\allowbreak{}v\allowbreak{}g\allowbreak{}O\allowbreak{}@\allowbreak{}a\allowbreak{}\textbar{}\allowbreak{}A\allowbreak{}C\allowbreak{}J\allowbreak{}t}
+\item[\textbf{(23,10)}] ($|E|=115$, $T=115$): \texttt{\scriptsize V\allowbreak{}]\allowbreak{}N\allowbreak{}M\allowbreak{}U\allowbreak{}?\allowbreak{}r\allowbreak{}q\allowbreak{}H\allowbreak{}m\allowbreak{}x\allowbreak{}B\allowbreak{}L\allowbreak{}x\allowbreak{}H\allowbreak{}D\allowbreak{}E\allowbreak{}g\allowbreak{}G\allowbreak{}e\allowbreak{}B\allowbreak{}q\allowbreak{}I\allowbreak{}S\allowbreak{}f\allowbreak{}[\allowbreak{}P\allowbreak{}i\allowbreak{}l\allowbreak{}K\allowbreak{}P\allowbreak{}F\allowbreak{}r\allowbreak{}G\allowbreak{}\textasciigrave{}\allowbreak{}x\allowbreak{}D\allowbreak{}v\allowbreak{}\textasciigrave{}\allowbreak{}a\allowbreak{}T\allowbreak{}B\allowbreak{}r\allowbreak{}?}
+\item[\textbf{(24,10)}] ($|E|=120$, $T=108$): \texttt{\scriptsize W\allowbreak{}X\allowbreak{}v\allowbreak{}U\allowbreak{}e\allowbreak{}b\allowbreak{}O\allowbreak{}s\allowbreak{}E\allowbreak{}?\allowbreak{}D\allowbreak{}\textasciitilde{}\allowbreak{}I\allowbreak{}u\allowbreak{}J\allowbreak{}g\allowbreak{}D\allowbreak{}n\allowbreak{}@\allowbreak{}W\allowbreak{}s\allowbreak{}H\allowbreak{}c\allowbreak{}R\allowbreak{}O\allowbreak{}B\allowbreak{}W\allowbreak{}B\allowbreak{}U\allowbreak{}w\allowbreak{}N\allowbreak{}B\allowbreak{}Q\allowbreak{}O\allowbreak{}P\allowbreak{}\textasciicircum{}\allowbreak{}I\allowbreak{}z\allowbreak{}G\allowbreak{}O\allowbreak{}\textasciicircum{}\allowbreak{}X\allowbreak{}A\allowbreak{}i\allowbreak{}B\allowbreak{}R\allowbreak{}s}
+\item[\textbf{(26,10)}] ($|E|=130$, $T=127$): \texttt{\scriptsize Y\allowbreak{}]\allowbreak{}N\allowbreak{}H\allowbreak{}m\allowbreak{}S\allowbreak{}p\allowbreak{}o\allowbreak{}M\allowbreak{}S\allowbreak{}X\allowbreak{}S\allowbreak{}H\allowbreak{}R\allowbreak{}q\allowbreak{}\_\allowbreak{}e\allowbreak{}i\allowbreak{}e\allowbreak{}P\allowbreak{}?\allowbreak{}a\allowbreak{}H\allowbreak{}W\allowbreak{}o\allowbreak{}O\allowbreak{}X\allowbreak{}g\allowbreak{}o\allowbreak{}h\allowbreak{}c\allowbreak{}f\allowbreak{}O\allowbreak{}D\allowbreak{}i\allowbreak{}S\allowbreak{}C\allowbreak{}T\allowbreak{}y\allowbreak{}O\allowbreak{}K\allowbreak{}Q\allowbreak{}l\allowbreak{}H\allowbreak{}G\allowbreak{}\textbar{}\allowbreak{}I\allowbreak{}?\allowbreak{}m\allowbreak{}D\allowbreak{}i\allowbreak{}@\allowbreak{}M\allowbreak{}D\allowbreak{}i\allowbreak{}\_}
+\item[\textbf{(28,11)}] ($|E|=154$, $T=150$): \texttt{\scriptsize [\allowbreak{}X\allowbreak{}v\allowbreak{}U\allowbreak{}\textasciigrave{}\allowbreak{}\textasciicircum{}\allowbreak{}P\allowbreak{}s\allowbreak{}U\allowbreak{}a\allowbreak{}D\allowbreak{}p\allowbreak{}s\allowbreak{}P\allowbreak{}I\allowbreak{}l\allowbreak{}y\allowbreak{}?\allowbreak{}\textasciigrave{}\allowbreak{}\textbackslash{}\allowbreak{}@\allowbreak{}J\allowbreak{}E\allowbreak{}j\allowbreak{}@\allowbreak{}@\allowbreak{}h\allowbreak{}C\allowbreak{}D\allowbreak{}\textasciigrave{}\allowbreak{}H\allowbreak{}o\allowbreak{}I\allowbreak{}O\allowbreak{}S\allowbreak{}R\allowbreak{}@\allowbreak{}k\allowbreak{}z\allowbreak{}@\allowbreak{}T\allowbreak{}O\allowbreak{}F\allowbreak{}G\allowbreak{}@\allowbreak{}I\allowbreak{}\textbar{}\allowbreak{}A\allowbreak{}T\allowbreak{}j\allowbreak{}c\allowbreak{}B\allowbreak{}I\allowbreak{}C\allowbreak{}z\allowbreak{}?\allowbreak{}w\allowbreak{}\textbar{}\allowbreak{}a\allowbreak{}O\allowbreak{}\textasciigrave{}\allowbreak{}o\allowbreak{}f\allowbreak{}Y}
+\item[\textbf{(28,12)}] ($|E|=168$, $T=164$): \texttt{\scriptsize [\allowbreak{}F\allowbreak{}z\allowbreak{}\_\allowbreak{}\textasciitilde{}\allowbreak{}C\allowbreak{}\textbackslash{}\allowbreak{}w\allowbreak{}n\allowbreak{}D\allowbreak{}[\allowbreak{}S\allowbreak{}w\allowbreak{}g\allowbreak{}w\allowbreak{}g\allowbreak{}B\allowbreak{}h\allowbreak{}\}\allowbreak{}D\allowbreak{}D\allowbreak{}F\allowbreak{}E\allowbreak{}c\allowbreak{}X\allowbreak{}X\allowbreak{}?\allowbreak{}i\allowbreak{}s\allowbreak{}g\allowbreak{}y\allowbreak{}l\allowbreak{}f\allowbreak{}\_\allowbreak{}?\allowbreak{}M\allowbreak{}F\allowbreak{}@\allowbreak{}U\allowbreak{}G\allowbreak{}Y\allowbreak{}A\allowbreak{}d\allowbreak{}s\allowbreak{}@\allowbreak{}B\allowbreak{}\textasciitilde{}\allowbreak{}C\allowbreak{}X\allowbreak{}q\allowbreak{}M\allowbreak{}B\allowbreak{}N\allowbreak{}j\allowbreak{}P\allowbreak{}?\allowbreak{}Z\allowbreak{}k\allowbreak{}d\allowbreak{}R\allowbreak{}C\allowbreak{}i\allowbreak{}H\allowbreak{}t}
+\item[\textbf{(32,13)}] ($|E|=208$, $T=190$): \texttt{\scriptsize \_\allowbreak{}?\allowbreak{}\textasciitilde{}\allowbreak{}v\allowbreak{}\_\allowbreak{}\textasciicircum{}\allowbreak{}p\allowbreak{}\{\allowbreak{}V\allowbreak{}a\allowbreak{}]\allowbreak{}?\allowbreak{}\{\allowbreak{}O\allowbreak{}B\allowbreak{}n\allowbreak{}\}\allowbreak{}?\allowbreak{}M\allowbreak{}a\allowbreak{}?\allowbreak{}\{\allowbreak{}O\allowbreak{}?\allowbreak{}K\allowbreak{}e\allowbreak{}\textasciitilde{}\allowbreak{}A\allowbreak{}?\allowbreak{}G\allowbreak{}\textbackslash{}\allowbreak{}x\allowbreak{}\_\allowbreak{}M\allowbreak{}K\allowbreak{}y\allowbreak{}k\allowbreak{}O\allowbreak{}R\allowbreak{}?\allowbreak{}[\allowbreak{}c\allowbreak{}c\allowbreak{}\textasciigrave{}\allowbreak{}p\allowbreak{}V\allowbreak{}G\allowbreak{}@\allowbreak{}n\allowbreak{}D\allowbreak{}b\allowbreak{}A\allowbreak{}H\allowbreak{}l\allowbreak{}u\allowbreak{}?\allowbreak{}R\allowbreak{}\textbar{}\allowbreak{}S\allowbreak{}G\allowbreak{}X\allowbreak{}o\allowbreak{}T\allowbreak{}K\allowbreak{}?\allowbreak{}Z\allowbreak{}[\allowbreak{}T\allowbreak{}D\allowbreak{}p\allowbreak{}B\allowbreak{}p\allowbreak{}[\allowbreak{}G\allowbreak{}D\allowbreak{}c\allowbreak{}T\allowbreak{}r\allowbreak{}\_\allowbreak{}?\allowbreak{}g\allowbreak{}\textbackslash{}\allowbreak{}t\allowbreak{}s}
+\item[\textbf{(32,14)}] ($|E|=224$, $T=198$): \texttt{\scriptsize \_\allowbreak{}?\allowbreak{}\textasciitilde{}\allowbreak{}v\allowbreak{}f\allowbreak{}b\allowbreak{}o\allowbreak{}\{\allowbreak{}?\allowbreak{}\textasciicircum{}\allowbreak{}\}\allowbreak{}?\allowbreak{}\{\allowbreak{}?\allowbreak{}w\allowbreak{}A\allowbreak{}]\allowbreak{}@\allowbreak{}?\allowbreak{}\textbackslash{}\allowbreak{}j\allowbreak{}\{\allowbreak{}A\allowbreak{}C\allowbreak{}N\allowbreak{}F\allowbreak{}m\allowbreak{}\_\allowbreak{}O\allowbreak{}w\allowbreak{}]\allowbreak{}f\allowbreak{}s\allowbreak{}N\allowbreak{}q\allowbreak{}I\allowbreak{}B\allowbreak{}\textbackslash{}\allowbreak{}z\allowbreak{}?\allowbreak{}\textasciicircum{}\allowbreak{}N\allowbreak{}S\allowbreak{}U\allowbreak{}@\allowbreak{}?\allowbreak{}m\allowbreak{}B\allowbreak{}\textbar{}\allowbreak{}a\allowbreak{}i\allowbreak{}A\allowbreak{}l\allowbreak{}w\allowbreak{}d\allowbreak{}]\allowbreak{}@\allowbreak{}Q\allowbreak{}c\allowbreak{}\_\allowbreak{}J\allowbreak{}N\allowbreak{}c\allowbreak{}Y\allowbreak{}[\allowbreak{}A\allowbreak{}K\allowbreak{}H\allowbreak{}k\allowbreak{}J\allowbreak{}t\allowbreak{}@\allowbreak{}c\allowbreak{}w\allowbreak{}J\allowbreak{}\}\allowbreak{}A\allowbreak{}J\allowbreak{}W\allowbreak{}C\allowbreak{}j\allowbreak{}[\allowbreak{}v\allowbreak{}O}
+\item[\textbf{(34,14)}] ($|E|=238$, $T=202$): \texttt{\scriptsize a\allowbreak{}?\allowbreak{}B\allowbreak{}\textasciitilde{}\allowbreak{}v\allowbreak{}r\allowbreak{}w\allowbreak{}\}\allowbreak{}F\allowbreak{}o\allowbreak{}\textasciicircum{}\allowbreak{}?\allowbreak{}@\allowbreak{}\textasciitilde{}\allowbreak{}\}\allowbreak{}?\allowbreak{}\textasciitilde{}\allowbreak{}?\allowbreak{}F\allowbreak{}\_\allowbreak{}C\allowbreak{}y\allowbreak{}?\allowbreak{}b\allowbreak{}w\allowbreak{}?\allowbreak{}E\allowbreak{}o\allowbreak{}C\allowbreak{}?\allowbreak{}N\allowbreak{}y\allowbreak{}o\allowbreak{}F\allowbreak{}l\allowbreak{}\{\allowbreak{}@\allowbreak{}v\allowbreak{}I\allowbreak{}\_\allowbreak{}L\allowbreak{}p\allowbreak{}k\allowbreak{}V\allowbreak{}?\allowbreak{}O\allowbreak{}b\allowbreak{}@\allowbreak{}j\allowbreak{}W\allowbreak{}p\allowbreak{}@\allowbreak{}Y\allowbreak{}L\allowbreak{}h\allowbreak{}?\allowbreak{}y\allowbreak{}d\allowbreak{}a\allowbreak{}O\allowbreak{}F\allowbreak{}o\allowbreak{}k\allowbreak{}W\allowbreak{}?\allowbreak{}\textbackslash{}\allowbreak{}v\allowbreak{}q\allowbreak{}G\allowbreak{}C\allowbreak{}T\allowbreak{}\}\allowbreak{}P\allowbreak{}R\allowbreak{}\_\allowbreak{}O\allowbreak{}E\allowbreak{}\textasciitilde{}\allowbreak{}O\allowbreak{}O\allowbreak{}E\allowbreak{}u\allowbreak{}Z\allowbreak{}c\allowbreak{}B\allowbreak{}P\allowbreak{}k\allowbreak{}f\allowbreak{}S\allowbreak{}?\allowbreak{}H\allowbreak{}]\allowbreak{}K\allowbreak{}l\allowbreak{}W}
+\item[\textbf{(36,15)}] ($|E|=270$, $T=224$): \texttt{\scriptsize c\allowbreak{}?\allowbreak{}\{\allowbreak{}G\allowbreak{}V\allowbreak{}n\allowbreak{}u\allowbreak{}\textbar{}\allowbreak{}f\allowbreak{}k\allowbreak{}]\allowbreak{}o\allowbreak{}\textbar{}\allowbreak{}\_\allowbreak{}\textbar{}\allowbreak{}\_\allowbreak{}]\allowbreak{}O\allowbreak{}F\allowbreak{}k\allowbreak{}?\allowbreak{}x\allowbreak{}\_\allowbreak{}?\allowbreak{}G\allowbreak{}n\allowbreak{}w\allowbreak{}R\allowbreak{}y\allowbreak{}v\allowbreak{}k\allowbreak{}?\allowbreak{}J\allowbreak{}S\allowbreak{}?\allowbreak{}E\allowbreak{}A\allowbreak{}\textbackslash{}\allowbreak{}[\allowbreak{}\textbackslash{}\allowbreak{}k\allowbreak{}?\allowbreak{}H\allowbreak{}\}\allowbreak{}\_\allowbreak{}?\allowbreak{}O\allowbreak{}A\allowbreak{}\textasciicircum{}\allowbreak{}i\allowbreak{}I\allowbreak{}A\allowbreak{}U\allowbreak{}q\allowbreak{}Z\allowbreak{}@\allowbreak{}N\allowbreak{}T\allowbreak{}D\allowbreak{}o\allowbreak{}Q\allowbreak{}n\allowbreak{}P\allowbreak{}I\allowbreak{}A\allowbreak{}I\allowbreak{}q\allowbreak{}]\allowbreak{}?\allowbreak{}H\allowbreak{}\_\allowbreak{}\textbar{}\allowbreak{}l\allowbreak{}?\allowbreak{}A\allowbreak{}\textbar{}\allowbreak{}a\allowbreak{}h\allowbreak{}Z\allowbreak{}c\allowbreak{}?\allowbreak{}M\allowbreak{}Y\allowbreak{}s\allowbreak{}@\allowbreak{}\textasciitilde{}\allowbreak{}s\allowbreak{}@\allowbreak{}W\allowbreak{}?\allowbreak{}L\allowbreak{}[\allowbreak{}r\allowbreak{}a\allowbreak{}w\allowbreak{}C\allowbreak{}S\allowbreak{}v\allowbreak{}l\allowbreak{}h\allowbreak{}?\allowbreak{}\_\allowbreak{}n\allowbreak{}Q\allowbreak{}v\allowbreak{}g}
+\item[\textbf{(38,16)}] ($|E|=304$, $T=252$): \texttt{\scriptsize e\allowbreak{}?\allowbreak{}\{\allowbreak{}N\allowbreak{}g\allowbreak{}V\allowbreak{}t\allowbreak{}\{\allowbreak{}V\allowbreak{}i\allowbreak{}]\allowbreak{}g\allowbreak{}\textbar{}\allowbreak{}?\allowbreak{}A\allowbreak{}n\allowbreak{}]\allowbreak{}g\allowbreak{}N\allowbreak{}i\allowbreak{}A\allowbreak{}\textbar{}\allowbreak{}O\allowbreak{}B\allowbreak{}t\allowbreak{}@\allowbreak{}?\allowbreak{}T\allowbreak{}\textbar{}\allowbreak{}\textasciicircum{}\allowbreak{}i\allowbreak{}?\allowbreak{}F\allowbreak{}d\allowbreak{}@\allowbreak{}A\allowbreak{}A\allowbreak{}n\allowbreak{}g\allowbreak{}\textasciicircum{}\allowbreak{}i\allowbreak{}A\allowbreak{}?\allowbreak{}y\allowbreak{}\_\allowbreak{}G\allowbreak{}A\allowbreak{}A\allowbreak{}F\allowbreak{}n\allowbreak{}R\allowbreak{}A\allowbreak{}n\allowbreak{}c\allowbreak{}W\allowbreak{}\textasciigrave{}\allowbreak{}T\allowbreak{}V\allowbreak{}G\allowbreak{}l\allowbreak{}i\allowbreak{}B\allowbreak{}?\allowbreak{}B\allowbreak{}A\allowbreak{}f\allowbreak{}f\allowbreak{}B\allowbreak{}C\allowbreak{}I\allowbreak{}y\allowbreak{}l\allowbreak{}S\allowbreak{}O\allowbreak{}P\allowbreak{}l\allowbreak{}P\allowbreak{}W\allowbreak{}o\allowbreak{}D\allowbreak{}c\allowbreak{}r\allowbreak{}[\allowbreak{}h\allowbreak{}p\allowbreak{}@\allowbreak{}A\allowbreak{}\textbackslash{}\allowbreak{}z\allowbreak{}?\allowbreak{}l\allowbreak{}D\allowbreak{}J\allowbreak{}k\allowbreak{}g\allowbreak{}S\allowbreak{}d\allowbreak{}h\allowbreak{}G\allowbreak{}q\allowbreak{}\_\allowbreak{}g\allowbreak{}H\allowbreak{}\textasciitilde{}\allowbreak{}[\allowbreak{}p\allowbreak{}?\allowbreak{}J\allowbreak{}v\allowbreak{}y\allowbreak{}I\allowbreak{}a\allowbreak{}?\allowbreak{}B\allowbreak{}N\allowbreak{}\textbar{}\allowbreak{}P\allowbreak{}U\allowbreak{}?}
+\item[\textbf{(40,17)}] ($|E|=340$, $T=287$): \texttt{\scriptsize g\allowbreak{}?\allowbreak{}B\allowbreak{}\textasciitilde{}\allowbreak{}v\allowbreak{}r\allowbreak{}w\allowbreak{}\}\allowbreak{}F\allowbreak{}o\allowbreak{}\textasciicircum{}\allowbreak{}?\allowbreak{}@\allowbreak{}\textbar{}\allowbreak{}y\allowbreak{}?\allowbreak{}\textasciitilde{}\allowbreak{}?\allowbreak{}V\allowbreak{}o\allowbreak{}C\allowbreak{}\}\allowbreak{}?\allowbreak{}\_\allowbreak{}F\allowbreak{}l\allowbreak{}\textasciitilde{}\allowbreak{}o\allowbreak{}C\allowbreak{}G\allowbreak{}N\allowbreak{}z\allowbreak{}O\allowbreak{}F\allowbreak{}\textbar{}\allowbreak{}g\allowbreak{}\}\allowbreak{}?\allowbreak{}\textasciigrave{}\allowbreak{}F\allowbreak{}\_\allowbreak{}?\allowbreak{}B\allowbreak{}?\allowbreak{}n\allowbreak{}i\allowbreak{}R\allowbreak{}?\allowbreak{}\textasciitilde{}\allowbreak{}]\allowbreak{}e\allowbreak{}@\allowbreak{}\}\allowbreak{}M\allowbreak{}E\allowbreak{}Z\allowbreak{}?\allowbreak{}O\allowbreak{}K\allowbreak{}o\allowbreak{}N\allowbreak{}b\allowbreak{}s\allowbreak{}r\allowbreak{}@\allowbreak{}n\allowbreak{}U\allowbreak{}C\allowbreak{}j\allowbreak{}w\allowbreak{}A\allowbreak{}@\allowbreak{}d\allowbreak{}G\allowbreak{}M\allowbreak{}y\allowbreak{}s\allowbreak{}P\allowbreak{}?\allowbreak{}M\allowbreak{}y\allowbreak{}d\allowbreak{}o\allowbreak{}\_\allowbreak{}F\allowbreak{}l\allowbreak{}a\allowbreak{}K\allowbreak{}E\allowbreak{}m\allowbreak{}?\allowbreak{}\textasciigrave{}\allowbreak{}?\allowbreak{}R\allowbreak{}w\allowbreak{}K\allowbreak{}Z\allowbreak{}s\allowbreak{}C\allowbreak{}K\allowbreak{}m\allowbreak{}?\allowbreak{}?\allowbreak{}k\allowbreak{}m\allowbreak{}\textasciitilde{}\allowbreak{}?\allowbreak{}[\allowbreak{}J\allowbreak{}u\allowbreak{}J\allowbreak{}M\allowbreak{}A\allowbreak{}?\allowbreak{}b\allowbreak{}\textasciitilde{}\allowbreak{}Y\allowbreak{}Y\allowbreak{}\_\allowbreak{}F\allowbreak{}E\allowbreak{}R\allowbreak{}L\allowbreak{}Z\allowbreak{}\_\allowbreak{}?\allowbreak{}N\allowbreak{}j\allowbreak{}\textbar{}\allowbreak{}g\allowbreak{}\textasciigrave{}}
+\item[\textbf{(42,18)}] ($|E|=378$, $T=318$): \texttt{\scriptsize i\allowbreak{}?\allowbreak{}\{\allowbreak{}G\allowbreak{}V\allowbreak{}n\allowbreak{}u\allowbreak{}\textbar{}\allowbreak{}f\allowbreak{}k\allowbreak{}@\allowbreak{}N\allowbreak{}\textbar{}\allowbreak{}\textasciigrave{}\allowbreak{}\textbar{}\allowbreak{}\textasciigrave{}\allowbreak{}]\allowbreak{}o\allowbreak{}\_\allowbreak{}R\allowbreak{}v\allowbreak{}x\allowbreak{}\textasciigrave{}\allowbreak{}F\allowbreak{}u\allowbreak{}C\allowbreak{}F\allowbreak{}k\allowbreak{}G\allowbreak{}f\allowbreak{}k\allowbreak{}?\allowbreak{}B\allowbreak{}s\allowbreak{}C\allowbreak{}O\allowbreak{}t\allowbreak{}\textasciigrave{}\allowbreak{}C\allowbreak{}F\allowbreak{}k\allowbreak{}G\allowbreak{}\_\allowbreak{}]\allowbreak{}\_\allowbreak{}a\allowbreak{}?\allowbreak{}A\allowbreak{}]\allowbreak{}p\allowbreak{}\textbar{}\allowbreak{}A\allowbreak{}]\allowbreak{}i\allowbreak{}\}\allowbreak{}@\allowbreak{}C\allowbreak{}\textbackslash{}\allowbreak{}\textasciitilde{}\allowbreak{}?\allowbreak{}R\allowbreak{}u\allowbreak{}]\allowbreak{}\_\allowbreak{}A\allowbreak{}U\allowbreak{}Z\allowbreak{}N\allowbreak{}?\allowbreak{}H\allowbreak{}z\allowbreak{}K\allowbreak{}c\allowbreak{}F\allowbreak{}c\allowbreak{}G\allowbreak{}\_\allowbreak{}F\allowbreak{}W\allowbreak{}R\allowbreak{}f\allowbreak{}Y\allowbreak{}y\allowbreak{}?\allowbreak{}H\allowbreak{}y\allowbreak{}l\allowbreak{}K\allowbreak{}\_\allowbreak{}\textbackslash{}\allowbreak{}\_\allowbreak{}?\allowbreak{}E\allowbreak{}\textasciitilde{}\allowbreak{}\textbackslash{}\allowbreak{}c\allowbreak{}G\allowbreak{}\_\allowbreak{}B\allowbreak{}\{\allowbreak{}\textasciigrave{}\allowbreak{}N\allowbreak{}C\allowbreak{}w\allowbreak{}\textasciigrave{}\allowbreak{}R\allowbreak{}A\allowbreak{}]\allowbreak{}L\allowbreak{}Z\allowbreak{}O\allowbreak{}c\allowbreak{}?\allowbreak{}I\allowbreak{}y\allowbreak{}\textasciitilde{}\allowbreak{}c\allowbreak{}Z\allowbreak{}?\allowbreak{}?\allowbreak{}\textbackslash{}\allowbreak{}\textasciicircum{}\allowbreak{}A\allowbreak{}t\allowbreak{}o\allowbreak{}?\allowbreak{}j\allowbreak{}V\allowbreak{}w\allowbreak{}\textasciitilde{}\allowbreak{}O\allowbreak{}?\allowbreak{}Q\allowbreak{}r\allowbreak{}\textbar{}\allowbreak{}h\allowbreak{}B\allowbreak{}g\allowbreak{}E\allowbreak{}?\allowbreak{}U\allowbreak{}e\allowbreak{}\textasciitilde{}\allowbreak{}e\allowbreak{}\_}
+\item[\textbf{(44,19)}] ($|E|=418$, $T=355$): \texttt{\scriptsize k\allowbreak{}?\allowbreak{}?\allowbreak{}F\allowbreak{}\textasciitilde{}\allowbreak{}w\allowbreak{}B\allowbreak{}\textasciitilde{}\allowbreak{}N\allowbreak{}x\allowbreak{}\textasciicircum{}\allowbreak{}c\allowbreak{}\textasciitilde{}\allowbreak{}G\allowbreak{}\textasciitilde{}\allowbreak{}G\allowbreak{}\textasciicircum{}\allowbreak{}C\allowbreak{}F\allowbreak{}X\allowbreak{}?\allowbreak{}\textasciitilde{}\allowbreak{}G\allowbreak{}B\allowbreak{}[\allowbreak{}\_\allowbreak{}F\allowbreak{}x\allowbreak{}?\allowbreak{}F\allowbreak{}x\allowbreak{}?\allowbreak{}B\allowbreak{}\{\allowbreak{}?\allowbreak{}?\allowbreak{}?\allowbreak{}s\allowbreak{}\textasciitilde{}\allowbreak{}\textasciitilde{}\allowbreak{}h\allowbreak{}?\allowbreak{}?\allowbreak{}\textasciitilde{}\allowbreak{}c\allowbreak{}?\allowbreak{}A\allowbreak{}?\allowbreak{}u\allowbreak{}\textasciicircum{}\allowbreak{}x\allowbreak{}\textasciitilde{}\allowbreak{}?\allowbreak{}?\allowbreak{}C\allowbreak{}\textasciitilde{}\allowbreak{}c\allowbreak{}?\allowbreak{}?\allowbreak{}O\allowbreak{}E\allowbreak{}\textasciicircum{}\allowbreak{}z\allowbreak{}Y\allowbreak{}?\allowbreak{}F\allowbreak{}\textasciitilde{}\allowbreak{}Z\allowbreak{}S\allowbreak{}B\allowbreak{}N\allowbreak{}v\allowbreak{}h\allowbreak{}?\allowbreak{}E\allowbreak{}\textasciitilde{}\allowbreak{}t\allowbreak{}J\allowbreak{}?\allowbreak{}E\allowbreak{}\textasciitilde{}\allowbreak{}L\allowbreak{}X\allowbreak{}?\allowbreak{}B\allowbreak{}\textasciicircum{}\allowbreak{}v\allowbreak{}G\allowbreak{}a\allowbreak{}n\allowbreak{}G\allowbreak{}?\allowbreak{}@\allowbreak{}f\allowbreak{}O\allowbreak{}C\allowbreak{}z\allowbreak{}z\allowbreak{}\textbackslash{}\allowbreak{}?\allowbreak{}\_\allowbreak{}Y\allowbreak{}v\allowbreak{}\{\allowbreak{}C\allowbreak{}B\allowbreak{}?\allowbreak{}v\allowbreak{}M\allowbreak{}b\allowbreak{}W\allowbreak{}C\allowbreak{}?\allowbreak{}v\allowbreak{}n\allowbreak{}q\allowbreak{}X\allowbreak{}?\allowbreak{}\_\allowbreak{}W\allowbreak{}z\allowbreak{}t\allowbreak{}g\allowbreak{}I\allowbreak{}G\allowbreak{}A\allowbreak{}u\allowbreak{}Z\allowbreak{}Z\allowbreak{}C\allowbreak{}k\allowbreak{}[\allowbreak{}?\allowbreak{}@\allowbreak{}S\allowbreak{}b\allowbreak{}n\allowbreak{}w\allowbreak{}K\allowbreak{}\_\allowbreak{}A\allowbreak{}x\allowbreak{}\textbar{}\allowbreak{}m\allowbreak{}W\allowbreak{}?\allowbreak{}\{\allowbreak{}F\allowbreak{}z\allowbreak{}j\allowbreak{}\textasciigrave{}\allowbreak{}?\allowbreak{}@\allowbreak{}B\allowbreak{}o\allowbreak{}f\allowbreak{}V\allowbreak{}L\allowbreak{}s}
+\item[\textbf{(44,20)}] ($|E|=440$, $T=391$): \texttt{\scriptsize k\allowbreak{}?\allowbreak{}B\allowbreak{}\textasciitilde{}\allowbreak{}v\allowbreak{}r\allowbreak{}w\allowbreak{}\}\allowbreak{}F\allowbreak{}o\allowbreak{}?\allowbreak{}\textasciitilde{}\allowbreak{}\}\allowbreak{}@\allowbreak{}\}\allowbreak{}@\allowbreak{}\textasciicircum{}\allowbreak{}?\allowbreak{}\_\allowbreak{}N\allowbreak{}v\allowbreak{}\}\allowbreak{}@\allowbreak{}F\allowbreak{}w\allowbreak{}C\allowbreak{}V\allowbreak{}\_\allowbreak{}G\allowbreak{}f\allowbreak{}o\allowbreak{}G\allowbreak{}\_\allowbreak{}F\allowbreak{}z\allowbreak{}m\allowbreak{}\}\allowbreak{}@\allowbreak{}C\allowbreak{}G\allowbreak{}N\allowbreak{}v\allowbreak{}Y\allowbreak{}\textasciitilde{}\allowbreak{}?\allowbreak{}A\allowbreak{}D\allowbreak{}@\allowbreak{}\}\allowbreak{}J\allowbreak{}t\allowbreak{}@\allowbreak{}y\allowbreak{}x\allowbreak{}t\allowbreak{}?\allowbreak{}\textasciitilde{}\allowbreak{}X\allowbreak{}W\allowbreak{}f\allowbreak{}o\allowbreak{}?\allowbreak{}\textasciigrave{}\allowbreak{}V\allowbreak{}@\allowbreak{}\}\allowbreak{}z\allowbreak{}s\allowbreak{}c\allowbreak{}F\allowbreak{}x\allowbreak{}i\allowbreak{}s\allowbreak{}V\allowbreak{}o\allowbreak{}G\allowbreak{}@\allowbreak{}F\allowbreak{}\textasciicircum{}\allowbreak{}O\allowbreak{}G\allowbreak{}\_\allowbreak{}T\allowbreak{}G\allowbreak{}E\allowbreak{}r\allowbreak{}n\allowbreak{}S\allowbreak{}R\allowbreak{}@\allowbreak{}\}\allowbreak{}w\allowbreak{}s\allowbreak{}C\allowbreak{}O\allowbreak{}M\allowbreak{}f\allowbreak{}]\allowbreak{}g\allowbreak{}E\allowbreak{}?\allowbreak{}\textasciitilde{}\allowbreak{}[\allowbreak{}o\allowbreak{}e\allowbreak{}W\allowbreak{}u\allowbreak{}@\allowbreak{}C\allowbreak{}M\allowbreak{}x\allowbreak{}D\allowbreak{}m\allowbreak{}@\allowbreak{}C\allowbreak{}G\allowbreak{}\textasciitilde{}\allowbreak{}f\allowbreak{}?\allowbreak{}n\allowbreak{}P\allowbreak{}y\allowbreak{}g\allowbreak{}W\allowbreak{}o\allowbreak{}N\allowbreak{}U\allowbreak{}]\allowbreak{}W\allowbreak{}F\allowbreak{}U\allowbreak{}]\allowbreak{}@\allowbreak{}?\allowbreak{}J\allowbreak{}Z\allowbreak{}]\allowbreak{}w\allowbreak{}B\allowbreak{}Z\allowbreak{}\textbar{}\allowbreak{}S\allowbreak{}P\allowbreak{}r\allowbreak{}\_\allowbreak{}@\allowbreak{}t\allowbreak{}]\allowbreak{}g\allowbreak{}u\allowbreak{}w\allowbreak{}o\allowbreak{}?\allowbreak{}J\allowbreak{}]\allowbreak{}V\allowbreak{}n\allowbreak{}t\allowbreak{}?}
+\item[\textbf{(46,20)}] ($|E|=460$, $T=390$): \texttt{\scriptsize m\allowbreak{}?\allowbreak{}?\allowbreak{}F\allowbreak{}\textasciitilde{}\allowbreak{}z\allowbreak{}\{\allowbreak{}\textasciitilde{}\allowbreak{}F\allowbreak{}w\allowbreak{}\textasciicircum{}\allowbreak{}\_\allowbreak{}\textasciitilde{}\allowbreak{}?\allowbreak{}?\allowbreak{}\textasciitilde{}\allowbreak{}\textasciitilde{}\allowbreak{}\_\allowbreak{}N\allowbreak{}w\allowbreak{}A\allowbreak{}\textasciitilde{}\allowbreak{}?\allowbreak{}R\allowbreak{}\{\allowbreak{}@\allowbreak{}F\allowbreak{}w\allowbreak{}A\allowbreak{}?\allowbreak{}F\allowbreak{}\textbar{}\allowbreak{}W\allowbreak{}B\allowbreak{}\{\allowbreak{}\}\allowbreak{}?\allowbreak{}\textasciitilde{}\allowbreak{}f\allowbreak{}f\allowbreak{}w\allowbreak{}A\allowbreak{}@\allowbreak{}]\allowbreak{}\_\allowbreak{}G\allowbreak{}K\allowbreak{}\}\allowbreak{}?\allowbreak{}O\allowbreak{}[\allowbreak{}?\allowbreak{}\textasciitilde{}\allowbreak{}m\allowbreak{}B\allowbreak{}Z\allowbreak{}\_\allowbreak{}G\allowbreak{}M\allowbreak{}N\allowbreak{}W\allowbreak{}?\allowbreak{}A\allowbreak{}a\allowbreak{}?\allowbreak{}z\allowbreak{}k\allowbreak{}b\allowbreak{}k\allowbreak{}A\allowbreak{}\}\allowbreak{}u\allowbreak{}I\allowbreak{}o\allowbreak{}F\allowbreak{}t\allowbreak{}c\allowbreak{}L\allowbreak{}f\allowbreak{}o\allowbreak{}?\allowbreak{}A\allowbreak{}a\allowbreak{}K\allowbreak{}B\allowbreak{}\}\allowbreak{}[\allowbreak{}K\allowbreak{}P\allowbreak{}\textbar{}\allowbreak{}?\allowbreak{}O\allowbreak{}[\allowbreak{}A\allowbreak{}g\allowbreak{}F\allowbreak{}h\allowbreak{}w\allowbreak{}[\allowbreak{}i\allowbreak{}\_\allowbreak{}Z\allowbreak{}t\allowbreak{}t\allowbreak{}s\allowbreak{}G\allowbreak{}n\allowbreak{}?\allowbreak{}?\allowbreak{}\textbackslash{}\allowbreak{}R\allowbreak{}a\allowbreak{}?\allowbreak{}\textasciitilde{}\allowbreak{}a\allowbreak{}b\allowbreak{}k\allowbreak{}S\allowbreak{}L\allowbreak{}\_\allowbreak{}G\allowbreak{}M\allowbreak{}L\allowbreak{}v\allowbreak{}o\allowbreak{}F\allowbreak{}\textbar{}\allowbreak{}\{\allowbreak{}g\allowbreak{}c\allowbreak{}F\allowbreak{}?\allowbreak{}]\allowbreak{}J\allowbreak{}b\allowbreak{}\textbar{}\allowbreak{}[\allowbreak{}\_\allowbreak{}[\allowbreak{}@\allowbreak{}@\allowbreak{}r\allowbreak{}\textasciicircum{}\allowbreak{}s\allowbreak{}O\allowbreak{}@\allowbreak{}k\allowbreak{}\}\allowbreak{}[\allowbreak{}q\allowbreak{}k\allowbreak{}?\allowbreak{}E\allowbreak{}D\allowbreak{}k\allowbreak{}\textbackslash{}\allowbreak{}a\allowbreak{}R\allowbreak{}K\allowbreak{}?\allowbreak{}D\allowbreak{}\}\allowbreak{}J\allowbreak{}r\allowbreak{}v\allowbreak{}@\allowbreak{}?\allowbreak{}A\allowbreak{}n\allowbreak{}a\allowbreak{}I\allowbreak{}]\allowbreak{}r\allowbreak{}o}
+\item[\textbf{(48,20)}] ($|E|=480$, $T=412$): \texttt{\scriptsize o\allowbreak{}F\allowbreak{}w\allowbreak{}W\allowbreak{}v\allowbreak{}N\allowbreak{}e\allowbreak{}x\allowbreak{}\_\allowbreak{}r\allowbreak{}b\allowbreak{}M\allowbreak{}x\allowbreak{}\textasciigrave{}\allowbreak{}p\allowbreak{}\textasciigrave{}\allowbreak{}B\allowbreak{}M\allowbreak{}\textasciicircum{}\allowbreak{}K\allowbreak{}X\allowbreak{}E\allowbreak{}[\allowbreak{}s\allowbreak{}X\allowbreak{}r\allowbreak{}V\allowbreak{}K\allowbreak{}W\allowbreak{}W\allowbreak{}r\allowbreak{}e\allowbreak{}f\allowbreak{}e\allowbreak{}K\allowbreak{}c\allowbreak{}x\allowbreak{}b\allowbreak{}?\allowbreak{}V\allowbreak{}K\allowbreak{}X\allowbreak{}O\allowbreak{}[\allowbreak{}P\allowbreak{}d\allowbreak{}\_\allowbreak{}x\allowbreak{}a\allowbreak{}H\allowbreak{}?\allowbreak{}x\allowbreak{}b\allowbreak{}B\allowbreak{}O\allowbreak{}B\allowbreak{}I\allowbreak{}W\allowbreak{}U\allowbreak{}\textasciitilde{}\allowbreak{}K\allowbreak{}P\allowbreak{}Q\allowbreak{}@\allowbreak{}E\allowbreak{}W\allowbreak{}s\allowbreak{}M\allowbreak{}v\allowbreak{}c\allowbreak{}G\allowbreak{}l\allowbreak{}?\allowbreak{}n\allowbreak{}G\allowbreak{}X\allowbreak{}Y\allowbreak{}?\allowbreak{}?\allowbreak{}r\allowbreak{}e\allowbreak{}C\allowbreak{}\{\allowbreak{}K\allowbreak{}W\allowbreak{}r\allowbreak{}Q\allowbreak{}\}\allowbreak{}A\allowbreak{}h\allowbreak{}b\allowbreak{}I\allowbreak{}O\allowbreak{}G\allowbreak{}Z\allowbreak{}K\allowbreak{}H\allowbreak{}Y\allowbreak{}@\allowbreak{}R\allowbreak{}b\allowbreak{}M\allowbreak{}I\allowbreak{}T\allowbreak{}a\allowbreak{}P\allowbreak{}E\allowbreak{}[\allowbreak{}\_\allowbreak{}F\allowbreak{}T\allowbreak{}E\allowbreak{}w\allowbreak{}b\allowbreak{}J\allowbreak{}O\allowbreak{}A\allowbreak{}A\allowbreak{}a\allowbreak{}E\allowbreak{}Y\allowbreak{}V\allowbreak{}q\allowbreak{}e\allowbreak{}G\allowbreak{}B\allowbreak{}e\allowbreak{}d\allowbreak{}\textasciitilde{}\allowbreak{}c\allowbreak{}M\allowbreak{}E\allowbreak{}O\allowbreak{}s\allowbreak{}H\allowbreak{}t\allowbreak{}a\allowbreak{}G\allowbreak{}X\allowbreak{}R\allowbreak{}?\allowbreak{}u\allowbreak{}W\allowbreak{}W\allowbreak{}?\allowbreak{}R\allowbreak{}A\allowbreak{}d\allowbreak{}u\allowbreak{}M\allowbreak{}\_\allowbreak{}W\allowbreak{}K\allowbreak{}W\allowbreak{}I\allowbreak{}P\allowbreak{}v\allowbreak{}m\allowbreak{}[\allowbreak{}?\allowbreak{}p\allowbreak{}Q\allowbreak{}Z\allowbreak{}U\allowbreak{}v\allowbreak{}k\allowbreak{}?\allowbreak{}B\allowbreak{}J\allowbreak{}P\allowbreak{}Z\allowbreak{}j\allowbreak{}x\allowbreak{}\_\allowbreak{}?\allowbreak{}C\allowbreak{}V\allowbreak{}v\allowbreak{}m\allowbreak{}M\allowbreak{}W\allowbreak{}?\allowbreak{}?\allowbreak{}E\allowbreak{}u\allowbreak{}x\allowbreak{}i\allowbreak{}j\allowbreak{}p}
+\item[\textbf{(50,22)}] ($|E|=550$, $T=498$): \texttt{\scriptsize q\allowbreak{}?\allowbreak{}?\allowbreak{}?\allowbreak{}F\allowbreak{}\textasciitilde{}\allowbreak{}\}\allowbreak{}\textasciitilde{}\allowbreak{}f\allowbreak{}\{\allowbreak{}\textasciicircum{}\allowbreak{}o\allowbreak{}\textasciitilde{}\allowbreak{}\_\allowbreak{}\textasciitilde{}\allowbreak{}\_\allowbreak{}\textasciicircum{}\allowbreak{}o\allowbreak{}F\allowbreak{}\{\allowbreak{}?\allowbreak{}\textasciitilde{}\allowbreak{}\_\allowbreak{}?\allowbreak{}@\allowbreak{}\textasciitilde{}\allowbreak{}\textasciicircum{}\allowbreak{}\{\allowbreak{}?\allowbreak{}N\allowbreak{}\{\allowbreak{}?\allowbreak{}J\allowbreak{}w\allowbreak{}?\allowbreak{}C\allowbreak{}?\allowbreak{}\textasciicircum{}\allowbreak{}\}\allowbreak{}\textasciicircum{}\allowbreak{}w\allowbreak{}?\allowbreak{}G\allowbreak{}\_\allowbreak{}L\allowbreak{}\textasciitilde{}\allowbreak{}[\allowbreak{}\textasciitilde{}\allowbreak{}\_\allowbreak{}@\allowbreak{}@\allowbreak{}\textasciitilde{}\allowbreak{}\_\allowbreak{}@\allowbreak{}D\allowbreak{}?\allowbreak{}N\allowbreak{}\textasciitilde{}\allowbreak{}T\allowbreak{}\textasciicircum{}\allowbreak{}k\allowbreak{}?\allowbreak{}G\allowbreak{}g\allowbreak{}\textasciitilde{}\allowbreak{}\_\allowbreak{}?\allowbreak{}D\allowbreak{}G\allowbreak{}@\allowbreak{}\{\allowbreak{}z\allowbreak{}j\allowbreak{}\textasciicircum{}\allowbreak{}\{\allowbreak{}?\allowbreak{}G\allowbreak{}h\allowbreak{}V\allowbreak{}\{\allowbreak{}?\allowbreak{}G\allowbreak{}@\allowbreak{}G\allowbreak{}@\allowbreak{}\}\allowbreak{}Y\allowbreak{}y\allowbreak{}Z\allowbreak{}t\allowbreak{}\_\allowbreak{}@\allowbreak{}D\allowbreak{}H\allowbreak{}G\allowbreak{}B\allowbreak{}v\allowbreak{}F\allowbreak{}U\allowbreak{}u\allowbreak{}T\allowbreak{}O\allowbreak{}?\allowbreak{}a\allowbreak{}c\allowbreak{}d\allowbreak{}?\allowbreak{}\textasciicircum{}\allowbreak{}\}\allowbreak{}X\allowbreak{}s\allowbreak{}d\allowbreak{}?\allowbreak{}\textasciicircum{}\allowbreak{}\}\allowbreak{}o\allowbreak{}\_\allowbreak{}t\allowbreak{}?\allowbreak{}N\allowbreak{}v\allowbreak{}\textbar{}\allowbreak{}Z\allowbreak{}I\allowbreak{}G\allowbreak{}B\allowbreak{}n\allowbreak{}F\allowbreak{}O\allowbreak{}u\allowbreak{}g\allowbreak{}?\allowbreak{}N\allowbreak{}\}\allowbreak{}y\allowbreak{}q\allowbreak{}B\allowbreak{}O\allowbreak{}@\allowbreak{}\textbar{}\allowbreak{}Y\allowbreak{}j\allowbreak{}\textbackslash{}\allowbreak{}C\allowbreak{}O\allowbreak{}A\allowbreak{}v\allowbreak{}p\allowbreak{}T\allowbreak{}u\allowbreak{}g\allowbreak{}?\allowbreak{}B\allowbreak{}f\allowbreak{}r\allowbreak{}Q\allowbreak{}s\allowbreak{}g\allowbreak{}D\allowbreak{}M\allowbreak{}?\allowbreak{}C\allowbreak{}S\allowbreak{}D\allowbreak{}n\allowbreak{}\textasciicircum{}\allowbreak{}?\allowbreak{}B\allowbreak{}\{\allowbreak{}y\allowbreak{}U\allowbreak{}T\allowbreak{}c\allowbreak{}W\allowbreak{}B\allowbreak{}j\allowbreak{}E\allowbreak{}U\allowbreak{}e\allowbreak{}g\allowbreak{}Q\allowbreak{}\_\allowbreak{}@\allowbreak{}\textbar{}\allowbreak{}\textbackslash{}\allowbreak{}Q\allowbreak{}Z\allowbreak{}C\allowbreak{}T\allowbreak{}N\allowbreak{}\_\allowbreak{}?\allowbreak{}D\allowbreak{}s\allowbreak{}M\allowbreak{}V\allowbreak{}n\allowbreak{}?\allowbreak{}?\allowbreak{}E\allowbreak{}y\allowbreak{}Z\allowbreak{}\textbar{}\allowbreak{}t\allowbreak{}R\allowbreak{}?}
+\end{description}}
+
+\section{Complete integer certificate for Theorem~\ref{thm:infinite}}\label{app:cert}
+
+For full self-containedness, we record the exact base graphs and integer matrices used in Section~\ref{sec:infinite} (also stored in \texttt{infinite\_family\_cert.json} and verified by \texttt{rfl} in \texttt{InfiniteFamily.lean}). For the slope matrices, entries with $i + j$ even belong to $V_b, E_b$ (on $S_{\mathrm{row}}^{(b)}$) and entries with $i + j$ odd belong to $U_b, F_b$ (on $S_{\mathrm{col}}^{(b)}$).
+
+\medskip
+\noindent\textbf{Base bipartite graphs} on $[9] \sqcup [15]$:
+\begin{itemize}[itemsep=2pt]
+  \item \raggedright{\small $E(H_L^{(0)}) = \{(3,13),\allowbreak (4,14),\allowbreak (5,10),\allowbreak (5,14),\allowbreak (6,11),\allowbreak (6,12),\allowbreak (7,8),\allowbreak (7,9),\allowbreak (7,14),\allowbreak (8,6),\allowbreak (8,7),\allowbreak (8,13),\allowbreak (8,14)\}$ ($13$ edges; $\Sigma_{X_1} = (0,\allowbreak 0,\allowbreak 0,\allowbreak 2,\allowbreak 4,\allowbreak 5,\allowbreak 2,\allowbreak 6,\allowbreak 8)$, $\Sigma_{X_2} = (0,\allowbreak 0,\allowbreak 0,\allowbreak 0,\allowbreak 0,\allowbreak 0,\allowbreak 4,\allowbreak 4,\allowbreak 3,\allowbreak 3,\allowbreak 2,\allowbreak 2,\allowbreak 2,\allowbreak 5,\allowbreak 10)$).}
+  \item \raggedright{\small $E(H_R^{(0)}) = \{(2,11),\allowbreak (2,12),\allowbreak (3,13),\allowbreak (3,14),\allowbreak (4,5),\allowbreak (4,6),\allowbreak (4,7),\allowbreak (5,8),\allowbreak (5,9),\allowbreak (5,10),\allowbreak (6,9),\allowbreak (6,12),\allowbreak (6,13),\allowbreak (6,14),\allowbreak (7,10),\allowbreak (7,11),\allowbreak (7,13),\allowbreak (7,14),\allowbreak (8,4),\allowbreak (8,12),\allowbreak (8,13),\allowbreak (8,14)\}$ ($22$ edges; $\Sigma_{Y_1} = (0,\allowbreak 0,\allowbreak 5,\allowbreak 8,\allowbreak 3,\allowbreak 5,\allowbreak 13,\allowbreak 12,\allowbreak 12)$, $\Sigma_{Y_2} = (0,\allowbreak 0,\allowbreak 0,\allowbreak 0,\allowbreak 4,\allowbreak 3,\allowbreak 3,\allowbreak 3,\allowbreak 3,\allowbreak 7,\allowbreak 7,\allowbreak 6,\allowbreak 10,\allowbreak 14,\allowbreak 14)$).}
+\end{itemize}
+
+\noindent\textbf{Parameters of $z^*$ ($q$-split):}
+$S_{\mathrm{base}} = \{1,2,3,4,5\}$, $j_0 = 0$, $i_0 = 0$, $i_1 = 6$, $q_{\mathrm{num}} = 50$ ($q = 950t$), $T_{z^*} = 1133$.
+
+\medskip
+\noindent\textbf{Sorted block centers $T_u$ (and shift $c_u$, or $c_u^{\mathrm{lo}}, c_u^{\mathrm{hi}}$ for $Y_2[0]$):}\\
+{\scriptsize $Y_1[0]$: 75 (0); $Y_1[1]$: 167 (0); $X_1[0]$: 259 (-4); $Y_2[0]$: 351 (-1,0); $Y_2[1]$: 443 (0); $X_1[1]$: 535 (-4); $Y_2[2]$: 627 (0); $X_1[2]$: 719 (-4); $X_2[0]$: 811 (-4); $Y_2[3]$: 903 (0); $X_2[1]$: 995 (0); $X_2[2]$: 1087 (0); \textbf{$z^*$: 1133}; $X_2[3]$: 1179 (0); $X_2[4]$: 1271 (0); $X_2[5]$: 1363 (0); $Y_2[4]$: 1455 (-6); $Y_2[5]$: 1547 (-5); $X_1[3]$: 1639 (-10); $X_2[6]$: 1731 (-10); $Y_2[6]$: 1823 (-5); $Y_2[7]$: 1915 (-6); $X_1[4]$: 2007 (-14); $Y_2[8]$: 2099 (-6); $X_2[7]$: 2191 (-13); $X_2[8]$: 2283 (-11); $X_2[9]$: 2375 (-9); $X_2[10]$: 2467 (-11); $X_2[11]$: 2559 (-9); $X_2[12]$: 2651 (-6); $Y_1[2]$: 2743 (-14); $Y_1[3]$: 2835 (-17); $X_1[5]$: 2927 (-19); $X_1[6]$: 3019 (-18); $Y_2[9]$: 3111 (-14); $Y_2[10]$: 3203 (-16); $Y_2[11]$: 3297 (-15); $X_2[13]$: 3743 (-15); $Y_1[4]$: 3838 (-19); $Y_1[5]$: 3930 (-21); $Y_2[12]$: 4022 (-25); $X_1[7]$: 4114 (-30); $Y_1[6]$: 4506 (-36); $Y_1[7]$: 4598 (-36); $Y_2[13]$: 4789 (-36); $Y_1[8]$: 4881 (-37); $X_1[8]$: 4983 (-46); $Y_2[14]$: 5086 (-37); $X_2[14]$: 5508 (-45).}
+
+\medskip
+\noindent\textbf{Block 1 base matrix $N_1$ ($9\times 9$, row/column sums $546 = 6\cdot 91$):}
+{\scriptsize\setlength{\arraycolsep}{2.2pt}
+\[
+\begin{array}{r|rrrrrrrrr}
+i\backslash j & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 \\
+\hline
+0 & 3 & 1 & 62 & 63 & 87 & 88 & 67 & 87 & 88 \\
+1 & 37 & 13 & 88 & 83 & 87 & 88 & 18 & 44 & 88 \\
+2 & 11 & 83 & 87 & 88 & 88 & 87 & 11 & 6 & 85 \\
+3 & 58 & 34 & 20 & 88 & 71 & 74 & 88 & 80 & 33 \\
+4 & 88 & 78 & 82 & 71 & 68 & 59 & 19 & 38 & 43 \\
+5 & 85 & 88 & 54 & 18 & 2 & 87 & 90 & 68 & 54 \\
+6 & 88 & 90 & 70 & 71 & 20 & 3 & 89 & 58 & 57 \\
+7 & 88 & 88 & 58 & 61 & 54 & 24 & 76 & 77 & 20 \\
+8 & 88 & 71 & 25 & 3 & 69 & 36 & 88 & 88 & 78 \\
+\end{array}
+\]}
+
+\noindent\textbf{Block 1 coarse-slope matrix $V_1 / U_1$ ($i+j$ even: $V_1$; $i+j$ odd: $U_1$; weighted sums $W = 19$):}
+{\scriptsize\setlength{\arraycolsep}{2.2pt}
+\[
+\begin{array}{r|rrrrrrrrr}
+i\backslash j & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 \\
+\hline
+0 & -1 & 0 & -7 & -8 & -1 & -1 & 8 & -1 & 1 \\
+1 & -15 & -3 & -1 & -3 & -1 & -1 & -7 & 7 & -1 \\
+2 & -4 & -1 & -1 & -1 & -1 & -1 & 4 & -2 & 2 \\
+3 & 12 & -5 & -8 & 0 & -8 & 1 & 1 & 4 & -11 \\
+4 & -1 & -5 & -3 & 1 & -9 & -3 & 7 & -11 & 6 \\
+5 & 2 & -1 & 0 & -7 & 0 & -1 & 0 & 9 & 6 \\
+6 & -1 & 0 & -8 & 7 & 1 & -1 & 0 & 13 & 8 \\
+7 & 1 & -1 & 9 & -12 & 9 & 9 & 6 & 4 & 6 \\
+8 & -1 & 6 & -10 & 1 & 5 & 6 & 1 & 1 & 5 \\
+\end{array}
+\]}
+
+\noindent\textbf{Block 1 fine-slope matrix $E_1 / F_1$ ($i+j$ even: $E_1$; $i+j$ odd: $F_1$; weighted sums $1$):}
+{\scriptsize\setlength{\arraycolsep}{2.2pt}
+\[
+\begin{array}{r|rrrrrrrrr}
+i\backslash j & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 \\
+\hline
+0 & 0 & 0 & 0 & 0 & -1 & 0 & 0 & 0 & 1 \\
+1 & 0 & 0 & 0 & 0 & 0 & -1 & 0 & 1 & 0 \\
+2 & 0 & 0 & 0 & 0 & -1 & 0 & 0 & 0 & 1 \\
+3 & 0 & 0 & 0 & 0 & 0 & -1 & 0 & 1 & 0 \\
+4 & 0 & -1 & 0 & -1 & -1 & -1 & 0 & -1 & 1 \\
+5 & -1 & 0 & -1 & 0 & -1 & -1 & -1 & 1 & -1 \\
+6 & 0 & 1 & 0 & 1 & -1 & 1 & 0 & 1 & 1 \\
+7 & 1 & 0 & 1 & 0 & 1 & -1 & 1 & 1 & 1 \\
+8 & 0 & 0 & 0 & 0 & -1 & 0 & 0 & 0 & 1 \\
+\end{array}
+\]}
+
+\noindent\textbf{Block 1 constant-offset matrix $\Delta_1$ (row sums $d_{X_1}(i)+1$, column sums $d_{Y_1}(j)$):}
+{\scriptsize\setlength{\arraycolsep}{2.2pt}
+\[
+\begin{array}{r|rrrrrrrrr}
+i\backslash j & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 \\
+\hline
+0 & 0 & 0 & 0 & 0 & 0 & 0 & 1 & 0 & 0 \\
+1 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 1 & 0 \\
+2 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 1 \\
+3 & 0 & 0 & 0 & 0 & 1 & 1 & 0 & 0 & 0 \\
+4 & 0 & 0 & 0 & 0 & 0 & 0 & 1 & 1 & 0 \\
+5 & 0 & 0 & 1 & 1 & 0 & 0 & 0 & 0 & 1 \\
+6 & 0 & 0 & 0 & 0 & 1 & 1 & 1 & 0 & 0 \\
+7 & 0 & 0 & 1 & 1 & 0 & 0 & 0 & 1 & 1 \\
+8 & 0 & 0 & 0 & 0 & 1 & 1 & 1 & 1 & 1 \\
+\end{array}
+\]}
+
+\noindent\textbf{Block 2 base matrix $N_2$ ($15\times 15$, row/column sums $546 = 6\cdot 91$):}
+{\tiny\setlength{\arraycolsep}{2.2pt}
+\[
+\begin{array}{r|rrrrrrrrrrrrrrr}
+i\backslash j & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 \\
+\hline
+0 & 1 & 1 & 11 & 15 & 1 & 18 & 1 & 4 & 63 & 85 & 90 & 90 & 90 & 6 & 70 \\
+1 & 8 & 20 & 1 & 37 & 30 & 2 & 44 & 3 & 90 & 10 & 90 & 80 & 46 & 3 & 82 \\
+2 & 1 & 1 & 3 & 54 & 21 & 88 & 11 & 8 & 38 & 87 & 90 & 90 & 1 & 3 & 50 \\
+3 & 11 & 10 & 37 & 32 & 3 & 1 & 90 & 68 & 71 & 2 & 49 & 90 & 20 & 13 & 49 \\
+4 & 8 & 3 & 21 & 73 & 1 & 11 & 5 & 87 & 88 & 88 & 88 & 52 & 1 & 3 & 17 \\
+5 & 15 & 20 & 3 & 75 & 13 & 4 & 66 & 82 & 87 & 76 & 3 & 88 & 3 & 3 & 8 \\
+6 & 18 & 1 & 3 & 1 & 80 & 43 & 2 & 1 & 1 & 90 & 39 & 1 & 88 & 90 & 88 \\
+7 & 18 & 16 & 64 & 84 & 2 & 1 & 90 & 3 & 40 & 25 & 2 & 1 & 89 & 78 & 33 \\
+8 & 83 & 88 & 71 & 2 & 2 & 81 & 1 & 1 & 3 & 29 & 1 & 1 & 71 & 90 & 22 \\
+9 & 4 & 1 & 88 & 23 & 90 & 45 & 67 & 88 & 1 & 15 & 4 & 3 & 84 & 16 & 17 \\
+10 & 76 & 88 & 16 & 90 & 90 & 1 & 1 & 1 & 1 & 1 & 60 & 35 & 3 & 80 & 3 \\
+11 & 53 & 71 & 88 & 3 & 49 & 1 & 88 & 88 & 22 & 15 & 3 & 3 & 3 & 22 & 37 \\
+12 & 90 & 83 & 76 & 43 & 1 & 88 & 1 & 88 & 2 & 3 & 1 & 6 & 13 & 48 & 3 \\
+13 & 75 & 90 & 53 & 11 & 73 & 90 & 57 & 3 & 25 & 1 & 25 & 2 & 25 & 13 & 3 \\
+14 & 85 & 53 & 11 & 3 & 90 & 72 & 22 & 21 & 14 & 19 & 1 & 4 & 9 & 78 & 64 \\
+\end{array}
+\]}
+
+\noindent\textbf{Block 2 coarse-slope matrix $V_2 / U_2$ ($i+j$ even: $V_2$; $i+j$ odd: $U_2$; weighted sums $W = 19$):}
+{\tiny\setlength{\arraycolsep}{2.2pt}
+\[
+\begin{array}{r|rrrrrrrrrrrrrrr}
+i\backslash j & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 \\
+\hline
+0 & 0 & 0 & -4 & 0 & 0 & 0 & 0 & 0 & -1 & -2 & 0 & 0 & 0 & -2 & 5 \\
+1 & -3 & -8 & 0 & -1 & -12 & 0 & 0 & 1 & 0 & 3 & 0 & 4 & 0 & 1 & -3 \\
+2 & 0 & 0 & -1 & -13 & 0 & 0 & -4 & -3 & -1 & -1 & 0 & 0 & 0 & -1 & 6 \\
+3 & -4 & -3 & -15 & -1 & -1 & 0 & 0 & -1 & -8 & 0 & -8 & 0 & -8 & 5 & -12 \\
+4 & -3 & -1 & -1 & -3 & 0 & -4 & 0 & -1 & -1 & -1 & 0 & -16 & 0 & -1 & 5 \\
+5 & -6 & -8 & -1 & -1 & -5 & 0 & -9 & 1 & -1 & 6 & -1 & 1 & -1 & 1 & -3 \\
+6 & -7 & 0 & -1 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 6 & 0 & 1 & 0 & 1 \\
+7 & 5 & -3 & 11 & -1 & 0 & 0 & 0 & -1 & 0 & 0 & 0 & 0 & 0 & 5 & 1 \\
+8 & -3 & -1 & -1 & 0 & 0 & 0 & 0 & 0 & -1 & 0 & 0 & 0 & 0 & 0 & 5 \\
+9 & 1 & 0 & 1 & -9 & 0 & 0 & 0 & 1 & 0 & 6 & 0 & 1 & 0 & 1 & 1 \\
+10 & -6 & -1 & -2 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 6 & 14 & 1 & 0 & 1 \\
+11 & 1 & -8 & 1 & -1 & 17 & 0 & -1 & 1 & -1 & 6 & -1 & 1 & -1 & 1 & 15 \\
+12 & 0 & -3 & -6 & 15 & 0 & -1 & 0 & -1 & 0 & -1 & 0 & 1 & 5 & -1 & 1 \\
+13 & 6 & 0 & 3 & -4 & 1 & 0 & 10 & -1 & 10 & 0 & 10 & 0 & 10 & 5 & 1 \\
+14 & 0 & 6 & -1 & 1 & 0 & 5 & -3 & 5 & -2 & 5 & 0 & 1 & 0 & 5 & 6 \\
+\end{array}
+\]}
+
+\noindent\textbf{Block 2 fine-slope matrix $E_2 / F_2$ ($i+j$ even: $E_2$; $i+j$ odd: $F_2$; weighted sums $1$):}
+{\tiny\setlength{\arraycolsep}{2.2pt}
+\[
+\begin{array}{r|rrrrrrrrrrrrrrr}
+i\backslash j & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 \\
+\hline
+0 & 0 & 0 & -1 & 0 & 0 & 0 & 0 & 0 & 1 & 0 & 0 & 0 & 0 & 0 & 0 \\
+1 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & -1 & 0 & 0 & 0 & 1 & 0 & 0 & 0 \\
+2 & 0 & 0 & -1 & 0 & 0 & 0 & 0 & 0 & 1 & 0 & 0 & 0 & 0 & 0 & 0 \\
+3 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & -1 & 0 & 0 & 0 & 1 & 0 & 0 & 0 \\
+4 & 0 & -1 & -1 & -1 & 0 & -1 & 0 & -1 & 1 & -1 & 0 & -1 & 0 & -1 & 0 \\
+5 & -1 & 0 & -1 & 0 & -1 & 0 & -1 & -1 & -1 & 0 & -1 & 1 & -1 & 0 & -1 \\
+6 & 0 & 0 & -1 & 0 & 0 & 0 & 0 & 0 & 1 & 0 & 0 & 0 & 0 & 0 & 0 \\
+7 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & -1 & 0 & 0 & 0 & 1 & 0 & 0 & 0 \\
+8 & 0 & 0 & -1 & 0 & 0 & 0 & 0 & 0 & 1 & 0 & 0 & 0 & 0 & 0 & 0 \\
+9 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & -1 & 0 & 0 & 0 & 1 & 0 & 0 & 0 \\
+10 & 0 & 0 & -1 & 0 & 0 & 0 & 0 & 0 & 1 & 0 & 0 & 0 & 0 & 0 & 0 \\
+11 & 1 & 0 & 1 & 0 & 1 & 0 & 1 & -1 & 1 & 0 & 1 & 1 & 1 & 0 & 1 \\
+12 & 0 & 1 & -1 & 1 & 0 & 1 & 0 & 1 & 1 & 1 & 0 & 1 & 0 & 1 & 0 \\
+13 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & -1 & 0 & 0 & 0 & 1 & 0 & 0 & 0 \\
+14 & 0 & 0 & -1 & 0 & 0 & 0 & 0 & 0 & 1 & 0 & 0 & 0 & 0 & 0 & 0 \\
+\end{array}
+\]}
+
+\noindent\textbf{Block 2 constant-offset matrix $\Delta_2$ (row sums $d_{X_2}(i)+[i\ge 7]$, column sums $d_{Y_2}(j)-[j=0]$):}
+{\tiny\setlength{\arraycolsep}{2.2pt}
+\[
+\begin{array}{r|rrrrrrrrrrrrrrr}
+i\backslash j & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 \\
+\hline
+0 & -1 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 1 & 0 \\
+1 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+2 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+3 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+4 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+5 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+6 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 1 \\
+7 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 1 & 1 & 0 \\
+8 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 1 & 0 & 0 & 0 & 0 & 1 \\
+9 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 1 & 1 & 0 & 0 & 0 \\
+10 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 1 & 1 & 0 \\
+11 & 0 & 0 & 0 & 0 & 1 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 1 \\
+12 & 0 & 0 & 0 & 0 & 0 & 1 & 1 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+13 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 1 & 1 & 1 & 0 & 0 & 0 & 0 & 0 \\
+14 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 1 & 1 & 1 & 1 & 1 \\
+\end{array}
+\]}
+
+\end{document}
