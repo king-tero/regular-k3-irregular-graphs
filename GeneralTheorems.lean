@@ -8,10 +8,13 @@ theorems for finite simple `r`-regular `K₃`-irregular graphs `G` on `n` vertic
 
 1. **Complement invariance** (`isRegular_and_isK3Irregular_compl`): `Gᶜ` is `(n - 1 - r)`-regular
    and `K₃`-irregular.
-2. **Exact order window** (`order_window_of_triangles_le_edges`): If `n ≥ 2` and
+2. **Order window** (`order_window_of_triangles_le_edges`): If `n ≥ 2` and
    `T(G) ≤ |E(G)|`, then `2 * r ≤ n ≤ 3 * r + 1`.
-3. **Universal sharp lower bound** (`three_mul_triangles_ge_two_mul_edges`): Unconditionally,
-   `3 * T(G) ≥ 2 * |E(G)|`, i.e., `T(G) ≥ (2 / 3) * |E(G)|`.
+3. **Universal lower bounds** (`six_mul_triangles_ge_four_mul_edges_add_card`,
+   `three_mul_triangles_ge_two_mul_edges`): Unconditionally, `3 * T(G) ≥ 2 * |E(G)|`
+   (i.e., `T(G) ≥ (2 / 3) * |E(G)|`), and for every nontrivial graph (`n ≥ 2`),
+   `6 * T(G) ≥ 4 * |E(G)| + n` (i.e., `3 * T(G) ≥ 2 * |E(G)| + n / 2`), so
+   `T(G) = (2 / 3) * |E(G)|` is never attained for `n ≥ 2`.
 4. **Automatic connectivity** (`connected_of_triangles_le_edges`): Every nonempty regular
    `K₃`-irregular graph with `T(G) ≤ |E(G)|` is connected.
 -/
@@ -305,7 +308,7 @@ private lemma exists_neighbor_outside {V : Type*} [Fintype V] [DecidableEq V]
     rw [card_nbr_eq hreg w, card_nbr_eq hreg v]
   exact hw_ne (eq_of_neighborFinset_eq hirr (Finset.eq_of_subset_of_card_le hsub hcard.ge))
 
-/-- **Neighborhood lower bound** (Hak–Kozerenko–Serdiuk, Lemma 3.8):
+/-- **Neighborhood lower bound** (Hak–Kozerenko–Serdiuk, arXiv:2507.18776v2, Lemma 3.7):
 `r * (r - 1) ≤ 2 * t(v) + (n - r - 1) * (r - 1)` for every vertex `v`. -/
 theorem two_mul_triangleDegree_ge {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {r : ℕ}
@@ -603,7 +606,7 @@ theorem isRegular_and_isK3Irregular_compl {V : Type*} [Fintype V] [DecidableEq V
   apply hirr
   omega
 
-/-! ### Theorem 2: Exact Order Window (`2r ≤ n ≤ 3r + 1`) -/
+/-! ### Theorem 2: Order Window (`2r ≤ n ≤ 3r + 1`) -/
 
 /-- Pure `K₃`-degree-sum form of the lower order bound: if `2 ≤ n < 2 * r`, then
 `3 * n * r < 2 * ∑ v, triangleDegree G v` (i.e., `|E(G)| < T(G)`). -/
@@ -640,7 +643,7 @@ theorem strict_triangles_gt_edges_of_card_lt_two_mul {V : Type*} [Fintype V] [De
   change n * (2 * m₀) + n * n1 ≤ 2 * ∑ v : V, triangleDegree G v at hsum
   nlinarith
 
-/-- **Theorem (Exact Order Window):** Every nontrivial (`n ≥ 2`) `r`-regular `K₃`-irregular
+/-- **Theorem (Order Window):** Every nontrivial (`n ≥ 2`) `r`-regular `K₃`-irregular
 graph with `T(G) ≤ |E(G)|` satisfies `2 * r ≤ n ≤ 3 * r + 1`. -/
 theorem order_window_of_triangles_le_edges {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {r : ℕ}
@@ -663,7 +666,231 @@ theorem order_window_of_triangles_le_edges {V : Type*} [Fintype V] [DecidableEq 
     have hle2 : n - 1 ≤ 3 * r := Nat.le_of_mul_le_mul_left hle1 (by omega)
     omega
 
-/-! ### Theorem 3: Universal Sharp Lower Bound (`T(G) ≥ (2/3) * |E(G)|`) -/
+/-! ### Theorem 3: Universal Lower Bounds (`6T ≥ 4|E| + n` for `n ≥ 2`, `3T ≥ 2|E|` for all `n`) -/
+
+/-- At `n = 2 * r + 1` (with `n ≥ 2`), no vertex can be triangle-free (`triangleDegree G v = 0`):
+otherwise `N(v)` is independent, every vertex in `B = V \ N[v]` has degree `1` inside `B`,
+and every vertex `a ∈ N(v)` has `2 * triangleDegree G a = r - 2`, contradicting `K₃`-irregularity. -/
+theorem no_triangle_free_vertex_of_card_eq_two_mul_add_one {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] {r : ℕ}
+    (hreg : G.IsRegularOfDegree r) (hirr : IsK3Irregular G)
+    (hn2 : 2 ≤ Fintype.card V) (hn : Fintype.card V = 2 * r + 1) (v : V) :
+    1 ≤ triangleDegree G v := by
+  have ⟨hr5, _⟩ := degree_and_order_lower_bounds hreg hirr hn2
+  by_contra h0
+  have hv0 : triangleDegree G v = 0 := by omega
+  set Nv := G.neighborFinset v
+  set B := Finset.univ \ insert v Nv
+  have hv_not : v ∉ Nv := G.notMem_neighborFinset_self v
+  have hNv_card : Nv.card = r := card_nbr_eq hreg v
+  have hB_card : B.card = r := by
+    rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ,
+        Finset.card_insert_of_notMem hv_not, hNv_card]
+    omega
+  have hsum_zero : ∑ a ∈ Nv, (G.neighborFinset a ∩ Nv).card = 0 := by
+    rw [← two_mul_triangleDegree_eq_sum_common G v, hv0]
+  have hA_indep : ∀ a ∈ Nv, G.neighborFinset a ∩ Nv = ∅ := fun a ha =>
+    Finset.card_eq_zero.mp (Finset.sum_eq_zero_iff.mp hsum_zero a ha)
+  have hAB_eq : ∀ a ∈ Nv, G.neighborFinset a ∩ B = (G.neighborFinset a).erase v := by
+    intro a ha
+    ext x
+    simp only [B, Finset.mem_inter, Finset.mem_sdiff, Finset.mem_univ, true_and,
+      Finset.mem_insert, not_or, Finset.mem_erase]
+    constructor
+    · rintro ⟨hax, hxv, _⟩; exact ⟨hxv, hax⟩
+    · rintro ⟨hxv, hax⟩
+      refine ⟨hax, hxv, fun hxNv => ?_⟩
+      exact Finset.notMem_empty x (hA_indep a ha ▸ Finset.mem_inter.mpr ⟨hax, hxNv⟩)
+  have hAB_a : ∀ a ∈ Nv, (G.neighborFinset a ∩ B).card = r - 1 := by
+    intro a ha
+    have hav : G.Adj a v := ((SimpleGraph.mem_neighborFinset G v a).mp ha).symm
+    rw [hAB_eq a ha, Finset.card_erase_of_mem ((SimpleGraph.mem_neighborFinset G a v).mpr hav),
+        card_nbr_eq hreg a]
+  have hB_split : ∀ w ∈ B, (G.neighborFinset w ∩ Nv).card + (G.neighborFinset w ∩ B).card = r := by
+    intro w hw
+    have hw_not_v : w ≠ v := fun h => by subst h; simp [B] at hw
+    have hw_not_adj : ¬ G.Adj w v := fun h => by
+      simp [B, Nv, SimpleGraph.mem_neighborFinset, h.symm] at hw
+    have hdisj : Disjoint (G.neighborFinset w ∩ Nv) (G.neighborFinset w ∩ B) := by
+      rw [Finset.disjoint_left]; intro x h1 h2
+      simp only [B, Finset.mem_inter, Finset.mem_sdiff, Finset.mem_insert, not_or] at h2
+      exact h2.2.2.2 (Finset.mem_inter.mp h1).2
+    have hunion : (G.neighborFinset w ∩ Nv) ∪ (G.neighborFinset w ∩ B) = G.neighborFinset w := by
+      ext x
+      simp only [B, Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff, Finset.mem_univ,
+        true_and, Finset.mem_insert, not_or]
+      constructor
+      · rintro (⟨hx, _⟩ | ⟨hx, _⟩) <;> exact hx
+      · intro hx
+        by_cases hxNv : x ∈ Nv
+        · exact Or.inl ⟨hx, hxNv⟩
+        · refine Or.inr ⟨hx, fun hxv => ?_, hxNv⟩
+          subst hxv
+          exact hw_not_adj ((SimpleGraph.mem_neighborFinset G w x).mp hx)
+    rw [← Finset.card_union_of_disjoint hdisj, hunion, card_nbr_eq hreg w]
+  have hB_le : ∀ w ∈ B, (G.neighborFinset w ∩ Nv).card ≤ r - 1 := by
+    intro w hw
+    have h1 : 1 ≤ (G.neighborFinset w ∩ B).card := exists_neighbor_outside hreg hirr v w hw
+    have h2 := hB_split w hw
+    omega
+  have hcut := Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
+    (r := fun a w => G.Adj a w) (s := Nv) (t := B)
+  simp only [Finset.bipartiteAbove, Finset.bipartiteBelow] at hcut
+  have hcut_l : ∑ a ∈ Nv, (B.filter (G.Adj a)).card = r * (r - 1) := by
+    have h1 : ∀ a ∈ Nv, (B.filter (G.Adj a)).card = r - 1 := by
+      intro a ha
+      have hf : B.filter (G.Adj a) = G.neighborFinset a ∩ B := by
+        ext x; simp [SimpleGraph.mem_neighborFinset, and_comm]
+      rw [hf, hAB_a a ha]
+    rw [Finset.sum_congr rfl h1, Finset.sum_const, hNv_card, smul_eq_mul]
+  have hcut_r : ∑ w ∈ B, (Nv.filter (fun a => G.Adj a w)).card =
+      ∑ w ∈ B, (G.neighborFinset w ∩ Nv).card := by
+    apply Finset.sum_congr rfl; intro w _
+    congr 1; ext x; simp [SimpleGraph.mem_neighborFinset, G.adj_comm, and_comm]
+  have hsum_eq : ∑ w ∈ B, (G.neighborFinset w ∩ Nv).card = ∑ _w ∈ B, (r - 1) := by
+    rw [Finset.sum_const, hB_card, smul_eq_mul, ← hcut_l, hcut, hcut_r]
+  have hB_eq : ∀ w ∈ B, (G.neighborFinset w ∩ Nv).card = r - 1 :=
+    (Finset.sum_eq_sum_iff_of_le hB_le).mp hsum_eq
+  have hB_deg1 : ∀ w ∈ B, (G.neighborFinset w ∩ B).card = 1 := by
+    intro w hw; have := hB_split w hw; have := hB_eq w hw; omega
+  have hA_td : ∀ a ∈ Nv, 2 * triangleDegree G a = r - 2 := by
+    intro a ha
+    have hav : G.Adj a v := ((SimpleGraph.mem_neighborFinset G v a).mp ha).symm
+    set B' := G.neighborFinset a ∩ B
+    have hB'_sub : B' ⊆ B := Finset.inter_subset_right
+    have hB'_card : B'.card = r - 1 := hAB_a a ha
+    have hdiff_card : (B \ B').card = 1 := by
+      rw [Finset.card_sdiff_of_subset hB'_sub, hB_card, hB'_card]; omega
+    obtain ⟨ba, hba_eq⟩ := Finset.card_eq_one.mp hdiff_card
+    have hba_mem : ba ∈ B \ B' := hba_eq ▸ Finset.mem_singleton_self ba
+    have hbaB : ba ∈ B := (Finset.mem_sdiff.mp hba_mem).1
+    have hba_not : ba ∉ B' := (Finset.mem_sdiff.mp hba_mem).2
+    have hB_ins : B = insert ba B' := by
+      ext x; simp only [Finset.mem_insert]
+      constructor
+      · intro hx
+        by_cases hx' : x ∈ B'
+        · exact Or.inr hx'
+        · exact Or.inl (Finset.mem_singleton.mp (hba_eq ▸ Finset.mem_sdiff.mpr ⟨hx, hx'⟩))
+      · rintro (rfl | hx')
+        · exact hbaB
+        · exact hB'_sub hx'
+    have hNa_ins : G.neighborFinset a = insert v B' := by
+      rw [show B' = (G.neighborFinset a).erase v from hAB_eq a ha,
+          Finset.insert_erase ((SimpleGraph.mem_neighborFinset G a v).mpr hav)]
+    have hv_not_B' : v ∉ B' := by simp [B', B]
+    have htd := two_mul_triangleDegree_eq_sum_common G a
+    rw [hNa_ins, Finset.sum_insert hv_not_B'] at htd
+    have hhead0 : (G.neighborFinset v ∩ insert v B').card = 0 := by
+      rw [← hNa_ins, Finset.inter_comm, hA_indep a ha, Finset.card_empty]
+    have hstep : ∀ x ∈ B',
+        (G.neighborFinset x ∩ insert v B').card + (if G.Adj ba x then 1 else 0) = 1 := by
+      intro x hx
+      have hxB : x ∈ B := hB'_sub hx
+      have hx_not_v : ¬ G.Adj x v := fun h => by
+        simp [B, Nv, SimpleGraph.mem_neighborFinset, h.symm] at hxB
+      have hdropv : G.neighborFinset x ∩ insert v B' = G.neighborFinset x ∩ B' := by
+        ext y; simp only [Finset.mem_inter, Finset.mem_insert, SimpleGraph.mem_neighborFinset]
+        constructor
+        · rintro ⟨hxy, rfl | hy'⟩
+          · exact absurd hxy hx_not_v
+          · exact ⟨hxy, hy'⟩
+        · rintro ⟨hxy, hy'⟩; exact ⟨hxy, Or.inr hy'⟩
+      rw [hdropv]
+      have hba_not_inter : ba ∉ G.neighborFinset x ∩ B' := fun h => hba_not (Finset.mem_inter.mp h).2
+      have hdeg := hB_deg1 x hxB
+      rw [hB_ins] at hdeg
+      by_cases hbx : G.Adj ba x
+      · have hins : G.neighborFinset x ∩ insert ba B' = insert ba (G.neighborFinset x ∩ B') := by
+          ext y; simp only [Finset.mem_inter, Finset.mem_insert, SimpleGraph.mem_neighborFinset]
+          constructor
+          · rintro ⟨hxy, rfl | hy'⟩
+            · exact Or.inl rfl
+            · exact Or.inr ⟨hxy, hy'⟩
+          · rintro (rfl | ⟨hxy, hy'⟩)
+            · exact ⟨hbx.symm, Or.inl rfl⟩
+            · exact ⟨hxy, Or.inr hy'⟩
+        rw [hins, Finset.card_insert_of_notMem hba_not_inter] at hdeg
+        simp [hbx, hdeg]
+      · have hno : G.neighborFinset x ∩ insert ba B' = G.neighborFinset x ∩ B' := by
+          ext y; simp only [Finset.mem_inter, Finset.mem_insert, SimpleGraph.mem_neighborFinset]
+          constructor
+          · rintro ⟨hxy, rfl | hy'⟩
+            · exact absurd hxy.symm hbx
+            · exact ⟨hxy, hy'⟩
+          · rintro ⟨hxy, hy'⟩; exact ⟨hxy, Or.inr hy'⟩
+        rw [hno] at hdeg
+        simp [hbx, hdeg]
+    have hsum1 : ∑ x ∈ B', (G.neighborFinset x ∩ insert v B').card +
+        ∑ x ∈ B', (if G.Adj ba x then 1 else 0) = r - 1 := by
+      rw [← Finset.sum_add_distrib, Finset.sum_congr rfl hstep, Finset.sum_const, smul_eq_mul,
+          mul_one, hB'_card]
+    have hsum_ba : ∑ x ∈ B', (if G.Adj ba x then 1 else 0) = 1 := by
+      rw [← Finset.card_filter]
+      have hflt : B'.filter (G.Adj ba) = G.neighborFinset ba ∩ B := by
+        rw [hB_ins]
+        ext y; simp only [Finset.mem_filter, Finset.mem_inter, Finset.mem_insert,
+          SimpleGraph.mem_neighborFinset]
+        constructor
+        · rintro ⟨hy', hbay⟩; exact ⟨hbay, Or.inr hy'⟩
+        · rintro ⟨hbay, rfl | hy'⟩
+          · exact absurd hbay (G.loopless.irrefl y)
+          · exact ⟨hy', hbay⟩
+      rw [hflt, hB_deg1 ba hbaB]
+    omega
+  obtain ⟨a1, ha1, a2, ha2, hne⟩ := Finset.one_lt_card.mp (by omega : 1 < Nv.card)
+  have h1 := hA_td a1 ha1
+  have h2 := hA_td a2 ha2
+  exact hne (hirr (by omega))
+
+/-- **Theorem (Strict Universal Lower Bound for `n ≥ 2`):** Every nontrivial (`n ≥ 2`)
+finite `r`-regular `K₃`-irregular graph `G` satisfies `6 * T(G) ≥ 4 * |E(G)| + n`, i.e.,
+`3 * T(G) ≥ 2 * |E(G)| + n / 2`. In particular, `T(G) = (2 / 3) * |E(G)|` is never attained
+for `n ≥ 2`. -/
+theorem six_mul_triangles_ge_four_mul_edges_add_card {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] {r : ℕ}
+    (hreg : G.IsRegularOfDegree r) (hirr : IsK3Irregular G)
+    (hn2 : 2 ≤ Fintype.card V) :
+    4 * G.edgeFinset.card + Fintype.card V ≤ 6 * (G.cliqueFinset 3).card := by
+  set n := Fintype.card V with hn_def
+  have hE : 2 * G.edgeFinset.card = n * r := twice_card_edges_of_reg hreg
+  have hT := sum_triangleDegree_eq_three_mul_card_triangles G
+  have ⟨hr5, _⟩ := degree_and_order_lower_bounds hreg hirr hn2
+  have hgoal : 2 * (n * r) + n ≤ 2 * ∑ v : V, triangleDegree G v := by
+    by_cases hge2 : 2 * r + 2 ≤ n
+    · have hsum := sum_ge_of_injective_ge hirr (m₀ := 0) (fun _ => Nat.zero_le _)
+      simp only [mul_zero, zero_add] at hsum
+      have h1 : 2 * r + 1 ≤ n - 1 := by omega
+      have h2 : n * (2 * r + 1) ≤ n * (n - 1) := Nat.mul_le_mul_left n h1
+      linarith
+    · by_cases heq1 : n = 2 * r + 1
+      · have hm1 : ∀ v : V, 1 ≤ triangleDegree G v :=
+          no_triangle_free_vertex_of_card_eq_two_mul_add_one hreg hirr hn2 heq1
+        have hsum := sum_ge_of_injective_ge hirr hm1
+        have h1 : 2 * r + 1 ≤ 2 * 1 + (n - 1) := by omega
+        have h2 : n * (2 * r + 1) ≤ n * (2 * 1) + n * (n - 1) := by nlinarith
+        linarith
+      · by_cases heq0 : n = 2 * r
+        · set m₀ := r / 2
+          have hm0 : ∀ v : V, m₀ ≤ triangleDegree G v := by
+            intro v
+            have hlb := two_mul_triangleDegree_ge hreg hirr v
+            have hsub : n - r - 1 = r - 1 := by omega
+            have hmul : r * (r - 1) = (r - 1) * (r - 1) + (r - 1) := by
+              set r1 := r - 1
+              have hr1 : r = r1 + 1 := by omega
+              rw [hr1]; ring
+            change r * (r - 1) ≤ 2 * triangleDegree G v + (n - r - 1) * (r - 1) at hlb
+            rw [hsub, hmul] at hlb
+            omega
+          have hsum := sum_ge_of_injective_ge hirr hm0
+          have h1 : 2 * r + 1 ≤ 2 * m₀ + (n - 1) := by omega
+          have h2 : n * (2 * r + 1) ≤ n * (2 * m₀) + n * (n - 1) := by nlinarith
+          linarith
+        · have hstr := strict_triangles_gt_edges_of_card_lt_two_mul hreg hirr hn2 (by omega)
+          have hnr : 2 * (n * r) + n ≤ 3 * n * r := by nlinarith
+          linarith
+  linarith
 
 /-- **Theorem (Universal Lower Bound):** Every finite `r`-regular `K₃`-irregular graph `G`
 satisfies `3 * T(G) ≥ 2 * |E(G)|`, i.e., `T(G) ≥ (2 / 3) * |E(G)|`. -/
@@ -671,37 +898,9 @@ theorem three_mul_triangles_ge_two_mul_edges {V : Type*} [Fintype V] [DecidableE
     {G : SimpleGraph V} [DecidableRel G.Adj] {r : ℕ}
     (hreg : G.IsRegularOfDegree r) (hirr : IsK3Irregular G) :
     2 * G.edgeFinset.card ≤ 3 * (G.cliqueFinset 3).card := by
-  set n := Fintype.card V
-  have hE : 2 * G.edgeFinset.card = n * r := twice_card_edges_of_reg hreg
-  have hT := sum_triangleDegree_eq_three_mul_card_triangles G
-  rw [hE, ← hT]
-  by_cases hn2 : 2 ≤ n
-  · by_cases hge : 2 * r + 1 ≤ n
-    · have hsum := sum_ge_of_injective_ge hirr (m₀ := 0) (fun _ => Nat.zero_le _)
-      simp only [mul_zero, zero_add] at hsum
-      have : 2 * r ≤ n - 1 := by omega
-      have : n * (2 * r) ≤ n * (n - 1) := Nat.mul_le_mul_left n this
-      linarith
-    · by_cases heq : n = 2 * r
-      · have ⟨hr5, _⟩ := degree_and_order_lower_bounds hreg hirr hn2
-        set m₀ := r / 2
-        have hm0 : ∀ v : V, m₀ ≤ triangleDegree G v := by
-          intro v
-          have hlb := two_mul_triangleDegree_ge hreg hirr v
-          have hsub : n - r - 1 = r - 1 := by omega
-          have hmul : r * (r - 1) = (r - 1) * (r - 1) + (r - 1) := by
-            set r1 := r - 1
-            have hr1 : r = r1 + 1 := by omega
-            rw [hr1]; ring
-          change r * (r - 1) ≤ 2 * triangleDegree G v + (n - r - 1) * (r - 1) at hlb
-          rw [hsub, hmul] at hlb
-          omega
-        have hsum2 := sum_ge_of_injective_ge hirr hm0
-        have hge2r : 2 * r ≤ 2 * m₀ + (n - 1) := by omega
-        have hmul2 : n * (2 * r) ≤ n * (2 * m₀) + n * (n - 1) := by nlinarith
-        linarith
-      · have hstr := strict_triangles_gt_edges_of_card_lt_two_mul hreg hirr hn2 (by omega)
-        linarith
+  by_cases hn2 : 2 ≤ Fintype.card V
+  · have h := six_mul_triangles_ge_four_mul_edges_add_card hreg hirr hn2
+    omega
   · have hemp : G.edgeFinset.card = 0 := by
       rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
       intro e he
@@ -710,7 +909,7 @@ theorem three_mul_triangles_ge_two_mul_edges {V : Type*} [Fintype V] [DecidableE
         have hadj : G.Adj a b := G.mem_edgeFinset.mp he
         have : 1 < Fintype.card V := Fintype.one_lt_card_iff.mpr ⟨a, b, G.ne_of_adj hadj⟩
         omega
-    rw [hemp] at hE; omega
+    omega
 
 /-! ### Theorem 4: Automatic Connectivity -/
 
@@ -838,6 +1037,8 @@ theorem connected_of_triangles_le_edges {V : Type*} [Fintype V] [DecidableEq V]
 
 #print axioms isRegular_and_isK3Irregular_compl
 #print axioms order_window_of_triangles_le_edges
+#print axioms no_triangle_free_vertex_of_card_eq_two_mul_add_one
+#print axioms six_mul_triangles_ge_four_mul_edges_add_card
 #print axioms three_mul_triangles_ge_two_mul_edges
 #print axioms connected_of_triangles_le_edges
 

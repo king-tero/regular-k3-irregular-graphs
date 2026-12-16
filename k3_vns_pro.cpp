@@ -1,7 +1,20 @@
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <array>
 #include <atomic>
-#include <thread>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <iomanip>
+#include <iostream>
+#include <iterator>
 #include <mutex>
+#include <string>
+#include <thread>
+#include <utility>
+#include <vector>
 using namespace std;
 
 static constexpr int MAXN = 64;
@@ -230,6 +243,7 @@ bool load_edge_file(const string& path, int n, int r, uint64_t adj[MAXN]) {
     if ((int)nums.size() != n * r) return false;
     for (size_t i = 0; i < nums.size(); i += 2) {
         int u = nums[i], v = nums[i + 1];
+        if (u < 0 || u >= n || v < 0 || v >= n || u == v) return false;
         adj[u] |= (1ULL << v);
         adj[v] |= (1ULL << u);
     }
@@ -334,13 +348,15 @@ void print_graph(const string& tag, int n, int r, const uint64_t adj[MAXN], cons
 }
 
 void run_search(const string& mode_str, int n, int r, int num_threads, double seconds_limit,
-                int init_cap_T, const string& seed_file, bool stop_on_first) {
+                int init_cap_T, const string& seed_file, bool stop_on_first, uint64_t rng_seed) {
     bool find_only = (mode_str == "find");
     int E = n * r / 2;
     int min_T_dist = (n * (n - 1) + 5) / 6;
     atomic<int> global_best_T{1000000};
     atomic<int> global_best_rep0{1000000};
     atomic<bool> stop_flag{false};
+    atomic<bool> bug_flag{false};
+    atomic<size_t> best_pool_sz{0};
     mutex pool_mtx;
     vector<array<uint64_t, MAXN>> best_pool; // keep diverse best valid graphs!
     vector<int> best_pool_T;
@@ -357,14 +373,18 @@ void run_search(const string& mode_str, int n, int r, int num_threads, double se
             memcpy(arr.data(), seed_adj, sizeof(seed_adj));
             best_pool.push_back(arr);
             best_pool_T.push_back(sg.total_3T / 3);
+            best_pool_sz.store(best_pool.size(), memory_order_relaxed);
         }
     }
 
     auto t_start = chrono::steady_clock::now();
+    uint64_t base_seed = (rng_seed != 0)
+        ? rng_seed
+        : (uint64_t)chrono::high_resolution_clock::now().time_since_epoch().count();
 
     auto worker = [&](int tid) {
-        FastRNG rng((uint64_t)chrono::high_resolution_clock::now().time_since_epoch().count()
-                    ^ ((uint64_t)tid * 0x9e3779b97f4a7c15ULL) ^ ((uint64_t)n << 32) ^ ((uint64_t)r << 16));
+        FastRNG rng(base_seed
+                    ^ ((uint64_t)(tid + 1) * 0x9e3779b97f4a7c15ULL) ^ ((uint64_t)n << 32) ^ ((uint64_t)r << 16));
 
         // Thread strategy portfolio
         int strat = tid % 4;
@@ -436,7 +456,9 @@ void run_search(const string& mode_str, int n, int r, int num_threads, double se
                     if (!g.verify_exact()) {
                         lock_guard<mutex> pk(print_mtx);
                         cerr << "BUG: verify_exact failed!" << endl;
-                        exit(1);
+                        bug_flag.store(true, memory_order_relaxed);
+                        stop_flag.store(true, memory_order_relaxed);
+                        return;
                     }
                     double el = chrono::duration<double>(chrono::steady_clock::now() - t_start).count();
                     lock_guard<mutex> lk(pool_mtx);
@@ -450,6 +472,7 @@ void run_search(const string& mode_str, int n, int r, int num_threads, double se
                             best_pool.erase(best_pool.begin());
                             best_pool_T.erase(best_pool_T.begin());
                         }
+                        best_pool_sz.store(best_pool.size(), memory_order_relaxed);
                         lock_guard<mutex> pk(print_mtx);
                         string tag = find_only ? "!!! FOUND K3-IRREGULAR GRAPH !!!" :
                                      (T == min_T_dist ? "!!! EXACT THEORETICAL FLOOR !!!" :
@@ -458,7 +481,7 @@ void run_search(const string& mode_str, int n, int r, int num_threads, double se
                         print_graph(tag, n, r, g.adj, g.td, T, g.is_connected(), el);
                         if (stop_on_first) stop_flag.store(true, memory_order_relaxed);
                     }
-                } else if (T <= gb + 2 && best_pool.size() < 8) {
+                } else if (T <= gb + 2 && best_pool_sz.load(memory_order_relaxed) < 8) {
                     // Add diverse near-record graph to pool
                     lock_guard<mutex> lk(pool_mtx);
                     if (best_pool.size() < 8 && g.verify_exact()) {
@@ -466,6 +489,7 @@ void run_search(const string& mode_str, int n, int r, int num_threads, double se
                         memcpy(arr.data(), g.adj, sizeof(g.adj));
                         best_pool.push_back(arr);
                         best_pool_T.push_back(T);
+                        best_pool_sz.store(best_pool.size(), memory_order_relaxed);
                     }
                 }
             }
@@ -669,6 +693,7 @@ void run_search(const string& mode_str, int n, int r, int num_threads, double se
     vector<thread> ths;
     for (int t = 0; t < num_threads; ++t) ths.emplace_back(worker, t);
     for (auto& th : ths) th.join();
+    if (bug_flag.load()) exit(1);
 
     double el = chrono::duration<double>(chrono::steady_clock::now() - t_start).count();
     cout << "[SUMMARY " << mode_str << "] n=" << n << " r=" << r << " |E|=" << E
@@ -684,17 +709,30 @@ void run_search(const string& mode_str, int n, int r, int num_threads, double se
 
 int main(int argc, char** argv) {
     if (argc < 6) {
-        cerr << "Usage: k3_vns_pro <find|minT> <threads> <secs> <n> <r> [init_cap_T] [seed_file] [stop_on_first]" << endl;
+        cerr << "Usage: k3_vns_pro <find|minT> <threads> <secs> <n> <r> [init_cap_T] [seed_file] [stop_on_first] [rng_seed]" << endl;
         return 1;
     }
     string mode = argv[1];
+    if (mode != "find" && mode != "minT") {
+        cerr << "Error: mode must be 'find' or 'minT'" << endl;
+        return 1;
+    }
     int threads = atoi(argv[2]);
     double secs = atof(argv[3]);
     int n = atoi(argv[4]);
     int r = atoi(argv[5]);
+    if (threads < 1 || secs <= 0.0) {
+        cerr << "Error: require threads >= 1 and secs > 0" << endl;
+        return 1;
+    }
+    if (n < 2 || n > MAXN || r < 1 || r >= n || ((n * r) % 2 != 0)) {
+        cerr << "Error: require 2 <= n <= " << MAXN << ", 1 <= r < n, and n*r even" << endl;
+        return 1;
+    }
     int init_cap = (argc >= 7) ? atoi(argv[6]) : (n * r / 2);
     string seed_file = (argc >= 8 && string(argv[7]) != "-") ? argv[7] : "";
     bool stop_first = (argc >= 9) ? (atoi(argv[8]) != 0) : (mode == "find");
-    run_search(mode, n, r, threads, secs, init_cap, seed_file, stop_first);
+    uint64_t rng_seed = (argc >= 10) ? strtoull(argv[9], nullptr, 10) : 0ULL;
+    run_search(mode, n, r, threads, secs, init_cap, seed_file, stop_first, rng_seed);
     return 0;
 }

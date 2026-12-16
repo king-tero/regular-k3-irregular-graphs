@@ -5,12 +5,12 @@ import Mathlib
 
 Self-contained, pure-kernel formal proof (zero `sorry`, zero `native_decide`, standard Lean
 axioms `[propext, Classical.choice, Quot.sound]` only) of an explicit infinite family of
-connected regular `K₃`-irregular graphs strongly refuting Open Problem 2 of Hak, Kozerenko,
-and Serdiuk (*Regular K₃-irregular graphs*, arXiv:2507.18776, Section 7, Question 2).
+connected regular `K₃`-irregular graphs answering Question 2 of Hak, Kozerenko,
+and Serdiuk (*Regular K₃-irregular graphs*, arXiv:2507.18776v2, Section 8, Question 2) in the negative.
 
 For every `s : ℕ`, let `t := 1 + 2 * s` and `k := 1729 * t` (with `D = 91`, `W = 19`,
 `D * W = 1729`). We construct an explicit simple graph `G` on `n = 48 * k + 1` vertices with:
-- `G.Connected` (diameter at most `3`),
+- `G.Connected`,
 - `G.IsRegularOfDegree (18 * k)`,
 - `IsK3Irregular G` (all `n` vertex triangle-degrees are pairwise distinct),
 - `|E(G)| = 432 * k² + 9 * k`,
@@ -2635,7 +2635,7 @@ private lemma transport_to_fin {V : Type*} [Fintype V] [DecidableEq V]
   have hd := e.degree_eq (e.symm v)
   simpa [e.apply_symm_apply v] using hd.trans (hreg (e.symm v))
 
-/-- **Main Infinite Family Theorem (Strong Asymptotic Refutation of Open Problem 2):**
+/-- **Main Infinite Family Theorem (Asymptotic Negative Answer to Question 2):**
 For every `s : ℕ`, with `k = 1729 * (1 + 2 * s)`, there exists an explicit connected
 `(18 * k)`-regular `K₃`-irregular simple graph `G` on `Fin (48 * k + 1)` with:
 - `|E(G)| = 432 * k² + 9 * k`,

@@ -17,24 +17,62 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Verify all 19 witnesses, symbolic certificate, and G_0 (n=82,993)
+      - name: Verify all 19 witnesses, symbolic certificate, 145x145 A^3/2 test, and G_0 (n=82,993)
         run: python3 verify_k3.py
 
-      - name: Check zero sorry / admit / native_decide / custom axioms
+      - name: Tokenized Lean hygiene audit (no sorry/admit/axiom/native_decide/unsafe/set_option/...)
         run: |
           python3 - <<'EOF'
           import pathlib, re
+
+          FORBIDDEN = {
+              "sorry", "sorryAx", "admit", "axiom", "native_decide",
+              "unsafe", "partial", "implemented_by", "extern", "csimp",
+              "opaque", "set_option", "macro", "elab", "notation",
+          }
+
+          def strip_lean_comments_and_strings(src: str) -> str:
+              out = []
+              i, n, depth = 0, len(src), 0
+              while i < n:
+                  if depth > 0:
+                      if src[i:i+2] == "/-":
+                          depth += 1; i += 2
+                      elif src[i:i+2] == "-/":
+                          depth -= 1; i += 2; out.append(" ")
+                      else:
+                          i += 1
+                  elif src[i:i+2] == "/-":
+                      depth = 1; i += 2
+                  elif src[i:i+2] == "--":
+                      j = src.find("\n", i)
+                      i = n if j == -1 else j + 1
+                      out.append("\n")
+                  elif src[i] == '"':
+                      i += 1
+                      while i < n and src[i] != '"':
+                          i += 2 if src[i] == "\\" else 1
+                      i += 1
+                      out.append(" ")
+                  else:
+                      out.append(src[i]); i += 1
+              assert depth == 0, "Unclosed block comment"
+              return "".join(out)
+
           for fn in ["GeneralTheorems.lean", "RefutationOpenProblem2.lean", "InfiniteFamily.lean"]:
-              txt = pathlib.Path(fn).read_text()
-              no_blk = re.sub(r"/-.*?-/", "", txt, flags=re.S)
-              no_cmt = re.sub(r"--[^\n]*", "", no_blk)
-              hits = re.findall(r"\b(sorry|admit|native_decide|axiom|sorryAx)\b", no_cmt)
-              assert not hits, f"Forbidden token in {fn}: {hits}"
-              print(f"OK {fn}: clean")
+              code = strip_lean_comments_and_strings(pathlib.Path(fn).read_text())
+              toks = set(re.findall(r"[A-Za-z_][A-Za-z0-9_']*", code))
+              hits = sorted(toks & FORBIDDEN)
+              assert not hits, f"Forbidden tokens in {fn}: {hits}"
+              print(f"OK {fn}: clean (0 forbidden tokens)")
           EOF
 
-      - name: Build C++17 VNS solver
-        run: g++ -O3 -std=c++17 -pthread k3_vns_pro.cpp -o k3_vns_pro
+      - name: Build C++17 VNS solver (strict warnings)
+        run: |
+          g++ -O3 -std=c++17 -pthread -Wall -Wextra -Werror k3_vns_pro.cpp -o k3_vns_pro
+          # Quick CLI validation sanity check
+          ! ./k3_vns_pro minT 1 1 65 9
+          ! ./k3_vns_pro minT 1 1 21 9
 
   lean-verify:
     name: Lean 4 + Mathlib kernel verification
@@ -51,26 +89,46 @@ jobs:
       - name: Fetch prebuilt Mathlib cache
         run: lake exe cache get
 
-      - name: Build all Lean 4 targets and verify axioms
+      - name: Build all Lean 4 targets (--wfail) and verify all 16 axiom signatures
         run: |
           set -o pipefail
           # Build sequentially to keep peak RAM well under runner limits
           {
-            lake build GeneralTheorems
-            lake build RefutationOpenProblem2
-            lake build InfiniteFamily
+            lake build --wfail GeneralTheorems
+            lake build --wfail RefutationOpenProblem2
+            lake build --wfail InfiniteFamily
           } 2>&1 | tee lean_build.log
-          # Confirm all 13 exported theorems depend ONLY on standard Lean axioms
+          # Confirm all 16 exported theorems depend ONLY on standard Lean axioms
           # (Lake may wrap long axiom lists across multiple lines)
           python3 - <<'EOF'
           import pathlib, re
           log = pathlib.Path("lean_build.log").read_text()
+          expected = {
+              "RegularK3Irregular.isRegular_and_isK3Irregular_compl",
+              "RegularK3Irregular.order_window_of_triangles_le_edges",
+              "RegularK3Irregular.no_triangle_free_vertex_of_card_eq_two_mul_add_one",
+              "RegularK3Irregular.six_mul_triangles_ge_four_mul_edges_add_card",
+              "RegularK3Irregular.three_mul_triangles_ge_two_mul_edges",
+              "RegularK3Irregular.connected_of_triangles_le_edges",
+              "RegularK3Irregular.counterexample_24_9",
+              "RegularK3Irregular.not_always_triangles_gt_edges",
+              "RegularK3Irregular.not_always_triangles_ge_edges",
+              "RegularK3Irregular.strict_counterexamples_regularities_9_to_20_and_22",
+              "RegularK3Irregular.all_nineteen_witnesses",
+              "RegularK3Irregular.exists_22_9_with_12_regular_complement",
+              "RegularK3Irregular.exists_highlighted_witnesses",
+              "RegularK3Irregular.infinite_family_strict_ratio",
+              "RegularK3Irregular.infinitely_many_counterexamples",
+              "RegularK3Irregular.unbounded_edge_triangle_deficit",
+          }
           matches = re.findall(r"'([^']+)' depends on axioms: \[([^\]]+)\]", log, flags=re.S)
           allowed = {"propext", "Classical.choice", "Quot.sound"}
+          seen = set()
           for thm, raw in matches:
               axs = {a.strip() for a in raw.split(",") if a.strip()}
-              print(f"  {thm}: {sorted(axs)}")
+              print(f"  OK {thm}: {sorted(axs)}")
               assert axs <= allowed, f"Non-standard axioms for {thm}: {axs - allowed}"
-          assert len(matches) == 13, f"Expected 13 audited theorems, found {len(matches)}"
-          print(f"ALL {len(matches)} EXPORTED THEOREMS VERIFIED WITH STANDARD AXIOMS ONLY.")
+              seen.add(thm)
+          assert seen == expected, f"Mismatch: missing={expected - seen}, extra={seen - expected}"
+          print(f"ALL {len(seen)} EXPORTED THEOREMS VERIFIED WITH STANDARD AXIOMS ONLY.")
           EOF

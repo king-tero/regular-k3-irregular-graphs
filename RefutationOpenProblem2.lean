@@ -1,31 +1,33 @@
 import Mathlib
 
 /-!
-# Formal Refutation of Hak–Kozerenko–Serdiuk Open Problem 2 and Resolution of `(n = 22, r = 9)`
+# Formal Verification of All 19 Small-Regularity Witnesses and the `(22, 9)` Graph
 
 This file formally verifies — with zero `sorry`, zero `native_decide`, and only the standard
-Lean axioms `[propext, Classical.choice, Quot.sound]` — five explicit connected regular
-`K₃`-irregular graphs (plus the `12`-regular complement of the `22`-vertex graph):
+Lean axioms `[propext, Classical.choice, Quot.sound]` — all 19 connected regular
+`K₃`-irregular graphs with `T(G) ≤ |E(G)|` listed in Table 2 of the paper, plus the connected
+`12`-regular complement of the `22`-vertex `9`-regular graph:
 
-1. **`n22r9Graph`** (`n = 22, r = 9, |E| = 99, T = 99`, `K₃`-degrees `3, …, 24`):
-   Resolves the open question for `(n = 22, r = 9)` in Hak–Kozerenko–Serdiuk (arXiv:2609.37978,
-   Section 5), lowering the minimum known order of a `9`-regular `K₃`-irregular graph from `24`
-   to `22`, and yielding equality `T(G) = |E(G)|`. Its complement `n22r9Graphᶜ` is a connected
-   `12`-regular `K₃`-irregular graph on `22` vertices (`|E| = 132, T = 253`).
-2. **`ce24r9Graph`** (`n = 24, r = 9, |E| = 108, T = 100`, `T - |E| = -8`, `T/|E| = 25/27`,
-   `K₃`-degrees `1, …, 24`): Strongly refutes Open Problem 2 of Hak–Kozerenko–Serdiuk
-   (arXiv:2507.18776, Section 7, Question 2) at the exact minimum regularity `r = 9` and
-   original order `n = 24`.
-3. **`ce24r10Graph`** (`n = 24, r = 10, |E| = 120, T = 108`, `T - |E| = -12`, `T/|E| = 9/10`,
-   `K₃`-degrees `2, …, 25`).
-4. **`ce38r16Graph`** (`n = 38, r = 16, |E| = 304, T = 252`, `T - |E| = -52`, `T/|E| = 63/76 < 0.83`).
-5. **`ce46r20Graph`** (`n = 46, r = 20, |E| = 460, T = 390`, `T - |E| = -70`, `T/|E| = 39/46`).
+- **Question 2 of Hak–Kozerenko–Serdiuk (`arXiv:2507.18776v2`, Section 8, Question 2):**
+  Strict counterexamples `T(G) < |E(G)|` for every regularity `r ∈ {9, 10, …, 20} ∪ {22}`,
+  including `ce24r9Graph` (`n = 24, r = 9, |E| = 108, T = 100`, consecutive `K₃`-degrees
+  `1, …, 24`), `ce24r10Graph` (`|E| = 120, T = 108`, consecutive `2, …, 25`),
+  `ce38r16Graph` (`|E| = 304, T = 252`, `T/|E| = 63/76 < 0.83`),
+  `ce46r20Graph` (`|E| = 460, T = 390`, `T - |E| = -70`), and
+  `ce48r20Graph` (`|E| = 480, T = 412`, containing a triangle-free vertex `t(0) = 0`).
+- **The `n = 22` case of Hak–Kozerenko–Serdiuk (`arXiv:2609.37978v3`, Section 5):**
+  `n22r9Graph` (`n = 22, r = 9, |E| = T = 99`, consecutive `K₃`-degrees `3, …, 24`) together
+  with its connected complement `n22r9Graphᶜ` (`n = 22, r = 12, |E| = 132, T = 253`,
+  `K₃`-degrees `45 - v`).
+
+All finite checks are reduced purely inside the Lean kernel via `rfl`.
 
 Companion files:
-- `GeneralTheorems.lean`: formal proofs of `3 * T(G) ≥ 2 * |E(G)|`, `2 * r ≤ n ≤ 3 * r + 1`,
-  complement invariance, and automatic connectivity when `T(G) ≤ |E(G)|`.
+- `GeneralTheorems.lean`: formal proofs of `6 * T(G) ≥ 4 * |E(G)| + n` (for `n ≥ 2`),
+  `3 * T(G) ≥ 2 * |E(G)|`, `2 * r ≤ n ≤ 3 * r + 1`, complement invariance, and automatic
+  connectivity when `T(G) ≤ |E(G)|`.
 - `InfiniteFamily.lean`: formal proof of an explicit closed-form infinite family of connected
-  regular `K₃`-irregular graphs with `36 * T(G) < 35 * |E(G)|`.
+  regular `K₃`-irregular graphs with `36 * T(G) < 35 * |E(G)|` for all `s : ℕ`.
 -/
 
 open SimpleGraph Finset
@@ -572,6 +574,7 @@ private def checkComplMaskGraph (n r : ℕ) (origMask complMask : ℕ → ℕ) (
   ) n &&
   allFinAux (fun i => td (i + 1) < td i) (n - 1)
 
+
 /-! ### Explicit witness `n22r9`: n = 22, r = 9, |E| = 99, T(G) = 99 (T - |E| = +0, T/|E| = 1.0000) -/
 
 private def n22r9Mask (i : ℕ) : ℕ :=
@@ -717,7 +720,7 @@ private theorem n22r9_check :
 
 private theorem n22r9_td_sum : sumFinAux n22r9Td 22 = 297 := rfl
 
-/-- Connected 9-regular K₃-irregular graph on 22 vertices (|E|=99, T=99, K₃-degrees 3..24). -/
+/-- Connected 9-regular K₃-irregular graph on 22 vertices (|E| = 99, T = 99, T - |E| = +0). -/
 def n22r9Graph : SimpleGraph (Fin 22) where
   Adj u v := Nat.testBit (n22r9Mask u.val) v.val = true
   symm := (maskSimpleGraph n22r9Mask n22r9Nbrs n22r9Td n22r9Parent n22r9Dist n22r9_check).symm
@@ -951,6 +954,12 @@ theorem n22r9_compl_triangleDegree (v : Fin 22) :
   have h := hv v.val v.isLt; simp only [Bool.and_eq_true, beq_iff_eq] at h
   exact h.1.2
 
+theorem n22r9_compl_triangleDegree_eq_sub (v : Fin 22) :
+    triangleDegree n22r9Graphᶜ v = 45 - v.val := by
+  rw [n22r9_compl_triangleDegree v]
+  have h : allFinAux (fun i => n22r9ComplTd i == 45 - i) 22 = true := rfl
+  exact beq_iff_eq.mp (allFinAux_spec _ 22 h v.val v.isLt)
+
 theorem n22r9_compl_k3Irregular : IsK3Irregular n22r9Graphᶜ := by
   have hst := allFinAux_spec _ 21 (Bool.and_eq_true_iff.mp n22r9Compl_check).2
   have hrev := injective_of_step_lt (fun i : Fin 22 => n22r9ComplTd (21 - i.val)) (fun i hi => by
@@ -1130,7 +1139,7 @@ private theorem ce24r9_check :
 
 private theorem ce24r9_td_sum : sumFinAux ce24r9Td 24 = 300 := rfl
 
-/-- Connected 9-regular K₃-irregular graph on 24 vertices (|E|=108, T=100, K₃-degrees 1..24). -/
+/-- Connected 9-regular K₃-irregular graph on 24 vertices (|E| = 108, T = 100, T - |E| = -8). -/
 def ce24r9Graph : SimpleGraph (Fin 24) where
   Adj u v := Nat.testBit (ce24r9Mask u.val) v.val = true
   symm := (maskSimpleGraph ce24r9Mask ce24r9Nbrs ce24r9Td ce24r9Parent ce24r9Dist ce24r9_check).symm
@@ -1169,6 +1178,195 @@ theorem ce24r9_triangleDegree_eq_add (v : Fin 24) :
 theorem ce24r9_triangles_strict_lt_edges :
     (ce24r9Graph.cliqueFinset 3).card < ce24r9Graph.edgeFinset.card := by
   rw [ce24r9_card_triangles, ce24r9_card_edges]; omega
+
+
+/-! ### Explicit witness `n23r10`: n = 23, r = 10, |E| = 115, T(G) = 115 (T - |E| = +0, T/|E| = 1.0000) -/
+
+private def n23r10Mask (i : ℕ) : ℕ :=
+  if i < 11 then
+    if i < 5 then
+      if i < 2 then
+        (if i < 1 then 1641196 else 5311212)
+      else
+        (if i < 3 then 423187 else (if i < 4 then 2413843 else 5835372))
+    else
+      if i < 8 then
+        (if i < 6 then 2520083 else (if i < 7 then 6460691 else 2544899))
+      else
+        (if i < 9 then 5837516 else (if i < 10 then 2501907 else 2296556))
+  else
+    if i < 17 then
+      if i < 14 then
+        (if i < 12 then 2504211 else (if i < 13 then 2886124 else 5884452))
+      else
+        (if i < 15 then 6070444 else (if i < 16 then 5988552 else 5809427))
+    else
+      if i < 20 then
+        (if i < 18 then 2395876 else (if i < 19 then 2251436 else 5370129))
+      else
+        (if i < 21 then 4841747 else (if i < 22 then 401128 else 1696082))
+
+private def n23r10Nbrs (i : ℕ) : List ℕ :=
+  if i < 11 then
+    if i < 5 then
+      if i < 2 then
+        (if i < 1 then [2, 3, 5, 6, 7, 9, 11, 16, 19, 20] else [2, 3, 5, 6, 7, 9, 11, 16, 20, 22])
+      else
+        if i < 3 then
+          [0, 1, 4, 8, 10, 12, 13, 14, 17, 18]
+        else
+          (if i < 4 then [0, 1, 4, 8, 10, 12, 14, 15, 18, 21] else [2, 3, 5, 6, 9, 11, 16, 19, 20, 22])
+    else
+      if i < 8 then
+        if i < 6 then
+          [0, 1, 4, 10, 12, 13, 14, 17, 18, 21]
+        else
+          (if i < 7 then [0, 1, 4, 8, 10, 12, 15, 17, 21, 22] else [0, 1, 8, 10, 12, 14, 15, 17, 18, 21])
+      else
+        if i < 9 then
+          [2, 3, 6, 7, 9, 12, 16, 19, 20, 22]
+        else
+          (if i < 10 then [0, 1, 4, 8, 10, 11, 13, 17, 18, 21] else [2, 3, 5, 6, 7, 9, 11, 16, 17, 21])
+  else
+    if i < 17 then
+      if i < 14 then
+        if i < 12 then
+          [0, 1, 4, 9, 10, 12, 13, 17, 18, 21]
+        else
+          (if i < 13 then [2, 3, 5, 6, 7, 8, 11, 18, 19, 21] else [2, 5, 9, 11, 14, 15, 16, 19, 20, 22])
+      else
+        if i < 15 then
+          [2, 3, 5, 7, 13, 15, 18, 19, 20, 22]
+        else
+          (if i < 16 then [3, 6, 7, 13, 14, 16, 17, 19, 20, 22] else [0, 1, 4, 8, 10, 13, 15, 19, 20, 22])
+    else
+      if i < 20 then
+        if i < 18 then
+          [2, 5, 6, 7, 9, 10, 11, 15, 18, 21]
+        else
+          (if i < 19 then [2, 3, 5, 7, 9, 11, 12, 14, 17, 21] else [0, 4, 8, 12, 13, 14, 15, 16, 20, 22])
+      else
+        if i < 21 then
+          [0, 1, 4, 8, 13, 14, 15, 16, 19, 22]
+        else
+          (if i < 22 then [3, 5, 6, 7, 9, 10, 11, 12, 17, 18] else [1, 4, 6, 8, 13, 14, 15, 16, 19, 20])
+
+private def n23r10Td (i : ℕ) : ℕ :=
+  if i < 11 then
+    if i < 5 then
+      if i < 2 then
+        (if i < 1 then 4 else 5)
+      else
+        (if i < 3 then 6 else (if i < 4 then 7 else 8))
+    else
+      if i < 8 then
+        (if i < 6 then 9 else (if i < 7 then 10 else 11))
+      else
+        (if i < 9 then 12 else (if i < 10 then 13 else 14))
+  else
+    if i < 17 then
+      if i < 14 then
+        (if i < 12 then 15 else (if i < 13 then 16 else 17))
+      else
+        (if i < 15 then 18 else (if i < 16 then 19 else 20))
+    else
+      if i < 20 then
+        (if i < 18 then 21 else (if i < 19 then 22 else 23))
+      else
+        (if i < 21 then 24 else (if i < 22 then 25 else 26))
+
+private def n23r10Parent (i : ℕ) : ℕ :=
+  if i < 11 then
+    if i < 5 then
+      if i < 2 then
+        (if i < 1 then 0 else 2)
+      else
+        (if i < 3 then 0 else (if i < 4 then 0 else 2))
+    else
+      if i < 8 then
+        (if i < 6 then 0 else (if i < 7 then 0 else 0))
+      else
+        (if i < 9 then 2 else (if i < 10 then 0 else 2))
+  else
+    if i < 17 then
+      if i < 14 then
+        (if i < 12 then 0 else (if i < 13 then 2 else 2))
+      else
+        (if i < 15 then 2 else (if i < 16 then 3 else 0))
+    else
+      if i < 20 then
+        (if i < 18 then 2 else (if i < 19 then 2 else 0))
+      else
+        (if i < 21 then 0 else (if i < 22 then 3 else 6))
+
+private def n23r10Dist (i : ℕ) : ℕ :=
+  if i < 11 then
+    if i < 5 then
+      if i < 2 then
+        (if i < 1 then 0 else 2)
+      else
+        (if i < 3 then 1 else (if i < 4 then 1 else 2))
+    else
+      if i < 8 then
+        (if i < 6 then 1 else (if i < 7 then 1 else 1))
+      else
+        (if i < 9 then 2 else (if i < 10 then 1 else 2))
+  else
+    if i < 17 then
+      if i < 14 then
+        (if i < 12 then 1 else (if i < 13 then 2 else 2))
+      else
+        (if i < 15 then 2 else (if i < 16 then 2 else 1))
+    else
+      if i < 20 then
+        (if i < 18 then 2 else (if i < 19 then 2 else 1))
+      else
+        (if i < 21 then 1 else (if i < 22 then 2 else 2))
+
+private theorem n23r10_check :
+    checkMaskGraph 23 10 n23r10Mask n23r10Nbrs n23r10Td n23r10Parent n23r10Dist = true := rfl
+
+private theorem n23r10_td_sum : sumFinAux n23r10Td 23 = 345 := rfl
+
+/-- Connected 10-regular K₃-irregular graph on 23 vertices (|E| = 115, T = 115, T - |E| = +0). -/
+def n23r10Graph : SimpleGraph (Fin 23) where
+  Adj u v := Nat.testBit (n23r10Mask u.val) v.val = true
+  symm := (maskSimpleGraph n23r10Mask n23r10Nbrs n23r10Td n23r10Parent n23r10Dist n23r10_check).symm
+  loopless := (maskSimpleGraph n23r10Mask n23r10Nbrs n23r10Td n23r10Parent n23r10Dist n23r10_check).loopless
+
+instance n23r10Graph_decAdj : DecidableRel n23r10Graph.Adj :=
+  fun u v => inferInstanceAs (Decidable (Nat.testBit (n23r10Mask u.val) v.val = true))
+
+private theorem n23r10_props :
+    n23r10Graph.Connected ∧
+    n23r10Graph.IsRegularOfDegree 10 ∧
+    (∀ v : Fin 23, triangleDegree n23r10Graph v = n23r10Td v.val) ∧
+    IsK3Irregular n23r10Graph ∧
+    2 * n23r10Graph.edgeFinset.card = 23 * 10 ∧
+    3 * (n23r10Graph.cliqueFinset 3).card = 345 :=
+  maskSimpleGraph_props (by omega : 0 < 23) n23r10Graph n23r10Mask n23r10Nbrs n23r10Td
+    n23r10Parent n23r10Dist (fun _ _ => Iff.rfl) n23r10_check n23r10_td_sum
+
+theorem n23r10_connected : n23r10Graph.Connected := n23r10_props.1
+theorem n23r10_regular : n23r10Graph.IsRegularOfDegree 10 := n23r10_props.2.1
+theorem n23r10_triangleDegree (v : Fin 23) : triangleDegree n23r10Graph v = n23r10Td v.val :=
+  n23r10_props.2.2.1 v
+theorem n23r10_k3Irregular : IsK3Irregular n23r10Graph := n23r10_props.2.2.2.1
+theorem n23r10_card_edges : n23r10Graph.edgeFinset.card = 115 := by
+  have := n23r10_props.2.2.2.2.1; omega
+theorem n23r10_card_triangles : (n23r10Graph.cliqueFinset 3).card = 115 := by
+  have := n23r10_props.2.2.2.2.2; omega
+
+/-- The `K₃`-degrees of `n23r10Graph` are precisely `4, 5, …, 26` (`v ↦ v.val + 4`). -/
+theorem n23r10_triangleDegree_eq_add (v : Fin 23) :
+    triangleDegree n23r10Graph v = v.val + 4 := by
+  rw [n23r10_triangleDegree v]
+  have h : allFinAux (fun i => n23r10Td i == i + 4) 23 = true := rfl
+  exact beq_iff_eq.mp (allFinAux_spec _ 23 h v.val v.isLt)
+
+theorem n23r10_triangles_le_edges :
+    (n23r10Graph.cliqueFinset 3).card ≤ n23r10Graph.edgeFinset.card := by
+  rw [n23r10_card_triangles, n23r10_card_edges]
 
 
 /-! ### Explicit witness `ce24r10`: n = 24, r = 10, |E| = 120, T(G) = 108 (T - |E| = -12, T/|E| = 0.9000) -/
@@ -1322,7 +1520,7 @@ private theorem ce24r10_check :
 
 private theorem ce24r10_td_sum : sumFinAux ce24r10Td 24 = 324 := rfl
 
-/-- Connected 10-regular K₃-irregular graph on 24 vertices (|E|=120, T=108, K₃-degrees 2..25). -/
+/-- Connected 10-regular K₃-irregular graph on 24 vertices (|E| = 120, T = 108, T - |E| = -12). -/
 def ce24r10Graph : SimpleGraph (Fin 24) where
   Adj u v := Nat.testBit (ce24r10Mask u.val) v.val = true
   symm := (maskSimpleGraph ce24r10Mask ce24r10Nbrs ce24r10Td ce24r10Parent ce24r10Dist ce24r10_check).symm
@@ -1361,6 +1559,1595 @@ theorem ce24r10_triangleDegree_eq_add (v : Fin 24) :
 theorem ce24r10_triangles_strict_lt_edges :
     (ce24r10Graph.cliqueFinset 3).card < ce24r10Graph.edgeFinset.card := by
   rw [ce24r10_card_triangles, ce24r10_card_edges]; omega
+
+
+/-! ### Explicit witness `ce26r10`: n = 26, r = 10, |E| = 130, T(G) = 127 (T - |E| = -3, T/|E| = 0.9769) -/
+
+private def ce26r10Mask (i : ℕ) : ℕ :=
+  if i < 13 then
+    if i < 6 then
+      if i < 3 then
+        (if i < 1 then 110252 else (if i < 2 then 8433324 else 938323))
+      else
+        (if i < 4 then 3031379 else (if i < 5 then 8498348 else 39080019))
+    else
+      if i < 9 then
+        (if i < 7 then 21507244 else (if i < 8 then 11555155 else 51481228))
+      else
+        (if i < 11 then (if i < 10 then 53362947 else 55840851) else (if i < 12 then 10572115 else 12070052))
+  else
+    if i < 19 then
+      if i < 16 then
+        (if i < 14 then 15274067 else (if i < 15 then 11078316 else 55968019))
+      else
+        (if i < 17 then 11168017 else (if i < 18 then 55935500 else 54691372))
+    else
+      if i < 22 then
+        (if i < 20 then 10580556 else (if i < 21 then 54695328 else 9009800))
+      else
+        (if i < 24 then (if i < 23 then 51815520 else 2717842) else (if i < 25 then 39225152 else 22447904))
+
+private def ce26r10Nbrs (i : ℕ) : List ℕ :=
+  if i < 13 then
+    if i < 6 then
+      if i < 3 then
+        if i < 1 then
+          [2, 3, 5, 7, 9, 10, 11, 13, 15, 16]
+        else
+          (if i < 2 then [2, 3, 5, 7, 9, 10, 11, 13, 15, 23] else [0, 1, 4, 6, 8, 12, 14, 17, 18, 19])
+      else
+        if i < 4 then
+          [0, 1, 4, 6, 8, 14, 17, 18, 19, 21]
+        else
+          (if i < 5 then [2, 3, 5, 7, 10, 11, 13, 15, 16, 23] else [0, 1, 4, 6, 12, 14, 18, 20, 22, 25])
+    else
+      if i < 9 then
+        if i < 7 then
+          [2, 3, 5, 7, 10, 11, 13, 19, 22, 24]
+        else
+          (if i < 8 then [0, 1, 4, 6, 8, 12, 14, 20, 21, 23] else [2, 3, 7, 9, 11, 15, 16, 20, 24, 25])
+      else
+        if i < 11 then
+          (if i < 10 then [0, 1, 8, 14, 17, 18, 19, 21, 24, 25] else [0, 1, 4, 6, 12, 18, 20, 22, 24, 25])
+        else
+          (if i < 12 then [0, 1, 4, 6, 8, 12, 14, 16, 21, 23] else [2, 5, 7, 10, 11, 13, 19, 20, 21, 23])
+  else
+    if i < 19 then
+      if i < 16 then
+        if i < 14 then
+          [0, 1, 4, 6, 12, 16, 19, 21, 22, 23]
+        else
+          (if i < 15 then [2, 3, 5, 7, 9, 11, 16, 19, 21, 23] else [0, 1, 4, 8, 17, 18, 20, 22, 24, 25])
+      else
+        if i < 17 then
+          [0, 4, 8, 11, 13, 14, 17, 19, 21, 23]
+        else
+          (if i < 18 then [2, 3, 9, 15, 16, 18, 20, 22, 24, 25] else [2, 3, 5, 9, 10, 15, 17, 22, 24, 25])
+    else
+      if i < 22 then
+        if i < 20 then
+          [2, 3, 6, 9, 12, 13, 14, 16, 21, 23]
+        else
+          (if i < 21 then [5, 7, 8, 10, 12, 15, 17, 22, 24, 25] else [3, 7, 9, 11, 12, 13, 14, 16, 19, 23])
+      else
+        if i < 24 then
+          (if i < 23 then [5, 6, 10, 13, 15, 17, 18, 20, 24, 25] else [1, 4, 7, 11, 12, 13, 14, 16, 19, 21])
+        else
+          (if i < 25 then [6, 8, 9, 10, 15, 17, 18, 20, 22, 25] else [5, 8, 9, 10, 15, 17, 18, 20, 22, 24])
+
+private def ce26r10Td (i : ℕ) : ℕ :=
+  if i < 13 then
+    if i < 6 then
+      if i < 3 then
+        (if i < 1 then 2 else (if i < 2 then 3 else 4))
+      else
+        (if i < 4 then 5 else (if i < 5 then 6 else 7))
+    else
+      if i < 9 then
+        (if i < 7 then 8 else (if i < 8 then 9 else 10))
+      else
+        (if i < 11 then (if i < 10 then 11 else 12) else (if i < 12 then 13 else 14))
+  else
+    if i < 19 then
+      if i < 16 then
+        (if i < 14 then 15 else (if i < 15 then 16 else 17))
+      else
+        (if i < 17 then 18 else (if i < 18 then 19 else 20))
+    else
+      if i < 22 then
+        (if i < 20 then 21 else (if i < 21 then 22 else 23))
+      else
+        (if i < 24 then (if i < 23 then 25 else 26) else (if i < 25 then 27 else 28))
+
+private def ce26r10Parent (i : ℕ) : ℕ :=
+  if i < 13 then
+    if i < 6 then
+      if i < 3 then
+        (if i < 1 then 0 else (if i < 2 then 2 else 0))
+      else
+        (if i < 4 then 0 else (if i < 5 then 2 else 0))
+    else
+      if i < 9 then
+        (if i < 7 then 2 else (if i < 8 then 0 else 2))
+      else
+        (if i < 11 then (if i < 10 then 0 else 0) else (if i < 12 then 0 else 2))
+  else
+    if i < 19 then
+      if i < 16 then
+        (if i < 14 then 0 else (if i < 15 then 2 else 0))
+      else
+        (if i < 17 then 0 else (if i < 18 then 2 else 2))
+    else
+      if i < 22 then
+        (if i < 20 then 2 else (if i < 21 then 5 else 3))
+      else
+        (if i < 24 then (if i < 23 then 5 else 7) else (if i < 25 then 9 else 5))
+
+private def ce26r10Dist (i : ℕ) : ℕ :=
+  if i < 13 then
+    if i < 6 then
+      if i < 3 then
+        (if i < 1 then 0 else (if i < 2 then 2 else 1))
+      else
+        (if i < 4 then 1 else (if i < 5 then 2 else 1))
+    else
+      if i < 9 then
+        (if i < 7 then 2 else (if i < 8 then 1 else 2))
+      else
+        (if i < 11 then (if i < 10 then 1 else 1) else (if i < 12 then 1 else 2))
+  else
+    if i < 19 then
+      if i < 16 then
+        (if i < 14 then 1 else (if i < 15 then 2 else 1))
+      else
+        (if i < 17 then 1 else (if i < 18 then 2 else 2))
+    else
+      if i < 22 then
+        (if i < 20 then 2 else (if i < 21 then 2 else 2))
+      else
+        (if i < 24 then (if i < 23 then 2 else 2) else (if i < 25 then 2 else 2))
+
+private theorem ce26r10_check :
+    checkMaskGraph 26 10 ce26r10Mask ce26r10Nbrs ce26r10Td ce26r10Parent ce26r10Dist = true := rfl
+
+private theorem ce26r10_td_sum : sumFinAux ce26r10Td 26 = 381 := rfl
+
+/-- Connected 10-regular K₃-irregular graph on 26 vertices (|E| = 130, T = 127, T - |E| = -3). -/
+def ce26r10Graph : SimpleGraph (Fin 26) where
+  Adj u v := Nat.testBit (ce26r10Mask u.val) v.val = true
+  symm := (maskSimpleGraph ce26r10Mask ce26r10Nbrs ce26r10Td ce26r10Parent ce26r10Dist ce26r10_check).symm
+  loopless := (maskSimpleGraph ce26r10Mask ce26r10Nbrs ce26r10Td ce26r10Parent ce26r10Dist ce26r10_check).loopless
+
+instance ce26r10Graph_decAdj : DecidableRel ce26r10Graph.Adj :=
+  fun u v => inferInstanceAs (Decidable (Nat.testBit (ce26r10Mask u.val) v.val = true))
+
+private theorem ce26r10_props :
+    ce26r10Graph.Connected ∧
+    ce26r10Graph.IsRegularOfDegree 10 ∧
+    (∀ v : Fin 26, triangleDegree ce26r10Graph v = ce26r10Td v.val) ∧
+    IsK3Irregular ce26r10Graph ∧
+    2 * ce26r10Graph.edgeFinset.card = 26 * 10 ∧
+    3 * (ce26r10Graph.cliqueFinset 3).card = 381 :=
+  maskSimpleGraph_props (by omega : 0 < 26) ce26r10Graph ce26r10Mask ce26r10Nbrs ce26r10Td
+    ce26r10Parent ce26r10Dist (fun _ _ => Iff.rfl) ce26r10_check ce26r10_td_sum
+
+theorem ce26r10_connected : ce26r10Graph.Connected := ce26r10_props.1
+theorem ce26r10_regular : ce26r10Graph.IsRegularOfDegree 10 := ce26r10_props.2.1
+theorem ce26r10_triangleDegree (v : Fin 26) : triangleDegree ce26r10Graph v = ce26r10Td v.val :=
+  ce26r10_props.2.2.1 v
+theorem ce26r10_k3Irregular : IsK3Irregular ce26r10Graph := ce26r10_props.2.2.2.1
+theorem ce26r10_card_edges : ce26r10Graph.edgeFinset.card = 130 := by
+  have := ce26r10_props.2.2.2.2.1; omega
+theorem ce26r10_card_triangles : (ce26r10Graph.cliqueFinset 3).card = 127 := by
+  have := ce26r10_props.2.2.2.2.2; omega
+
+theorem ce26r10_triangles_strict_lt_edges :
+    (ce26r10Graph.cliqueFinset 3).card < ce26r10Graph.edgeFinset.card := by
+  rw [ce26r10_card_triangles, ce26r10_card_edges]; omega
+
+
+/-! ### Explicit witness `ce28r11`: n = 28, r = 11, |E| = 154, T(G) = 150 (T - |E| = -4, T/|E| = 0.9740) -/
+
+private def ce28r11Mask (i : ℕ) : ℕ :=
+  if i < 14 then
+    if i < 7 then
+      if i < 3 then
+        (if i < 1 then 1202036 else (if i < 2 then 8542068 else 5089419))
+      else
+        (if i < 5 then (if i < 4 then 135288692 else 54634635) else (if i < 6 then 103385227 else 73705611))
+    else
+      if i < 10 then
+        (if i < 8 then 84023156 else (if i < 9 then 174629003 else 154738827))
+      else
+        (if i < 12 then (if i < 11 then 180947083 else 84964468) else (if i < 13 then 86321291 else 77732692))
+  else
+    if i < 21 then
+      if i < 17 then
+        (if i < 15 then 86476811 else (if i < 16 then 177488244 else 86136372))
+      else
+        (if i < 19 then (if i < 18 then 94986371 else 198234180) else (if i < 20 then 181536548 else 181176841))
+    else
+      if i < 24 then
+        (if i < 22 then 84112224 else (if i < 23 then 177997140 else 173974530))
+      else
+        (if i < 26 then (if i < 25 then 69687952 else 148669744) else (if i < 27 then 19101920 else 48006920))
+
+private def ce28r11Nbrs (i : ℕ) : List ℕ :=
+  if i < 14 then
+    if i < 7 then
+      if i < 3 then
+        if i < 1 then
+          [2, 4, 5, 6, 8, 9, 10, 12, 14, 17, 20]
+        else
+          (if i < 2 then [2, 4, 5, 6, 8, 9, 10, 12, 14, 17, 23] else [0, 1, 3, 7, 11, 13, 15, 16, 18, 19, 22])
+      else
+        if i < 5 then
+          (if i < 4 then [2, 4, 5, 6, 8, 9, 10, 12, 14, 20, 27] else [0, 1, 3, 7, 11, 13, 15, 16, 22, 24, 25])
+        else
+          (if i < 6 then [0, 1, 3, 7, 11, 15, 16, 19, 21, 25, 26] else [0, 1, 3, 7, 11, 13, 15, 18, 21, 22, 26])
+    else
+      if i < 10 then
+        if i < 8 then
+          [2, 4, 5, 6, 8, 9, 10, 12, 17, 24, 26]
+        else
+          (if i < 9 then [0, 1, 3, 7, 13, 15, 19, 21, 22, 25, 27] else [0, 1, 3, 7, 13, 16, 19, 20, 21, 24, 27])
+      else
+        if i < 12 then
+          (if i < 11 then [0, 1, 3, 7, 11, 16, 19, 22, 23, 25, 27] else [2, 4, 5, 6, 10, 12, 13, 14, 20, 24, 26])
+        else
+          (if i < 13 then [0, 1, 3, 7, 11, 13, 16, 18, 21, 24, 26] else [2, 4, 6, 8, 9, 11, 12, 17, 21, 23, 26])
+  else
+    if i < 21 then
+      if i < 17 then
+        if i < 15 then
+          [0, 1, 3, 11, 15, 16, 17, 18, 21, 24, 26]
+        else
+          (if i < 16 then [2, 4, 5, 6, 8, 14, 18, 20, 23, 25, 27] else [2, 4, 5, 9, 10, 12, 14, 17, 21, 24, 26])
+      else
+        if i < 19 then
+          (if i < 18 then [0, 1, 7, 13, 14, 16, 19, 21, 23, 24, 26] else [2, 6, 12, 14, 15, 20, 22, 23, 24, 25, 27])
+        else
+          (if i < 20 then [2, 5, 8, 9, 10, 17, 20, 22, 23, 25, 27] else [0, 3, 9, 11, 15, 18, 19, 22, 23, 25, 27])
+    else
+      if i < 24 then
+        if i < 22 then
+          [5, 6, 8, 9, 12, 13, 14, 16, 17, 24, 26]
+        else
+          (if i < 23 then [2, 4, 6, 8, 10, 18, 19, 20, 23, 25, 27] else [1, 10, 13, 15, 17, 18, 19, 20, 22, 25, 27])
+      else
+        if i < 26 then
+          (if i < 25 then [4, 7, 9, 11, 12, 14, 16, 17, 18, 21, 26] else [4, 5, 8, 10, 15, 18, 19, 20, 22, 23, 27])
+        else
+          (if i < 27 then [5, 6, 7, 11, 12, 13, 14, 16, 17, 21, 24] else [3, 8, 9, 10, 15, 18, 19, 20, 22, 23, 25])
+
+private def ce28r11Td (i : ℕ) : ℕ :=
+  if i < 14 then
+    if i < 7 then
+      if i < 3 then
+        (if i < 1 then 2 else (if i < 2 then 3 else 4))
+      else
+        (if i < 5 then (if i < 4 then 5 else 6) else (if i < 6 then 7 else 8))
+    else
+      if i < 10 then
+        (if i < 8 then 9 else (if i < 9 then 10 else 11))
+      else
+        (if i < 12 then (if i < 11 then 12 else 13) else (if i < 13 then 14 else 15))
+  else
+    if i < 21 then
+      if i < 17 then
+        (if i < 15 then 16 else (if i < 16 then 17 else 18))
+      else
+        (if i < 19 then (if i < 18 then 19 else 21) else (if i < 20 then 22 else 23))
+    else
+      if i < 24 then
+        (if i < 22 then 24 else (if i < 23 then 25 else 26))
+      else
+        (if i < 26 then (if i < 25 then 27 else 30) else (if i < 27 then 31 else 32))
+
+private def ce28r11Parent (i : ℕ) : ℕ :=
+  if i < 14 then
+    if i < 7 then
+      if i < 3 then
+        (if i < 1 then 0 else (if i < 2 then 2 else 0))
+      else
+        (if i < 5 then (if i < 4 then 2 else 0) else (if i < 6 then 0 else 0))
+    else
+      if i < 10 then
+        (if i < 8 then 2 else (if i < 9 then 0 else 0))
+      else
+        (if i < 12 then (if i < 11 then 0 else 2) else (if i < 13 then 0 else 2))
+  else
+    if i < 21 then
+      if i < 17 then
+        (if i < 15 then 0 else (if i < 16 then 2 else 2))
+      else
+        (if i < 19 then (if i < 18 then 0 else 2) else (if i < 20 then 2 else 0))
+    else
+      if i < 24 then
+        (if i < 22 then 5 else (if i < 23 then 2 else 10))
+      else
+        (if i < 26 then (if i < 25 then 4 else 4) else (if i < 27 then 5 else 8))
+
+private def ce28r11Dist (i : ℕ) : ℕ :=
+  if i < 14 then
+    if i < 7 then
+      if i < 3 then
+        (if i < 1 then 0 else (if i < 2 then 2 else 1))
+      else
+        (if i < 5 then (if i < 4 then 2 else 1) else (if i < 6 then 1 else 1))
+    else
+      if i < 10 then
+        (if i < 8 then 2 else (if i < 9 then 1 else 1))
+      else
+        (if i < 12 then (if i < 11 then 1 else 2) else (if i < 13 then 1 else 2))
+  else
+    if i < 21 then
+      if i < 17 then
+        (if i < 15 then 1 else (if i < 16 then 2 else 2))
+      else
+        (if i < 19 then (if i < 18 then 1 else 2) else (if i < 20 then 2 else 1))
+    else
+      if i < 24 then
+        (if i < 22 then 2 else (if i < 23 then 2 else 2))
+      else
+        (if i < 26 then (if i < 25 then 2 else 2) else (if i < 27 then 2 else 2))
+
+private theorem ce28r11_check :
+    checkMaskGraph 28 11 ce28r11Mask ce28r11Nbrs ce28r11Td ce28r11Parent ce28r11Dist = true := rfl
+
+private theorem ce28r11_td_sum : sumFinAux ce28r11Td 28 = 450 := rfl
+
+/-- Connected 11-regular K₃-irregular graph on 28 vertices (|E| = 154, T = 150, T - |E| = -4). -/
+def ce28r11Graph : SimpleGraph (Fin 28) where
+  Adj u v := Nat.testBit (ce28r11Mask u.val) v.val = true
+  symm := (maskSimpleGraph ce28r11Mask ce28r11Nbrs ce28r11Td ce28r11Parent ce28r11Dist ce28r11_check).symm
+  loopless := (maskSimpleGraph ce28r11Mask ce28r11Nbrs ce28r11Td ce28r11Parent ce28r11Dist ce28r11_check).loopless
+
+instance ce28r11Graph_decAdj : DecidableRel ce28r11Graph.Adj :=
+  fun u v => inferInstanceAs (Decidable (Nat.testBit (ce28r11Mask u.val) v.val = true))
+
+private theorem ce28r11_props :
+    ce28r11Graph.Connected ∧
+    ce28r11Graph.IsRegularOfDegree 11 ∧
+    (∀ v : Fin 28, triangleDegree ce28r11Graph v = ce28r11Td v.val) ∧
+    IsK3Irregular ce28r11Graph ∧
+    2 * ce28r11Graph.edgeFinset.card = 28 * 11 ∧
+    3 * (ce28r11Graph.cliqueFinset 3).card = 450 :=
+  maskSimpleGraph_props (by omega : 0 < 28) ce28r11Graph ce28r11Mask ce28r11Nbrs ce28r11Td
+    ce28r11Parent ce28r11Dist (fun _ _ => Iff.rfl) ce28r11_check ce28r11_td_sum
+
+theorem ce28r11_connected : ce28r11Graph.Connected := ce28r11_props.1
+theorem ce28r11_regular : ce28r11Graph.IsRegularOfDegree 11 := ce28r11_props.2.1
+theorem ce28r11_triangleDegree (v : Fin 28) : triangleDegree ce28r11Graph v = ce28r11Td v.val :=
+  ce28r11_props.2.2.1 v
+theorem ce28r11_k3Irregular : IsK3Irregular ce28r11Graph := ce28r11_props.2.2.2.1
+theorem ce28r11_card_edges : ce28r11Graph.edgeFinset.card = 154 := by
+  have := ce28r11_props.2.2.2.2.1; omega
+theorem ce28r11_card_triangles : (ce28r11Graph.cliqueFinset 3).card = 150 := by
+  have := ce28r11_props.2.2.2.2.2; omega
+
+theorem ce28r11_triangles_strict_lt_edges :
+    (ce28r11Graph.cliqueFinset 3).card < ce28r11Graph.edgeFinset.card := by
+  rw [ce28r11_card_triangles, ce28r11_card_edges]; omega
+
+
+/-! ### Explicit witness `ce28r12`: n = 28, r = 12, |E| = 168, T(G) = 164 (T - |E| = -4, T/|E| = 0.9762) -/
+
+private def ce28r12Mask (i : ℕ) : ℕ :=
+  if i < 14 then
+    if i < 7 then
+      if i < 3 then
+        (if i < 1 then 9486008 else (if i < 2 then 135315128 else 143670968))
+      else
+        (if i < 5 then (if i < 4 then 19874119 else 40583495) else (if i < 6 then 40714567 else 201375416))
+    else
+      if i < 10 then
+        (if i < 8 then 89014599 else (if i < 9 then 50380472 else 235864391))
+      else
+        (if i < 12 then (if i < 11 then 109527367 else 254296391) else (if i < 13 then 51233095 else 224543047))
+  else
+    if i < 21 then
+      if i < 17 then
+        (if i < 15 then 101235896 else (if i < 16 then 15552835 else 61904440))
+      else
+        (if i < 19 then (if i < 18 then 244590232 else 14325416) else (if i < 20 then 42261176 else 233242631))
+    else
+      if i < 24 then
+        (if i < 22 then 164735032 else (if i < 23 then 229941424 else 41911301))
+      else
+        (if i < 26 then (if i < 25 then 208746888 else 9133872) else (if i < 27 then 156397248 else 91368006))
+
+private def ce28r12Nbrs (i : ℕ) : List ℕ :=
+  if i < 14 then
+    if i < 7 then
+      if i < 3 then
+        if i < 1 then
+          [3, 4, 5, 7, 9, 10, 11, 12, 13, 15, 20, 23]
+        else
+          (if i < 2 then [3, 4, 5, 7, 9, 10, 11, 12, 13, 15, 20, 27] else [3, 4, 5, 7, 9, 10, 11, 12, 13, 20, 23, 27])
+      else
+        if i < 5 then
+          (if i < 4 then [0, 1, 2, 6, 8, 14, 16, 17, 18, 19, 21, 24] else [0, 1, 2, 6, 8, 14, 16, 17, 19, 21, 22, 25])
+        else
+          (if i < 6 then [0, 1, 2, 6, 8, 14, 16, 18, 19, 21, 22, 25] else [3, 4, 5, 7, 9, 10, 11, 12, 13, 15, 26, 27])
+    else
+      if i < 10 then
+        if i < 8 then
+          [0, 1, 2, 6, 8, 14, 17, 18, 19, 22, 24, 26]
+        else
+          (if i < 9 then [3, 4, 5, 7, 9, 10, 11, 12, 13, 15, 24, 25] else [0, 1, 2, 6, 8, 16, 17, 18, 19, 25, 26, 27])
+      else
+        if i < 12 then
+          (if i < 11 then [0, 1, 2, 6, 8, 14, 16, 17, 18, 23, 25, 26] else [0, 1, 2, 6, 8, 14, 19, 21, 24, 25, 26, 27])
+        else
+          (if i < 13 then [0, 1, 2, 6, 8, 14, 15, 16, 18, 19, 24, 25] else [0, 1, 2, 6, 8, 14, 17, 21, 22, 24, 26, 27])
+  else
+    if i < 21 then
+      if i < 17 then
+        if i < 15 then
+          [3, 4, 5, 7, 10, 11, 12, 13, 15, 19, 25, 26]
+        else
+          (if i < 16 then [0, 1, 6, 8, 12, 14, 16, 18, 19, 21, 22, 23] else [3, 4, 5, 9, 10, 12, 15, 20, 21, 23, 24, 25])
+      else
+        if i < 19 then
+          (if i < 18 then [3, 4, 7, 9, 10, 13, 18, 20, 23, 25, 26, 27] else [3, 5, 7, 9, 10, 12, 15, 17, 19, 20, 22, 23])
+        else
+          (if i < 20 then [3, 4, 5, 7, 9, 11, 12, 14, 15, 18, 23, 25] else [0, 1, 2, 16, 17, 18, 21, 22, 23, 24, 26, 27])
+    else
+      if i < 24 then
+        if i < 22 then
+          [3, 4, 5, 11, 13, 15, 16, 20, 22, 23, 24, 27]
+        else
+          if i < 23 then
+            [4, 5, 7, 13, 15, 18, 20, 21, 23, 24, 26, 27]
+          else
+            [0, 2, 10, 15, 16, 17, 18, 19, 20, 21, 22, 25]
+      else
+        if i < 26 then
+          (if i < 25 then [3, 7, 8, 11, 12, 13, 16, 20, 21, 22, 26, 27] else [4, 5, 8, 9, 10, 11, 12, 14, 16, 17, 19, 23])
+        else
+          (if i < 27 then [6, 7, 9, 10, 11, 13, 14, 17, 20, 22, 24, 27] else [1, 2, 6, 9, 11, 13, 17, 20, 21, 22, 24, 26])
+
+private def ce28r12Td (i : ℕ) : ℕ :=
+  if i < 14 then
+    if i < 7 then
+      if i < 3 then
+        (if i < 1 then 4 else (if i < 2 then 5 else 6))
+      else
+        (if i < 5 then (if i < 4 then 7 else 8) else (if i < 6 then 9 else 10))
+    else
+      if i < 10 then
+        (if i < 8 then 11 else (if i < 9 then 12 else 13))
+      else
+        (if i < 12 then (if i < 11 then 14 else 15) else (if i < 13 then 16 else 17))
+  else
+    if i < 21 then
+      if i < 17 then
+        (if i < 15 then 18 else (if i < 16 then 19 else 20))
+      else
+        (if i < 19 then (if i < 18 then 21 else 22) else (if i < 20 then 23 else 24))
+    else
+      if i < 24 then
+        (if i < 22 then 25 else (if i < 23 then 26 else 27))
+      else
+        (if i < 26 then (if i < 25 then 28 else 29) else (if i < 27 then 30 else 33))
+
+private def ce28r12Parent (i : ℕ) : ℕ :=
+  if i < 14 then
+    if i < 7 then
+      if i < 3 then
+        (if i < 1 then 0 else (if i < 2 then 3 else 3))
+      else
+        (if i < 5 then (if i < 4 then 0 else 0) else (if i < 6 then 0 else 3))
+    else
+      if i < 10 then
+        (if i < 8 then 0 else (if i < 9 then 3 else 0))
+      else
+        (if i < 12 then (if i < 11 then 0 else 0) else (if i < 13 then 0 else 0))
+  else
+    if i < 21 then
+      if i < 17 then
+        (if i < 15 then 3 else (if i < 16 then 0 else 3))
+      else
+        (if i < 19 then (if i < 18 then 3 else 3) else (if i < 20 then 3 else 0))
+    else
+      if i < 24 then
+        (if i < 22 then 3 else (if i < 23 then 4 else 0))
+      else
+        (if i < 26 then (if i < 25 then 3 else 4) else (if i < 27 then 7 else 9))
+
+private def ce28r12Dist (i : ℕ) : ℕ :=
+  if i < 14 then
+    if i < 7 then
+      if i < 3 then
+        (if i < 1 then 0 else (if i < 2 then 2 else 2))
+      else
+        (if i < 5 then (if i < 4 then 1 else 1) else (if i < 6 then 1 else 2))
+    else
+      if i < 10 then
+        (if i < 8 then 1 else (if i < 9 then 2 else 1))
+      else
+        (if i < 12 then (if i < 11 then 1 else 1) else (if i < 13 then 1 else 1))
+  else
+    if i < 21 then
+      if i < 17 then
+        (if i < 15 then 2 else (if i < 16 then 1 else 2))
+      else
+        (if i < 19 then (if i < 18 then 2 else 2) else (if i < 20 then 2 else 1))
+    else
+      if i < 24 then
+        (if i < 22 then 2 else (if i < 23 then 2 else 1))
+      else
+        (if i < 26 then (if i < 25 then 2 else 2) else (if i < 27 then 2 else 2))
+
+private theorem ce28r12_check :
+    checkMaskGraph 28 12 ce28r12Mask ce28r12Nbrs ce28r12Td ce28r12Parent ce28r12Dist = true := rfl
+
+private theorem ce28r12_td_sum : sumFinAux ce28r12Td 28 = 492 := rfl
+
+/-- Connected 12-regular K₃-irregular graph on 28 vertices (|E| = 168, T = 164, T - |E| = -4). -/
+def ce28r12Graph : SimpleGraph (Fin 28) where
+  Adj u v := Nat.testBit (ce28r12Mask u.val) v.val = true
+  symm := (maskSimpleGraph ce28r12Mask ce28r12Nbrs ce28r12Td ce28r12Parent ce28r12Dist ce28r12_check).symm
+  loopless := (maskSimpleGraph ce28r12Mask ce28r12Nbrs ce28r12Td ce28r12Parent ce28r12Dist ce28r12_check).loopless
+
+instance ce28r12Graph_decAdj : DecidableRel ce28r12Graph.Adj :=
+  fun u v => inferInstanceAs (Decidable (Nat.testBit (ce28r12Mask u.val) v.val = true))
+
+private theorem ce28r12_props :
+    ce28r12Graph.Connected ∧
+    ce28r12Graph.IsRegularOfDegree 12 ∧
+    (∀ v : Fin 28, triangleDegree ce28r12Graph v = ce28r12Td v.val) ∧
+    IsK3Irregular ce28r12Graph ∧
+    2 * ce28r12Graph.edgeFinset.card = 28 * 12 ∧
+    3 * (ce28r12Graph.cliqueFinset 3).card = 492 :=
+  maskSimpleGraph_props (by omega : 0 < 28) ce28r12Graph ce28r12Mask ce28r12Nbrs ce28r12Td
+    ce28r12Parent ce28r12Dist (fun _ _ => Iff.rfl) ce28r12_check ce28r12_td_sum
+
+theorem ce28r12_connected : ce28r12Graph.Connected := ce28r12_props.1
+theorem ce28r12_regular : ce28r12Graph.IsRegularOfDegree 12 := ce28r12_props.2.1
+theorem ce28r12_triangleDegree (v : Fin 28) : triangleDegree ce28r12Graph v = ce28r12Td v.val :=
+  ce28r12_props.2.2.1 v
+theorem ce28r12_k3Irregular : IsK3Irregular ce28r12Graph := ce28r12_props.2.2.2.1
+theorem ce28r12_card_edges : ce28r12Graph.edgeFinset.card = 168 := by
+  have := ce28r12_props.2.2.2.2.1; omega
+theorem ce28r12_card_triangles : (ce28r12Graph.cliqueFinset 3).card = 164 := by
+  have := ce28r12_props.2.2.2.2.2; omega
+
+theorem ce28r12_triangles_strict_lt_edges :
+    (ce28r12Graph.cliqueFinset 3).card < ce28r12Graph.edgeFinset.card := by
+  rw [ce28r12_card_triangles, ce28r12_card_edges]; omega
+
+
+/-! ### Explicit witness `ce32r13`: n = 32, r = 13, |E| = 208, T(G) = 190 (T - |E| = -18, T/|E| = 0.9135) -/
+
+private def ce32r13Mask (i : ℕ) : ℕ :=
+  if i < 16 then
+    if i < 8 then
+      if i < 4 then
+        (if i < 2 then (if i < 1 then 2482032 else 537255792) else (if i < 3 then 539320176 else 539090800))
+      else
+        (if i < 6 then (if i < 5 then 182067343 else 165290127) else (if i < 7 then 1171792015 else 807769968))
+    else
+      if i < 12 then
+        (if i < 10 then (if i < 9 then 1527390351 else 3444056207) else (if i < 11 then 496509071 else 2535071759))
+      else
+        (if i < 14 then (if i < 13 then 1723998351 else 874536816) else (if i < 15 then 916070415 else 869925003))
+  else
+    if i < 24 then
+      if i < 20 then
+        (if i < 18 then (if i < 17 then 3434217615 else 2200295728) else (if i < 19 then 3478257799 else 847302512))
+      else
+        (if i < 22 then (if i < 21 then 3422932080 else 4064485517) else (if i < 23 then 3810824816 else 956945520))
+    else
+      if i < 28 then
+        (if i < 26 then (if i < 25 then 2294714208 else 1148115216) else (if i < 27 then 3256188480 else 3516204848))
+      else
+        (if i < 30 then (if i < 29 then 2829643136 else 283701390) else (if i < 31 then 2390037312 else 1568082432))
+
+private def ce32r13Nbrs (i : ℕ) : List ℕ :=
+  if i < 16 then
+    if i < 8 then
+      if i < 4 then
+        if i < 2 then
+          if i < 1 then
+            [4, 5, 6, 8, 9, 10, 11, 12, 14, 15, 16, 18, 21]
+          else
+            [4, 5, 6, 8, 9, 10, 11, 12, 14, 15, 16, 18, 29]
+        else
+          if i < 3 then
+            [4, 5, 6, 8, 9, 10, 11, 12, 14, 16, 18, 21, 29]
+          else
+            [4, 5, 6, 8, 9, 10, 11, 12, 14, 15, 16, 21, 29]
+      else
+        if i < 6 then
+          if i < 5 then
+            [0, 1, 2, 3, 7, 13, 17, 19, 20, 22, 23, 25, 27]
+          else
+            [0, 1, 2, 3, 7, 13, 17, 19, 20, 22, 23, 24, 27]
+        else
+          if i < 7 then
+            [0, 1, 2, 3, 7, 13, 19, 20, 22, 23, 24, 26, 30]
+          else
+            [4, 5, 6, 8, 9, 10, 12, 15, 16, 18, 21, 28, 29]
+    else
+      if i < 12 then
+        if i < 10 then
+          if i < 9 then
+            [0, 1, 2, 3, 7, 13, 17, 19, 24, 25, 27, 28, 30]
+          else
+            [0, 1, 2, 3, 7, 13, 19, 22, 24, 26, 27, 30, 31]
+        else
+          if i < 11 then
+            [0, 1, 2, 3, 7, 13, 19, 20, 23, 24, 26, 27, 28]
+          else
+            [0, 1, 2, 3, 13, 17, 19, 20, 24, 25, 26, 28, 31]
+      else
+        if i < 14 then
+          if i < 13 then
+            [0, 1, 2, 3, 7, 13, 17, 22, 23, 25, 26, 29, 30]
+          else
+            [4, 5, 6, 8, 9, 10, 11, 12, 14, 21, 26, 28, 29]
+        else
+          if i < 15 then
+            [0, 1, 2, 3, 13, 17, 19, 20, 23, 25, 26, 28, 29]
+          else
+            [0, 1, 3, 7, 17, 19, 20, 22, 23, 24, 25, 28, 29]
+  else
+    if i < 24 then
+      if i < 20 then
+        if i < 18 then
+          if i < 17 then
+            [0, 1, 2, 3, 7, 17, 20, 21, 23, 26, 27, 30, 31]
+          else
+            [4, 5, 8, 11, 12, 14, 15, 16, 18, 21, 24, 25, 31]
+        else
+          if i < 19 then
+            [0, 1, 2, 7, 17, 20, 22, 24, 25, 26, 27, 30, 31]
+          else
+            [4, 5, 6, 8, 9, 10, 11, 14, 15, 23, 25, 28, 29]
+      else
+        if i < 22 then
+          if i < 21 then
+            [4, 5, 6, 10, 11, 14, 15, 16, 18, 26, 27, 30, 31]
+          else
+            [0, 2, 3, 7, 13, 16, 17, 22, 25, 28, 29, 30, 31]
+        else
+          if i < 23 then
+            [4, 5, 6, 9, 12, 15, 18, 21, 24, 25, 29, 30, 31]
+          else
+            [4, 5, 6, 10, 12, 14, 15, 16, 19, 24, 27, 28, 29]
+    else
+      if i < 28 then
+        if i < 26 then
+          if i < 25 then
+            [5, 6, 8, 9, 10, 11, 15, 17, 18, 22, 23, 27, 31]
+          else
+            [4, 8, 11, 12, 14, 15, 17, 18, 19, 21, 22, 26, 30]
+        else
+          if i < 27 then
+            [6, 9, 10, 11, 12, 13, 14, 16, 18, 20, 25, 30, 31]
+          else
+            [4, 5, 8, 9, 10, 16, 18, 20, 23, 24, 28, 30, 31]
+      else
+        if i < 30 then
+          if i < 29 then
+            [7, 8, 10, 11, 13, 14, 15, 19, 21, 23, 27, 29, 31]
+          else
+            [1, 2, 3, 7, 12, 13, 14, 15, 19, 21, 22, 23, 28]
+        else
+          if i < 31 then
+            [6, 8, 9, 12, 16, 18, 20, 21, 22, 25, 26, 27, 31]
+          else
+            [9, 11, 16, 17, 18, 20, 21, 22, 24, 26, 27, 28, 30]
+
+private def ce32r13Td (i : ℕ) : ℕ :=
+  if i < 16 then
+    if i < 8 then
+      if i < 4 then
+        (if i < 2 then (if i < 1 then 1 else 3) else (if i < 3 then 4 else 5))
+      else
+        (if i < 6 then (if i < 5 then 6 else 7) else (if i < 7 then 8 else 9))
+    else
+      if i < 12 then
+        (if i < 10 then (if i < 9 then 10 else 11) else (if i < 11 then 12 else 13))
+      else
+        (if i < 14 then (if i < 13 then 14 else 15) else (if i < 15 then 16 else 17))
+  else
+    if i < 24 then
+      if i < 20 then
+        (if i < 18 then (if i < 17 then 18 else 19) else (if i < 19 then 20 else 21))
+      else
+        (if i < 22 then (if i < 21 then 22 else 23) else (if i < 23 then 24 else 25))
+    else
+      if i < 28 then
+        (if i < 26 then (if i < 25 then 26 else 28) else (if i < 27 then 29 else 30))
+      else
+        (if i < 30 then (if i < 29 then 31 else 32) else (if i < 31 then 34 else 37))
+
+private def ce32r13Parent (i : ℕ) : ℕ :=
+  if i < 16 then
+    if i < 8 then
+      if i < 4 then
+        (if i < 2 then (if i < 1 then 0 else 4) else (if i < 3 then 4 else 4))
+      else
+        (if i < 6 then (if i < 5 then 0 else 0) else (if i < 7 then 0 else 4))
+    else
+      if i < 12 then
+        (if i < 10 then (if i < 9 then 0 else 0) else (if i < 11 then 0 else 0))
+      else
+        (if i < 14 then (if i < 13 then 0 else 4) else (if i < 15 then 0 else 0))
+  else
+    if i < 24 then
+      if i < 20 then
+        (if i < 18 then (if i < 17 then 0 else 4) else (if i < 19 then 0 else 4))
+      else
+        (if i < 22 then (if i < 21 then 4 else 0) else (if i < 23 then 4 else 4))
+    else
+      if i < 28 then
+        (if i < 26 then (if i < 25 then 5 else 4) else (if i < 27 then 6 else 4))
+      else
+        (if i < 30 then (if i < 29 then 8 else 12) else (if i < 31 then 6 else 9))
+
+private def ce32r13Dist (i : ℕ) : ℕ :=
+  if i < 16 then
+    if i < 8 then
+      if i < 4 then
+        (if i < 2 then (if i < 1 then 0 else 2) else (if i < 3 then 2 else 2))
+      else
+        (if i < 6 then (if i < 5 then 1 else 1) else (if i < 7 then 1 else 2))
+    else
+      if i < 12 then
+        (if i < 10 then (if i < 9 then 1 else 1) else (if i < 11 then 1 else 1))
+      else
+        (if i < 14 then (if i < 13 then 1 else 2) else (if i < 15 then 1 else 1))
+  else
+    if i < 24 then
+      if i < 20 then
+        (if i < 18 then (if i < 17 then 1 else 2) else (if i < 19 then 1 else 2))
+      else
+        (if i < 22 then (if i < 21 then 2 else 1) else (if i < 23 then 2 else 2))
+    else
+      if i < 28 then
+        (if i < 26 then (if i < 25 then 2 else 2) else (if i < 27 then 2 else 2))
+      else
+        (if i < 30 then (if i < 29 then 2 else 2) else (if i < 31 then 2 else 2))
+
+private theorem ce32r13_check :
+    checkMaskGraph 32 13 ce32r13Mask ce32r13Nbrs ce32r13Td ce32r13Parent ce32r13Dist = true := rfl
+
+private theorem ce32r13_td_sum : sumFinAux ce32r13Td 32 = 570 := rfl
+
+/-- Connected 13-regular K₃-irregular graph on 32 vertices (|E| = 208, T = 190, T - |E| = -18). -/
+def ce32r13Graph : SimpleGraph (Fin 32) where
+  Adj u v := Nat.testBit (ce32r13Mask u.val) v.val = true
+  symm := (maskSimpleGraph ce32r13Mask ce32r13Nbrs ce32r13Td ce32r13Parent ce32r13Dist ce32r13_check).symm
+  loopless := (maskSimpleGraph ce32r13Mask ce32r13Nbrs ce32r13Td ce32r13Parent ce32r13Dist ce32r13_check).loopless
+
+instance ce32r13Graph_decAdj : DecidableRel ce32r13Graph.Adj :=
+  fun u v => inferInstanceAs (Decidable (Nat.testBit (ce32r13Mask u.val) v.val = true))
+
+private theorem ce32r13_props :
+    ce32r13Graph.Connected ∧
+    ce32r13Graph.IsRegularOfDegree 13 ∧
+    (∀ v : Fin 32, triangleDegree ce32r13Graph v = ce32r13Td v.val) ∧
+    IsK3Irregular ce32r13Graph ∧
+    2 * ce32r13Graph.edgeFinset.card = 32 * 13 ∧
+    3 * (ce32r13Graph.cliqueFinset 3).card = 570 :=
+  maskSimpleGraph_props (by omega : 0 < 32) ce32r13Graph ce32r13Mask ce32r13Nbrs ce32r13Td
+    ce32r13Parent ce32r13Dist (fun _ _ => Iff.rfl) ce32r13_check ce32r13_td_sum
+
+theorem ce32r13_connected : ce32r13Graph.Connected := ce32r13_props.1
+theorem ce32r13_regular : ce32r13Graph.IsRegularOfDegree 13 := ce32r13_props.2.1
+theorem ce32r13_triangleDegree (v : Fin 32) : triangleDegree ce32r13Graph v = ce32r13Td v.val :=
+  ce32r13_props.2.2.1 v
+theorem ce32r13_k3Irregular : IsK3Irregular ce32r13Graph := ce32r13_props.2.2.2.1
+theorem ce32r13_card_edges : ce32r13Graph.edgeFinset.card = 208 := by
+  have := ce32r13_props.2.2.2.2.1; omega
+theorem ce32r13_card_triangles : (ce32r13Graph.cliqueFinset 3).card = 190 := by
+  have := ce32r13_props.2.2.2.2.2; omega
+
+theorem ce32r13_triangles_strict_lt_edges :
+    (ce32r13Graph.cliqueFinset 3).card < ce32r13Graph.edgeFinset.card := by
+  rw [ce32r13_card_triangles, ce32r13_card_edges]; omega
+
+
+/-! ### Explicit witness `ce32r14`: n = 32, r = 14, |E| = 224, T(G) = 198 (T - |E| = -26, T/|E| = 0.8839) -/
+
+private def ce32r14Mask (i : ℕ) : ℕ :=
+  if i < 16 then
+    if i < 8 then
+      if i < 4 then
+        (if i < 2 then (if i < 1 then 75856880 else 335903728) else (if i < 3 then 344030192 else 344284144))
+      else
+        (if i < 6 then (if i < 5 then 595231759 else 1232765967) else (if i < 7 then 2740618255 else 1769604111))
+    else
+      if i < 12 then
+        (if i < 10 then (if i < 9 then 1802535951 else 3812131855) else (if i < 11 then 1418028016 else 3949101071))
+      else
+        (if i < 14 then (if i < 13 then 1333395471 else 3932849159) else (if i < 15 then 2590671887 else 470641520))
+  else
+    if i < 24 then
+      if i < 20 then
+        (if i < 18 then (if i < 17 then 2172552207 else 2225436912) else (if i < 19 then 2338030603 else 1619391216))
+      else
+        (if i < 22 then (if i < 21 then 897913840 else 2189654960) else (if i < 23 then 2298837488 else 2117731341))
+    else
+      if i < 28 then
+        (if i < 26 then (if i < 25 then 2421496816 else 3366222672) else (if i < 27 then 4036137999 else 851769760))
+      else
+        (if i < 30 then (if i < 29 then 3985687566 else 1553476560) else (if i < 31 then 914898848 else 392653376))
+
+private def ce32r14Nbrs (i : ℕ) : List ℕ :=
+  if i < 16 then
+    if i < 8 then
+      if i < 4 then
+        if i < 2 then
+          if i < 1 then
+            [4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 16, 18, 23, 26]
+          else
+            [4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 16, 18, 26, 28]
+        else
+          if i < 3 then
+            [4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 16, 23, 26, 28]
+          else
+            [4, 5, 6, 7, 8, 9, 11, 12, 14, 16, 18, 23, 26, 28]
+      else
+        if i < 6 then
+          if i < 5 then
+            [0, 1, 2, 3, 10, 15, 17, 19, 20, 21, 22, 24, 25, 29]
+          else
+            [0, 1, 2, 3, 10, 15, 17, 19, 20, 21, 22, 24, 27, 30]
+        else
+          if i < 7 then
+            [0, 1, 2, 3, 10, 15, 17, 19, 20, 22, 24, 25, 29, 31]
+          else
+            [0, 1, 2, 3, 10, 17, 19, 20, 21, 22, 24, 27, 29, 30]
+    else
+      if i < 12 then
+        if i < 10 then
+          if i < 9 then
+            [0, 1, 2, 3, 10, 15, 20, 21, 22, 24, 25, 27, 29, 30]
+          else
+            [0, 1, 2, 3, 10, 15, 19, 20, 21, 24, 25, 29, 30, 31]
+        else
+          if i < 11 then
+            [4, 5, 6, 7, 8, 9, 13, 14, 16, 18, 23, 26, 28, 30]
+          else
+            [0, 1, 2, 3, 15, 17, 21, 22, 24, 25, 27, 29, 30, 31]
+      else
+        if i < 14 then
+          if i < 13 then
+            [0, 1, 2, 3, 17, 19, 20, 21, 22, 24, 25, 26, 27, 30]
+          else
+            [0, 1, 2, 10, 15, 17, 19, 21, 22, 25, 27, 29, 30, 31]
+        else
+          if i < 15 then
+            [0, 1, 2, 3, 10, 15, 17, 19, 21, 22, 25, 27, 28, 31]
+          else
+            [4, 5, 6, 8, 9, 11, 13, 14, 16, 18, 19, 26, 27, 28]
+  else
+    if i < 24 then
+      if i < 20 then
+        if i < 18 then
+          if i < 17 then
+            [0, 1, 2, 3, 10, 15, 17, 18, 19, 20, 21, 22, 24, 31]
+          else
+            [4, 5, 6, 7, 11, 12, 13, 14, 16, 18, 21, 23, 26, 31]
+        else
+          if i < 19 then
+            [0, 1, 3, 10, 15, 16, 17, 19, 20, 22, 24, 25, 27, 31]
+          else
+            [4, 5, 6, 7, 9, 12, 13, 14, 15, 16, 18, 23, 29, 30]
+      else
+        if i < 22 then
+          if i < 21 then
+            [4, 5, 6, 7, 8, 9, 12, 16, 18, 23, 24, 26, 28, 29]
+          else
+            [4, 5, 7, 8, 9, 11, 12, 13, 14, 16, 17, 23, 25, 31]
+        else
+          if i < 23 then
+            [4, 5, 6, 7, 8, 11, 12, 13, 14, 16, 18, 24, 27, 31]
+          else
+            [0, 2, 3, 10, 17, 19, 20, 21, 25, 26, 27, 28, 29, 30]
+    else
+      if i < 28 then
+        if i < 26 then
+          if i < 25 then
+            [4, 5, 6, 7, 8, 9, 11, 12, 16, 18, 20, 22, 28, 31]
+          else
+            [4, 6, 8, 9, 11, 12, 13, 14, 18, 21, 23, 27, 30, 31]
+        else
+          if i < 27 then
+            [0, 1, 2, 3, 10, 12, 15, 17, 20, 23, 28, 29, 30, 31]
+          else
+            [5, 7, 8, 11, 12, 13, 14, 15, 18, 22, 23, 25, 28, 29]
+      else
+        if i < 30 then
+          if i < 29 then
+            [1, 2, 3, 10, 14, 15, 20, 23, 24, 26, 27, 29, 30, 31]
+          else
+            [4, 6, 7, 8, 9, 11, 13, 19, 20, 23, 26, 27, 28, 30]
+        else
+          if i < 31 then
+            [5, 7, 8, 9, 10, 11, 12, 13, 19, 23, 25, 26, 28, 29]
+          else
+            [6, 9, 11, 13, 14, 16, 17, 18, 21, 22, 24, 25, 26, 28]
+
+private def ce32r14Td (i : ℕ) : ℕ :=
+  if i < 16 then
+    if i < 8 then
+      if i < 4 then
+        (if i < 2 then (if i < 1 then 3 else 4) else (if i < 3 then 5 else 6))
+      else
+        (if i < 6 then (if i < 5 then 7 else 8) else (if i < 7 then 9 else 10))
+    else
+      if i < 12 then
+        (if i < 10 then (if i < 9 then 11 else 12) else (if i < 11 then 13 else 14))
+      else
+        (if i < 14 then (if i < 13 then 15 else 16) else (if i < 15 then 17 else 18))
+  else
+    if i < 24 then
+      if i < 20 then
+        (if i < 18 then (if i < 17 then 19 else 20) else (if i < 19 then 21 else 22))
+      else
+        (if i < 22 then (if i < 21 then 23 else 24) else (if i < 23 then 25 else 26))
+    else
+      if i < 28 then
+        (if i < 26 then (if i < 25 then 27 else 28) else (if i < 27 then 29 else 30))
+      else
+        (if i < 30 then (if i < 29 then 31 else 32) else (if i < 31 then 33 else 36))
+
+private def ce32r14Parent (i : ℕ) : ℕ :=
+  if i < 16 then
+    if i < 8 then
+      if i < 4 then
+        (if i < 2 then (if i < 1 then 0 else 4) else (if i < 3 then 4 else 4))
+      else
+        (if i < 6 then (if i < 5 then 0 else 0) else (if i < 7 then 0 else 0))
+    else
+      if i < 12 then
+        (if i < 10 then (if i < 9 then 0 else 0) else (if i < 11 then 4 else 0))
+      else
+        (if i < 14 then (if i < 13 then 0 else 0) else (if i < 15 then 0 else 4))
+  else
+    if i < 24 then
+      if i < 20 then
+        (if i < 18 then (if i < 17 then 0 else 4) else (if i < 19 then 0 else 4))
+      else
+        (if i < 22 then (if i < 21 then 4 else 4) else (if i < 23 then 4 else 0))
+    else
+      if i < 28 then
+        (if i < 26 then (if i < 25 then 4 else 4) else (if i < 27 then 0 else 5))
+      else
+        (if i < 30 then (if i < 29 then 14 else 4) else (if i < 31 then 5 else 6))
+
+private def ce32r14Dist (i : ℕ) : ℕ :=
+  if i < 16 then
+    if i < 8 then
+      if i < 4 then
+        (if i < 2 then (if i < 1 then 0 else 2) else (if i < 3 then 2 else 2))
+      else
+        (if i < 6 then (if i < 5 then 1 else 1) else (if i < 7 then 1 else 1))
+    else
+      if i < 12 then
+        (if i < 10 then (if i < 9 then 1 else 1) else (if i < 11 then 2 else 1))
+      else
+        (if i < 14 then (if i < 13 then 1 else 1) else (if i < 15 then 1 else 2))
+  else
+    if i < 24 then
+      if i < 20 then
+        (if i < 18 then (if i < 17 then 1 else 2) else (if i < 19 then 1 else 2))
+      else
+        (if i < 22 then (if i < 21 then 2 else 2) else (if i < 23 then 2 else 1))
+    else
+      if i < 28 then
+        (if i < 26 then (if i < 25 then 2 else 2) else (if i < 27 then 1 else 2))
+      else
+        (if i < 30 then (if i < 29 then 2 else 2) else (if i < 31 then 2 else 2))
+
+private theorem ce32r14_check :
+    checkMaskGraph 32 14 ce32r14Mask ce32r14Nbrs ce32r14Td ce32r14Parent ce32r14Dist = true := rfl
+
+private theorem ce32r14_td_sum : sumFinAux ce32r14Td 32 = 594 := rfl
+
+/-- Connected 14-regular K₃-irregular graph on 32 vertices (|E| = 224, T = 198, T - |E| = -26). -/
+def ce32r14Graph : SimpleGraph (Fin 32) where
+  Adj u v := Nat.testBit (ce32r14Mask u.val) v.val = true
+  symm := (maskSimpleGraph ce32r14Mask ce32r14Nbrs ce32r14Td ce32r14Parent ce32r14Dist ce32r14_check).symm
+  loopless := (maskSimpleGraph ce32r14Mask ce32r14Nbrs ce32r14Td ce32r14Parent ce32r14Dist ce32r14_check).loopless
+
+instance ce32r14Graph_decAdj : DecidableRel ce32r14Graph.Adj :=
+  fun u v => inferInstanceAs (Decidable (Nat.testBit (ce32r14Mask u.val) v.val = true))
+
+private theorem ce32r14_props :
+    ce32r14Graph.Connected ∧
+    ce32r14Graph.IsRegularOfDegree 14 ∧
+    (∀ v : Fin 32, triangleDegree ce32r14Graph v = ce32r14Td v.val) ∧
+    IsK3Irregular ce32r14Graph ∧
+    2 * ce32r14Graph.edgeFinset.card = 32 * 14 ∧
+    3 * (ce32r14Graph.cliqueFinset 3).card = 594 :=
+  maskSimpleGraph_props (by omega : 0 < 32) ce32r14Graph ce32r14Mask ce32r14Nbrs ce32r14Td
+    ce32r14Parent ce32r14Dist (fun _ _ => Iff.rfl) ce32r14_check ce32r14_td_sum
+
+theorem ce32r14_connected : ce32r14Graph.Connected := ce32r14_props.1
+theorem ce32r14_regular : ce32r14Graph.IsRegularOfDegree 14 := ce32r14_props.2.1
+theorem ce32r14_triangleDegree (v : Fin 32) : triangleDegree ce32r14Graph v = ce32r14Td v.val :=
+  ce32r14_props.2.2.1 v
+theorem ce32r14_k3Irregular : IsK3Irregular ce32r14Graph := ce32r14_props.2.2.2.1
+theorem ce32r14_card_edges : ce32r14Graph.edgeFinset.card = 224 := by
+  have := ce32r14_props.2.2.2.2.1; omega
+theorem ce32r14_card_triangles : (ce32r14Graph.cliqueFinset 3).card = 198 := by
+  have := ce32r14_props.2.2.2.2.2; omega
+
+theorem ce32r14_triangles_strict_lt_edges :
+    (ce32r14Graph.cliqueFinset 3).card < ce32r14Graph.edgeFinset.card := by
+  rw [ce32r14_card_triangles, ce32r14_card_edges]; omega
+
+
+/-! ### Explicit witness `ce34r14`: n = 34, r = 14, |E| = 238, T(G) = 202 (T - |E| = -36, T/|E| = 0.8487) -/
+
+private def ce34r14Mask (i : ℕ) : ℕ :=
+  if i < 17 then
+    if i < 8 then
+      if i < 4 then
+        (if i < 2 then (if i < 1 then 8908768 else 1074261984) else (if i < 3 then 1082388448 else 1082585056))
+      else
+        (if i < 6 then (if i < 5 then 2156359648 else 662179871) else (if i < 7 then 4520939551 else 4801957919))
+    else
+      if i < 12 then
+        (if i < 10 then (if i < 9 then 9048690719 else 5308420127) else (if i < 11 then 1266159647 else 9482801183))
+      else
+        if i < 14 then
+          (if i < 13 then 2424680416 else 15856046111)
+        else
+          (if i < 15 then 13546553375 else (if i < 16 then 11716268047 else 15908474903))
+  else
+    if i < 25 then
+      if i < 21 then
+        (if i < 19 then (if i < 18 then 5348786207 else 4217376795) else (if i < 20 then 3506548704 else 12918713824))
+      else
+        (if i < 23 then (if i < 22 then 10276392672 else 3632711520) else (if i < 24 then 7707168797 else 14034955616))
+    else
+      if i < 29 then
+        (if i < 27 then (if i < 26 then 8062944672 else 12098685664) else (if i < 28 then 15582267328 else 1146076032))
+      else
+        if i < 31 then
+          (if i < 30 then 13055289888 else 2548827150)
+        else
+          (if i < 32 then 9912037392 else (if i < 33 then 9321013952 else 7200696576))
+
+private def ce34r14Nbrs (i : ℕ) : List ℕ :=
+  if i < 17 then
+    if i < 8 then
+      if i < 4 then
+        if i < 2 then
+          if i < 1 then
+            [5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 23]
+          else
+            [5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 30]
+        else
+          if i < 3 then
+            [5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 23, 30]
+          else
+            [5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 17, 18, 23, 30]
+      else
+        if i < 6 then
+          if i < 5 then
+            [5, 6, 7, 8, 9, 10, 11, 13, 14, 16, 17, 18, 23, 31]
+          else
+            [0, 1, 2, 3, 4, 12, 19, 20, 21, 22, 24, 25, 26, 29]
+        else
+          if i < 7 then
+            [0, 1, 2, 3, 4, 12, 19, 20, 21, 22, 24, 26, 27, 32]
+          else
+            [0, 1, 2, 3, 4, 12, 19, 20, 21, 25, 26, 27, 28, 32]
+    else
+      if i < 12 then
+        if i < 10 then
+          if i < 9 then
+            [0, 1, 2, 3, 4, 12, 19, 20, 22, 24, 25, 27, 28, 33]
+          else
+            [0, 1, 2, 3, 4, 12, 19, 21, 22, 26, 27, 28, 29, 32]
+        else
+          if i < 11 then
+            [0, 1, 2, 3, 4, 12, 19, 20, 21, 22, 24, 25, 27, 30]
+          else
+            [0, 1, 2, 3, 4, 12, 19, 20, 21, 24, 26, 28, 29, 33]
+      else
+        if i < 14 then
+          if i < 13 then
+            [5, 6, 7, 8, 9, 10, 11, 13, 15, 16, 18, 23, 28, 31]
+          else
+            [0, 1, 2, 3, 4, 12, 19, 20, 24, 28, 29, 31, 32, 33]
+        else
+          if i < 15 then
+            [0, 1, 2, 3, 4, 20, 21, 22, 24, 25, 26, 29, 32, 33]
+          else
+            if i < 16 then
+              [0, 1, 2, 3, 12, 19, 20, 22, 25, 27, 28, 29, 31, 33]
+            else
+              [0, 1, 2, 4, 12, 19, 20, 21, 26, 28, 29, 31, 32, 33]
+  else
+    if i < 25 then
+      if i < 21 then
+        if i < 19 then
+          if i < 18 then
+            [0, 1, 2, 3, 4, 20, 22, 23, 25, 26, 27, 28, 29, 32]
+          else
+            [0, 1, 3, 4, 12, 21, 22, 24, 25, 27, 28, 29, 30, 31]
+        else
+          if i < 20 then
+            [5, 6, 7, 8, 9, 10, 11, 13, 15, 16, 24, 28, 30, 31]
+          else
+            [5, 6, 7, 8, 10, 11, 13, 14, 15, 16, 17, 25, 32, 33]
+      else
+        if i < 23 then
+          if i < 22 then
+            [5, 6, 7, 9, 10, 11, 14, 16, 18, 23, 26, 29, 30, 33]
+          else
+            [5, 6, 8, 9, 10, 14, 15, 17, 18, 23, 27, 28, 30, 31]
+        else
+          if i < 24 then
+            [0, 2, 3, 4, 12, 17, 21, 22, 24, 25, 27, 30, 31, 32]
+          else
+            [5, 6, 8, 10, 11, 13, 14, 18, 19, 23, 26, 30, 32, 33]
+    else
+      if i < 29 then
+        if i < 27 then
+          if i < 26 then
+            [5, 7, 8, 10, 14, 15, 17, 18, 20, 23, 29, 30, 31, 32]
+          else
+            [5, 6, 7, 9, 11, 14, 16, 17, 21, 24, 28, 30, 31, 33]
+        else
+          if i < 28 then
+            [6, 7, 8, 9, 10, 15, 17, 18, 22, 23, 29, 31, 32, 33]
+          else
+            [7, 8, 9, 11, 12, 13, 15, 16, 17, 18, 19, 22, 26, 30]
+      else
+        if i < 31 then
+          if i < 30 then
+            [5, 9, 11, 13, 14, 15, 16, 17, 18, 21, 25, 27, 32, 33]
+          else
+            [1, 2, 3, 10, 18, 19, 21, 22, 23, 24, 25, 26, 28, 31]
+        else
+          if i < 32 then
+            [4, 12, 13, 15, 16, 18, 19, 22, 23, 25, 26, 27, 30, 33]
+          else
+            if i < 33 then
+              [6, 7, 9, 13, 14, 16, 17, 20, 23, 24, 25, 27, 29, 33]
+            else
+              [8, 11, 13, 14, 15, 16, 20, 21, 24, 26, 27, 29, 31, 32]
+
+private def ce34r14Td (i : ℕ) : ℕ :=
+  if i < 17 then
+    if i < 8 then
+      if i < 4 then
+        (if i < 2 then (if i < 1 then 1 else 2) else (if i < 3 then 3 else 4))
+      else
+        (if i < 6 then (if i < 5 then 5 else 6) else (if i < 7 then 7 else 8))
+    else
+      if i < 12 then
+        (if i < 10 then (if i < 9 then 9 else 10) else (if i < 11 then 11 else 12))
+      else
+        if i < 14 then
+          (if i < 13 then 13 else 14)
+        else
+          (if i < 15 then 15 else (if i < 16 then 16 else 17))
+  else
+    if i < 25 then
+      if i < 21 then
+        (if i < 19 then (if i < 18 then 18 else 19) else (if i < 20 then 20 else 21))
+      else
+        (if i < 23 then (if i < 22 then 22 else 23) else (if i < 24 then 24 else 25))
+    else
+      if i < 29 then
+        (if i < 27 then (if i < 26 then 26 else 27) else (if i < 28 then 28 else 29))
+      else
+        if i < 31 then
+          (if i < 30 then 30 else 33)
+        else
+          (if i < 32 then 34 else (if i < 33 then 35 else 39))
+
+private def ce34r14Parent (i : ℕ) : ℕ :=
+  if i < 17 then
+    if i < 8 then
+      if i < 4 then
+        (if i < 2 then (if i < 1 then 0 else 5) else (if i < 3 then 5 else 5))
+      else
+        (if i < 6 then (if i < 5 then 5 else 0) else (if i < 7 then 0 else 0))
+    else
+      if i < 12 then
+        (if i < 10 then (if i < 9 then 0 else 0) else (if i < 11 then 0 else 0))
+      else
+        if i < 14 then
+          (if i < 13 then 5 else 0)
+        else
+          (if i < 15 then 0 else (if i < 16 then 0 else 0))
+  else
+    if i < 25 then
+      if i < 21 then
+        (if i < 19 then (if i < 18 then 0 else 0) else (if i < 20 then 5 else 5))
+      else
+        (if i < 23 then (if i < 22 then 5 else 5) else (if i < 24 then 0 else 5))
+    else
+      if i < 29 then
+        (if i < 27 then (if i < 26 then 5 else 5) else (if i < 28 then 6 else 7))
+      else
+        if i < 31 then
+          (if i < 30 then 5 else 10)
+        else
+          (if i < 32 then 13 else (if i < 33 then 6 else 8))
+
+private def ce34r14Dist (i : ℕ) : ℕ :=
+  if i < 17 then
+    if i < 8 then
+      if i < 4 then
+        (if i < 2 then (if i < 1 then 0 else 2) else (if i < 3 then 2 else 2))
+      else
+        (if i < 6 then (if i < 5 then 2 else 1) else (if i < 7 then 1 else 1))
+    else
+      if i < 12 then
+        (if i < 10 then (if i < 9 then 1 else 1) else (if i < 11 then 1 else 1))
+      else
+        if i < 14 then
+          (if i < 13 then 2 else 1)
+        else
+          (if i < 15 then 1 else (if i < 16 then 1 else 1))
+  else
+    if i < 25 then
+      if i < 21 then
+        (if i < 19 then (if i < 18 then 1 else 1) else (if i < 20 then 2 else 2))
+      else
+        (if i < 23 then (if i < 22 then 2 else 2) else (if i < 24 then 1 else 2))
+    else
+      if i < 29 then
+        (if i < 27 then (if i < 26 then 2 else 2) else (if i < 28 then 2 else 2))
+      else
+        if i < 31 then
+          (if i < 30 then 2 else 2)
+        else
+          (if i < 32 then 2 else (if i < 33 then 2 else 2))
+
+private theorem ce34r14_check :
+    checkMaskGraph 34 14 ce34r14Mask ce34r14Nbrs ce34r14Td ce34r14Parent ce34r14Dist = true := rfl
+
+private theorem ce34r14_td_sum : sumFinAux ce34r14Td 34 = 606 := rfl
+
+/-- Connected 14-regular K₃-irregular graph on 34 vertices (|E| = 238, T = 202, T - |E| = -36). -/
+def ce34r14Graph : SimpleGraph (Fin 34) where
+  Adj u v := Nat.testBit (ce34r14Mask u.val) v.val = true
+  symm := (maskSimpleGraph ce34r14Mask ce34r14Nbrs ce34r14Td ce34r14Parent ce34r14Dist ce34r14_check).symm
+  loopless := (maskSimpleGraph ce34r14Mask ce34r14Nbrs ce34r14Td ce34r14Parent ce34r14Dist ce34r14_check).loopless
+
+instance ce34r14Graph_decAdj : DecidableRel ce34r14Graph.Adj :=
+  fun u v => inferInstanceAs (Decidable (Nat.testBit (ce34r14Mask u.val) v.val = true))
+
+private theorem ce34r14_props :
+    ce34r14Graph.Connected ∧
+    ce34r14Graph.IsRegularOfDegree 14 ∧
+    (∀ v : Fin 34, triangleDegree ce34r14Graph v = ce34r14Td v.val) ∧
+    IsK3Irregular ce34r14Graph ∧
+    2 * ce34r14Graph.edgeFinset.card = 34 * 14 ∧
+    3 * (ce34r14Graph.cliqueFinset 3).card = 606 :=
+  maskSimpleGraph_props (by omega : 0 < 34) ce34r14Graph ce34r14Mask ce34r14Nbrs ce34r14Td
+    ce34r14Parent ce34r14Dist (fun _ _ => Iff.rfl) ce34r14_check ce34r14_td_sum
+
+theorem ce34r14_connected : ce34r14Graph.Connected := ce34r14_props.1
+theorem ce34r14_regular : ce34r14Graph.IsRegularOfDegree 14 := ce34r14_props.2.1
+theorem ce34r14_triangleDegree (v : Fin 34) : triangleDegree ce34r14Graph v = ce34r14Td v.val :=
+  ce34r14_props.2.2.1 v
+theorem ce34r14_k3Irregular : IsK3Irregular ce34r14Graph := ce34r14_props.2.2.2.1
+theorem ce34r14_card_edges : ce34r14Graph.edgeFinset.card = 238 := by
+  have := ce34r14_props.2.2.2.2.1; omega
+theorem ce34r14_card_triangles : (ce34r14Graph.cliqueFinset 3).card = 202 := by
+  have := ce34r14_props.2.2.2.2.2; omega
+
+theorem ce34r14_triangles_strict_lt_edges :
+    (ce34r14Graph.cliqueFinset 3).card < ce34r14Graph.edgeFinset.card := by
+  rw [ce34r14_card_triangles, ce34r14_card_edges]; omega
+
+
+/-! ### Explicit witness `ce36r15`: n = 36, r = 15, |E| = 270, T(G) = 224 (T - |E| = -46, T/|E| = 0.8296) -/
+
+private def ce36r15Mask (i : ℕ) : ℕ :=
+  if i < 18 then
+    if i < 9 then
+      if i < 4 then
+        (if i < 2 then (if i < 1 then 14286736 else 2157576080) else (if i < 3 then 2160721808 else 2161704848))
+      else
+        if i < 6 then
+          (if i < 5 then 1059455087 else 34374008720)
+        else
+          (if i < 7 then 19332202384 else (if i < 8 then 6159597679 else 13776584815))
+    else
+      if i < 13 then
+        if i < 11 then
+          (if i < 10 then 14212661359 else 22934847599)
+        else
+          (if i < 12 then 48471867503 else 23068803183)
+      else
+        if i < 15 then
+          (if i < 14 then 47683338351 else 49075585103)
+        else
+          (if i < 16 then 66037612655 else (if i < 17 then 52596965479 else 6985219344))
+  else
+    if i < 27 then
+      if i < 22 then
+        if i < 20 then
+          (if i < 19 then 62286573456 else 29832118383)
+        else
+          (if i < 21 then 18243518507 else 52887612304)
+      else
+        if i < 24 then
+          (if i < 23 then 11663442029 else 64122781743)
+        else
+          (if i < 25 then 60201983888 else (if i < 26 then 7127774864 else 52643846032))
+    else
+      if i < 31 then
+        if i < 29 then
+          (if i < 28 then 58025147024 else 50473809168)
+        else
+          (if i < 30 then 52661305744 else 11620900480)
+      else
+        if i < 33 then
+          (if i < 32 then 44473122894 else 26206207872)
+        else
+          (if i < 34 then 7814834944 else (if i < 35 then 5062366272 else 3181766688))
+
+private def ce36r15Nbrs (i : ℕ) : List ℕ :=
+  if i < 18 then
+    if i < 9 then
+      if i < 4 then
+        if i < 2 then
+          if i < 1 then
+            [4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 19, 20, 22, 23]
+          else
+            [4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 19, 20, 23, 31]
+        else
+          if i < 3 then
+            [4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 19, 22, 23, 31]
+          else
+            [4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 19, 20, 22, 23, 31]
+      else
+        if i < 6 then
+          if i < 5 then
+            [0, 1, 2, 3, 5, 6, 17, 18, 21, 24, 25, 26, 27, 28, 29]
+          else
+            [4, 7, 8, 9, 10, 11, 12, 13, 15, 16, 19, 20, 22, 23, 35]
+        else
+          if i < 7 then
+            [4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 19, 22, 31, 34]
+          else
+            if i < 8 then
+              [0, 1, 2, 3, 5, 6, 18, 21, 24, 25, 26, 27, 29, 30, 32]
+            else
+              [0, 1, 2, 3, 5, 6, 17, 18, 21, 24, 26, 28, 29, 32, 33]
+    else
+      if i < 13 then
+        if i < 11 then
+          if i < 10 then
+            [0, 1, 2, 3, 5, 6, 18, 21, 24, 25, 26, 27, 30, 32, 33]
+          else
+            [0, 1, 2, 3, 5, 6, 17, 18, 24, 25, 26, 28, 30, 32, 34]
+        else
+          if i < 12 then
+            [0, 1, 2, 3, 5, 6, 17, 18, 21, 24, 27, 30, 32, 33, 35]
+          else
+            [0, 1, 2, 3, 5, 6, 17, 24, 25, 26, 27, 28, 30, 32, 34]
+      else
+        if i < 15 then
+          if i < 14 then
+            [0, 1, 2, 3, 5, 6, 17, 18, 21, 25, 27, 28, 32, 33, 35]
+          else
+            [0, 1, 2, 3, 6, 17, 21, 24, 26, 27, 29, 30, 32, 33, 35]
+        else
+          if i < 16 then
+            [0, 1, 2, 3, 5, 6, 17, 18, 21, 29, 30, 32, 33, 34, 35]
+          else
+            if i < 17 then
+              [0, 1, 2, 5, 6, 17, 18, 24, 25, 26, 27, 28, 29, 34, 35]
+            else
+              [4, 8, 10, 11, 12, 13, 14, 15, 16, 19, 20, 22, 29, 31, 32]
+  else
+    if i < 27 then
+      if i < 22 then
+        if i < 20 then
+          if i < 19 then
+            [4, 7, 8, 9, 10, 11, 13, 15, 16, 20, 23, 31, 33, 34, 35]
+          else
+            [0, 1, 2, 3, 5, 6, 17, 21, 25, 28, 29, 30, 31, 33, 34]
+        else
+          if i < 21 then
+            [0, 1, 3, 5, 17, 18, 21, 22, 24, 25, 26, 27, 28, 29, 34]
+          else
+            [4, 7, 8, 9, 11, 13, 14, 15, 19, 20, 22, 28, 30, 34, 35]
+      else
+        if i < 24 then
+          if i < 23 then
+            [0, 2, 3, 5, 6, 17, 20, 21, 24, 25, 26, 28, 29, 31, 33]
+          else
+            [0, 1, 2, 3, 5, 18, 25, 26, 27, 29, 30, 31, 33, 34, 35]
+        else
+          if i < 25 then
+            [4, 7, 8, 9, 10, 11, 12, 14, 16, 20, 22, 26, 33, 34, 35]
+          else
+            if i < 26 then
+              [4, 7, 9, 10, 12, 13, 16, 19, 20, 22, 23, 27, 29, 31, 32]
+            else
+              [4, 7, 8, 9, 10, 12, 14, 16, 20, 22, 23, 24, 30, 34, 35]
+    else
+      if i < 31 then
+        if i < 29 then
+          if i < 28 then
+            [4, 7, 9, 11, 12, 13, 14, 16, 20, 23, 25, 31, 32, 34, 35]
+          else
+            [4, 8, 10, 12, 13, 16, 19, 20, 21, 22, 30, 31, 32, 33, 35]
+        else
+          if i < 30 then
+            [4, 7, 8, 14, 15, 16, 17, 19, 20, 22, 23, 25, 30, 34, 35]
+          else
+            [7, 9, 10, 11, 12, 14, 15, 19, 21, 23, 26, 28, 29, 31, 33]
+      else
+        if i < 33 then
+          if i < 32 then
+            [1, 2, 3, 6, 17, 18, 19, 22, 23, 25, 27, 28, 30, 33, 35]
+          else
+            [7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 25, 27, 28, 33, 34]
+        else
+          if i < 34 then
+            [8, 9, 11, 13, 14, 15, 18, 19, 22, 23, 24, 28, 30, 31, 32]
+          else
+            if i < 35 then
+              [6, 10, 12, 15, 16, 18, 19, 20, 21, 23, 24, 26, 27, 29, 32]
+            else
+              [5, 11, 13, 14, 15, 16, 18, 21, 23, 24, 26, 27, 28, 29, 31]
+
+private def ce36r15Td (i : ℕ) : ℕ :=
+  if i < 18 then
+    if i < 9 then
+      if i < 4 then
+        (if i < 2 then (if i < 1 then 1 else 2) else (if i < 3 then 3 else 4))
+      else
+        if i < 6 then
+          (if i < 5 then 5 else 6)
+        else
+          (if i < 7 then 7 else (if i < 8 then 8 else 9))
+    else
+      if i < 13 then
+        (if i < 11 then (if i < 10 then 10 else 11) else (if i < 12 then 12 else 13))
+      else
+        if i < 15 then
+          (if i < 14 then 14 else 15)
+        else
+          (if i < 16 then 16 else (if i < 17 then 17 else 18))
+  else
+    if i < 27 then
+      if i < 22 then
+        (if i < 20 then (if i < 19 then 19 else 20) else (if i < 21 then 21 else 22))
+      else
+        if i < 24 then
+          (if i < 23 then 23 else 24)
+        else
+          (if i < 25 then 25 else (if i < 26 then 26 else 27))
+    else
+      if i < 31 then
+        (if i < 29 then (if i < 28 then 28 else 29) else (if i < 30 then 30 else 32))
+      else
+        if i < 33 then
+          (if i < 32 then 33 else 34)
+        else
+          (if i < 34 then 35 else (if i < 35 then 36 else 37))
+
+private def ce36r15Parent (i : ℕ) : ℕ :=
+  if i < 18 then
+    if i < 9 then
+      if i < 4 then
+        (if i < 2 then (if i < 1 then 0 else 4) else (if i < 3 then 4 else 4))
+      else
+        if i < 6 then
+          (if i < 5 then 0 else 4)
+        else
+          (if i < 7 then 4 else (if i < 8 then 0 else 0))
+    else
+      if i < 13 then
+        (if i < 11 then (if i < 10 then 0 else 0) else (if i < 12 then 0 else 0))
+      else
+        if i < 15 then
+          (if i < 14 then 0 else 0)
+        else
+          (if i < 16 then 0 else (if i < 17 then 0 else 4))
+  else
+    if i < 27 then
+      if i < 22 then
+        (if i < 20 then (if i < 19 then 4 else 0) else (if i < 21 then 0 else 4))
+      else
+        if i < 24 then
+          (if i < 23 then 0 else 0)
+        else
+          (if i < 25 then 4 else (if i < 26 then 4 else 4))
+    else
+      if i < 31 then
+        (if i < 29 then (if i < 28 then 4 else 4) else (if i < 30 then 4 else 7))
+      else
+        if i < 33 then
+          (if i < 32 then 19 else 7)
+        else
+          (if i < 34 then 8 else (if i < 35 then 10 else 11))
+
+private def ce36r15Dist (i : ℕ) : ℕ :=
+  if i < 18 then
+    if i < 9 then
+      if i < 4 then
+        (if i < 2 then (if i < 1 then 0 else 2) else (if i < 3 then 2 else 2))
+      else
+        if i < 6 then
+          (if i < 5 then 1 else 2)
+        else
+          (if i < 7 then 2 else (if i < 8 then 1 else 1))
+    else
+      if i < 13 then
+        (if i < 11 then (if i < 10 then 1 else 1) else (if i < 12 then 1 else 1))
+      else
+        if i < 15 then
+          (if i < 14 then 1 else 1)
+        else
+          (if i < 16 then 1 else (if i < 17 then 1 else 2))
+  else
+    if i < 27 then
+      if i < 22 then
+        (if i < 20 then (if i < 19 then 2 else 1) else (if i < 21 then 1 else 2))
+      else
+        if i < 24 then
+          (if i < 23 then 1 else 1)
+        else
+          (if i < 25 then 2 else (if i < 26 then 2 else 2))
+    else
+      if i < 31 then
+        (if i < 29 then (if i < 28 then 2 else 2) else (if i < 30 then 2 else 2))
+      else
+        if i < 33 then
+          (if i < 32 then 2 else 2)
+        else
+          (if i < 34 then 2 else (if i < 35 then 2 else 2))
+
+private theorem ce36r15_check :
+    checkMaskGraph 36 15 ce36r15Mask ce36r15Nbrs ce36r15Td ce36r15Parent ce36r15Dist = true := rfl
+
+private theorem ce36r15_td_sum : sumFinAux ce36r15Td 36 = 672 := rfl
+
+/-- Connected 15-regular K₃-irregular graph on 36 vertices (|E| = 270, T = 224, T - |E| = -46). -/
+def ce36r15Graph : SimpleGraph (Fin 36) where
+  Adj u v := Nat.testBit (ce36r15Mask u.val) v.val = true
+  symm := (maskSimpleGraph ce36r15Mask ce36r15Nbrs ce36r15Td ce36r15Parent ce36r15Dist ce36r15_check).symm
+  loopless := (maskSimpleGraph ce36r15Mask ce36r15Nbrs ce36r15Td ce36r15Parent ce36r15Dist ce36r15_check).loopless
+
+instance ce36r15Graph_decAdj : DecidableRel ce36r15Graph.Adj :=
+  fun u v => inferInstanceAs (Decidable (Nat.testBit (ce36r15Mask u.val) v.val = true))
+
+private theorem ce36r15_props :
+    ce36r15Graph.Connected ∧
+    ce36r15Graph.IsRegularOfDegree 15 ∧
+    (∀ v : Fin 36, triangleDegree ce36r15Graph v = ce36r15Td v.val) ∧
+    IsK3Irregular ce36r15Graph ∧
+    2 * ce36r15Graph.edgeFinset.card = 36 * 15 ∧
+    3 * (ce36r15Graph.cliqueFinset 3).card = 672 :=
+  maskSimpleGraph_props (by omega : 0 < 36) ce36r15Graph ce36r15Mask ce36r15Nbrs ce36r15Td
+    ce36r15Parent ce36r15Dist (fun _ _ => Iff.rfl) ce36r15_check ce36r15_td_sum
+
+theorem ce36r15_connected : ce36r15Graph.Connected := ce36r15_props.1
+theorem ce36r15_regular : ce36r15Graph.IsRegularOfDegree 15 := ce36r15_props.2.1
+theorem ce36r15_triangleDegree (v : Fin 36) : triangleDegree ce36r15Graph v = ce36r15Td v.val :=
+  ce36r15_props.2.2.1 v
+theorem ce36r15_k3Irregular : IsK3Irregular ce36r15Graph := ce36r15_props.2.2.2.1
+theorem ce36r15_card_edges : ce36r15Graph.edgeFinset.card = 270 := by
+  have := ce36r15_props.2.2.2.2.1; omega
+theorem ce36r15_card_triangles : (ce36r15Graph.cliqueFinset 3).card = 224 := by
+  have := ce36r15_props.2.2.2.2.2; omega
+
+theorem ce36r15_triangles_strict_lt_edges :
+    (ce36r15Graph.cliqueFinset 3).card < ce36r15Graph.edgeFinset.card := by
+  rw [ce36r15_card_triangles, ce36r15_card_edges]; omega
 
 
 /-! ### Explicit witness `ce38r16`: n = 38, r = 16, |E| = 304, T(G) = 252 (T - |E| = -52, T/|E| = 0.8289) -/
@@ -1655,7 +3442,7 @@ private theorem ce38r16_check :
 
 private theorem ce38r16_td_sum : sumFinAux ce38r16Td 38 = 756 := rfl
 
-/-- Connected 16-regular K₃-irregular graph on 38 vertices (|E|=304, T=252, T/|E|=63/76). -/
+/-- Connected 16-regular K₃-irregular graph on 38 vertices (|E| = 304, T = 252, T - |E| = -52). -/
 def ce38r16Graph : SimpleGraph (Fin 38) where
   Adj u v := Nat.testBit (ce38r16Mask u.val) v.val = true
   symm := (maskSimpleGraph ce38r16Mask ce38r16Nbrs ce38r16Td ce38r16Parent ce38r16Dist ce38r16_check).symm
@@ -1687,6 +3474,1448 @@ theorem ce38r16_card_triangles : (ce38r16Graph.cliqueFinset 3).card = 252 := by
 theorem ce38r16_triangles_strict_lt_edges :
     (ce38r16Graph.cliqueFinset 3).card < ce38r16Graph.edgeFinset.card := by
   rw [ce38r16_card_triangles, ce38r16_card_edges]; omega
+
+
+/-! ### Explicit witness `ce40r17`: n = 40, r = 17, |E| = 340, T(G) = 287 (T - |E| = -53, T/|E| = 0.8441) -/
+
+private def ce40r17Mask (i : ℕ) : ℕ :=
+  if i < 20 then
+    if i < 10 then
+      if i < 5 then
+        if i < 2 then
+          (if i < 1 then 9200594912 else 34970398688)
+        else
+          (if i < 3 then 43493224416 else (if i < 4 then 43560325088 else 146635354080))
+      else
+        if i < 7 then
+          (if i < 6 then 25142366239 else 25150754847)
+        else
+          (if i < 8 then 76430315551 else (if i < 9 then 348355432479 else 347281559583))
+    else
+      if i < 15 then
+        if i < 12 then
+          (if i < 11 then 299902828575 else 574747185183)
+        else
+          (if i < 13 then 696391166944 else (if i < 14 then 574881402903 else 915014291487))
+      else
+        if i < 17 then
+          (if i < 16 then 845496324127 else 224866734111)
+        else
+          (if i < 18 then 798866402784 else (if i < 19 then 505891917855 else 790882250720))
+  else
+    if i < 30 then
+      if i < 25 then
+        if i < 22 then
+          (if i < 21 then 724310257632 else 1033401143327)
+        else
+          (if i < 23 then 1038502854671 else (if i < 24 then 726460051360 else 567277907904))
+      else
+        if i < 27 then
+          (if i < 26 then 455944030176 else 1066655027227)
+        else
+          (if i < 28 then 586370376672 else (if i < 29 then 490249236320 else 683211755551))
+    else
+      if i < 35 then
+        if i < 32 then
+          (if i < 31 then 339374092000 else 455408398048)
+        else
+          (if i < 33 then 250731589088 else (if i < 34 then 953247993885 else 525613788256))
+      else
+        if i < 37 then
+          (if i < 36 then 308945747982 else 168383431552)
+        else
+          (if i < 38 then 92727611408 else (if i < 39 then 613482284800 else 284239263744))
+
+private def ce40r17Nbrs (i : ℕ) : List ℕ :=
+  if i < 20 then
+    if i < 10 then
+      if i < 5 then
+        if i < 2 then
+          if i < 1 then
+            [5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 18, 21, 22, 26, 29, 33]
+          else
+            [5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 18, 21, 22, 26, 29, 35]
+        else
+          if i < 3 then
+            [5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 18, 21, 22, 29, 33, 35]
+          else
+            if i < 4 then
+              [5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 18, 21, 22, 26, 29, 33, 35]
+            else
+              [5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 18, 21, 26, 29, 33, 37]
+      else
+        if i < 7 then
+          if i < 6 then
+            [0, 1, 2, 3, 4, 12, 17, 19, 20, 23, 25, 27, 28, 30, 31, 32, 34]
+          else
+            [0, 1, 2, 3, 4, 12, 17, 19, 20, 24, 25, 27, 28, 30, 31, 32, 34]
+        else
+          if i < 8 then
+            [0, 1, 2, 3, 4, 12, 17, 19, 20, 23, 24, 25, 27, 30, 31, 32, 36]
+          else
+            if i < 9 then
+              [0, 1, 2, 3, 4, 12, 17, 19, 20, 23, 24, 25, 27, 28, 32, 36, 38]
+            else
+              [0, 1, 2, 3, 4, 12, 19, 20, 23, 24, 25, 27, 28, 30, 31, 36, 38]
+    else
+      if i < 15 then
+        if i < 12 then
+          if i < 11 then
+            [0, 1, 2, 3, 4, 17, 19, 20, 23, 24, 25, 28, 30, 31, 32, 34, 38]
+          else
+            [0, 1, 2, 3, 4, 12, 17, 19, 20, 23, 24, 28, 30, 31, 32, 34, 39]
+        else
+          if i < 13 then
+            [5, 6, 7, 8, 9, 11, 13, 14, 15, 16, 18, 21, 26, 29, 33, 37, 39]
+          else
+            if i < 14 then
+              [0, 1, 2, 4, 12, 17, 19, 20, 23, 24, 27, 28, 30, 31, 32, 34, 39]
+            else
+              [0, 1, 2, 3, 4, 12, 17, 19, 20, 24, 25, 27, 32, 34, 36, 38, 39]
+      else
+        if i < 17 then
+          if i < 16 then
+            [0, 1, 2, 3, 4, 12, 17, 23, 24, 25, 27, 28, 30, 31, 34, 38, 39]
+          else
+            [0, 1, 2, 3, 4, 12, 17, 19, 20, 24, 25, 27, 28, 30, 34, 36, 37]
+        else
+          if i < 18 then
+            [5, 6, 7, 8, 10, 11, 13, 14, 15, 16, 18, 21, 33, 35, 36, 37, 39]
+          else
+            if i < 19 then
+              [0, 1, 2, 3, 4, 12, 17, 23, 24, 27, 30, 31, 32, 34, 36, 37, 38]
+            else
+              [5, 6, 7, 8, 9, 10, 11, 13, 14, 16, 22, 26, 29, 35, 36, 37, 39]
+  else
+    if i < 30 then
+      if i < 25 then
+        if i < 22 then
+          if i < 21 then
+            [5, 6, 7, 8, 9, 10, 11, 13, 14, 16, 22, 26, 29, 31, 35, 37, 39]
+          else
+            [0, 1, 2, 3, 4, 12, 17, 23, 24, 25, 27, 28, 31, 36, 37, 38, 39]
+        else
+          if i < 23 then
+            [0, 1, 2, 3, 19, 20, 23, 24, 25, 27, 30, 31, 32, 36, 37, 38, 39]
+          else
+            if i < 24 then
+              [5, 7, 8, 9, 10, 11, 13, 15, 18, 21, 22, 26, 29, 32, 35, 37, 39]
+            else
+              [6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 18, 21, 22, 26, 28, 34, 39]
+      else
+        if i < 27 then
+          if i < 26 then
+            [5, 6, 7, 8, 9, 10, 14, 15, 16, 21, 22, 27, 29, 33, 35, 37, 38]
+          else
+            [0, 1, 3, 4, 12, 19, 20, 23, 24, 27, 28, 30, 35, 36, 37, 38, 39]
+        else
+          if i < 28 then
+            [5, 6, 7, 8, 9, 13, 14, 15, 16, 18, 21, 22, 25, 26, 31, 35, 39]
+          else
+            if i < 29 then
+              [5, 6, 8, 9, 10, 11, 13, 15, 16, 21, 24, 26, 29, 33, 36, 37, 38]
+            else
+              [0, 1, 2, 3, 4, 12, 19, 20, 23, 25, 28, 32, 33, 34, 35, 36, 39]
+    else
+      if i < 35 then
+        if i < 32 then
+          if i < 31 then
+            [5, 6, 7, 9, 10, 11, 13, 15, 16, 18, 22, 26, 32, 33, 34, 35, 38]
+          else
+            [5, 6, 7, 9, 10, 11, 13, 15, 18, 20, 21, 22, 27, 33, 35, 37, 38]
+        else
+          if i < 33 then
+            [5, 6, 7, 8, 10, 11, 13, 14, 18, 22, 23, 29, 30, 33, 35, 36, 37]
+          else
+            if i < 34 then
+              [0, 2, 3, 4, 12, 17, 25, 28, 29, 30, 31, 32, 34, 35, 36, 38, 39]
+            else
+              [5, 6, 10, 11, 13, 14, 15, 16, 18, 24, 29, 30, 33, 35, 36, 37, 38]
+      else
+        if i < 37 then
+          if i < 36 then
+            [1, 2, 3, 17, 19, 20, 23, 25, 26, 27, 29, 30, 31, 32, 33, 34, 38]
+          else
+            [7, 8, 9, 14, 16, 17, 18, 19, 21, 22, 26, 28, 29, 32, 33, 34, 37]
+        else
+          if i < 38 then
+            [4, 12, 16, 17, 18, 19, 20, 21, 22, 23, 25, 26, 28, 31, 32, 34, 36]
+          else
+            if i < 39 then
+              [8, 9, 10, 14, 15, 18, 21, 22, 25, 26, 28, 30, 31, 33, 34, 35, 39]
+            else
+              [11, 12, 13, 14, 15, 17, 19, 20, 21, 22, 23, 24, 26, 27, 29, 33, 38]
+
+private def ce40r17Td (i : ℕ) : ℕ :=
+  if i < 20 then
+    if i < 10 then
+      if i < 5 then
+        if i < 2 then
+          (if i < 1 then 1 else 2)
+        else
+          (if i < 3 then 3 else (if i < 4 then 4 else 5))
+      else
+        if i < 7 then
+          (if i < 6 then 6 else 7)
+        else
+          (if i < 8 then 8 else (if i < 9 then 9 else 10))
+    else
+      if i < 15 then
+        if i < 12 then
+          (if i < 11 then 11 else 12)
+        else
+          (if i < 13 then 13 else (if i < 14 then 14 else 15))
+      else
+        if i < 17 then
+          (if i < 16 then 16 else 17)
+        else
+          (if i < 18 then 18 else (if i < 19 then 19 else 20))
+  else
+    if i < 30 then
+      if i < 25 then
+        if i < 22 then
+          (if i < 21 then 21 else 22)
+        else
+          (if i < 23 then 23 else (if i < 24 then 24 else 25))
+      else
+        if i < 27 then
+          (if i < 26 then 26 else 27)
+        else
+          (if i < 28 then 28 else (if i < 29 then 29 else 30))
+    else
+      if i < 35 then
+        if i < 32 then
+          (if i < 31 then 31 else 32)
+        else
+          (if i < 33 then 34 else (if i < 34 then 35 else 36))
+      else
+        if i < 37 then
+          (if i < 36 then 37 else 45)
+        else
+          (if i < 38 then 46 else (if i < 39 then 47 else 53))
+
+private def ce40r17Parent (i : ℕ) : ℕ :=
+  if i < 20 then
+    if i < 10 then
+      if i < 5 then
+        if i < 2 then
+          (if i < 1 then 0 else 5)
+        else
+          (if i < 3 then 5 else (if i < 4 then 5 else 5))
+      else
+        if i < 7 then
+          (if i < 6 then 0 else 0)
+        else
+          (if i < 8 then 0 else (if i < 9 then 0 else 0))
+    else
+      if i < 15 then
+        if i < 12 then
+          (if i < 11 then 0 else 0)
+        else
+          (if i < 13 then 5 else (if i < 14 then 0 else 0))
+      else
+        if i < 17 then
+          (if i < 16 then 0 else 0)
+        else
+          (if i < 18 then 5 else (if i < 19 then 0 else 5))
+  else
+    if i < 30 then
+      if i < 25 then
+        if i < 22 then
+          (if i < 21 then 5 else 0)
+        else
+          (if i < 23 then 0 else (if i < 24 then 5 else 6))
+      else
+        if i < 27 then
+          (if i < 26 then 5 else 0)
+        else
+          (if i < 28 then 5 else (if i < 29 then 5 else 0))
+    else
+      if i < 35 then
+        if i < 32 then
+          (if i < 31 then 5 else 5)
+        else
+          (if i < 33 then 5 else (if i < 34 then 0 else 5))
+      else
+        if i < 37 then
+          (if i < 36 then 26 else 7)
+        else
+          (if i < 38 then 16 else (if i < 39 then 8 else 11))
+
+private def ce40r17Dist (i : ℕ) : ℕ :=
+  if i < 20 then
+    if i < 10 then
+      if i < 5 then
+        if i < 2 then
+          (if i < 1 then 0 else 2)
+        else
+          (if i < 3 then 2 else (if i < 4 then 2 else 2))
+      else
+        if i < 7 then
+          (if i < 6 then 1 else 1)
+        else
+          (if i < 8 then 1 else (if i < 9 then 1 else 1))
+    else
+      if i < 15 then
+        if i < 12 then
+          (if i < 11 then 1 else 1)
+        else
+          (if i < 13 then 2 else (if i < 14 then 1 else 1))
+      else
+        if i < 17 then
+          (if i < 16 then 1 else 1)
+        else
+          (if i < 18 then 2 else (if i < 19 then 1 else 2))
+  else
+    if i < 30 then
+      if i < 25 then
+        if i < 22 then
+          (if i < 21 then 2 else 1)
+        else
+          (if i < 23 then 1 else (if i < 24 then 2 else 2))
+      else
+        if i < 27 then
+          (if i < 26 then 2 else 1)
+        else
+          (if i < 28 then 2 else (if i < 29 then 2 else 1))
+    else
+      if i < 35 then
+        if i < 32 then
+          (if i < 31 then 2 else 2)
+        else
+          (if i < 33 then 2 else (if i < 34 then 1 else 2))
+      else
+        if i < 37 then
+          (if i < 36 then 2 else 2)
+        else
+          (if i < 38 then 2 else (if i < 39 then 2 else 2))
+
+private theorem ce40r17_check :
+    checkMaskGraph 40 17 ce40r17Mask ce40r17Nbrs ce40r17Td ce40r17Parent ce40r17Dist = true := rfl
+
+private theorem ce40r17_td_sum : sumFinAux ce40r17Td 40 = 861 := rfl
+
+/-- Connected 17-regular K₃-irregular graph on 40 vertices (|E| = 340, T = 287, T - |E| = -53). -/
+def ce40r17Graph : SimpleGraph (Fin 40) where
+  Adj u v := Nat.testBit (ce40r17Mask u.val) v.val = true
+  symm := (maskSimpleGraph ce40r17Mask ce40r17Nbrs ce40r17Td ce40r17Parent ce40r17Dist ce40r17_check).symm
+  loopless := (maskSimpleGraph ce40r17Mask ce40r17Nbrs ce40r17Td ce40r17Parent ce40r17Dist ce40r17_check).loopless
+
+instance ce40r17Graph_decAdj : DecidableRel ce40r17Graph.Adj :=
+  fun u v => inferInstanceAs (Decidable (Nat.testBit (ce40r17Mask u.val) v.val = true))
+
+private theorem ce40r17_props :
+    ce40r17Graph.Connected ∧
+    ce40r17Graph.IsRegularOfDegree 17 ∧
+    (∀ v : Fin 40, triangleDegree ce40r17Graph v = ce40r17Td v.val) ∧
+    IsK3Irregular ce40r17Graph ∧
+    2 * ce40r17Graph.edgeFinset.card = 40 * 17 ∧
+    3 * (ce40r17Graph.cliqueFinset 3).card = 861 :=
+  maskSimpleGraph_props (by omega : 0 < 40) ce40r17Graph ce40r17Mask ce40r17Nbrs ce40r17Td
+    ce40r17Parent ce40r17Dist (fun _ _ => Iff.rfl) ce40r17_check ce40r17_td_sum
+
+theorem ce40r17_connected : ce40r17Graph.Connected := ce40r17_props.1
+theorem ce40r17_regular : ce40r17Graph.IsRegularOfDegree 17 := ce40r17_props.2.1
+theorem ce40r17_triangleDegree (v : Fin 40) : triangleDegree ce40r17Graph v = ce40r17Td v.val :=
+  ce40r17_props.2.2.1 v
+theorem ce40r17_k3Irregular : IsK3Irregular ce40r17Graph := ce40r17_props.2.2.2.1
+theorem ce40r17_card_edges : ce40r17Graph.edgeFinset.card = 340 := by
+  have := ce40r17_props.2.2.2.2.1; omega
+theorem ce40r17_card_triangles : (ce40r17Graph.cliqueFinset 3).card = 287 := by
+  have := ce40r17_props.2.2.2.2.2; omega
+
+theorem ce40r17_triangles_strict_lt_edges :
+    (ce40r17Graph.cliqueFinset 3).card < ce40r17Graph.edgeFinset.card := by
+  rw [ce40r17_card_triangles, ce40r17_card_edges]; omega
+
+
+/-! ### Explicit witness `ce42r18`: n = 42, r = 18, |E| = 378, T(G) = 318 (T - |E| = -60, T/|E| = 0.8413) -/
+
+private def ce42r18Mask (i : ℕ) : ℕ :=
+  if i < 21 then
+    if i < 10 then
+      if i < 5 then
+        if i < 2 then
+          (if i < 1 then 18270353296 else 9680418704)
+        else
+          (if i < 3 then 26858190736 else (if i < 4 then 26860222352 else 110578665583))
+      else
+        if i < 7 then
+          (if i < 6 then 2207629932432 else 2225874106256)
+        else
+          (if i < 8 then 1210023184495 else (if i < 9 then 247749183599 else 660267370607))
+    else
+      if i < 15 then
+        if i < 12 then
+          (if i < 11 then 1345314654319 else 568025642896)
+        else
+          (if i < 13 then 1519059503215 else (if i < 14 then 2064755230831 else 1071963474031))
+      else
+        if i < 18 then
+          (if i < 16 then 2286012430224 else (if i < 17 then 2069066975335 else 3409079961711))
+        else
+          (if i < 19 then 4295218989167 else (if i < 20 then 2171357626479 else 4330249816111))
+  else
+    if i < 31 then
+      if i < 26 then
+        if i < 23 then
+          (if i < 22 then 2072841848939 else 1046193670255)
+        else
+          (if i < 24 then 4096073435183 else (if i < 25 then 3445649979280 else 97718720400))
+      else
+        if i < 28 then
+          (if i < 27 then 3329681748240 else 3186868828048)
+        else
+          (if i < 29 then 2809998304912 else (if i < 30 then 4150021797776 else 3144838842447))
+    else
+      if i < 36 then
+        if i < 33 then
+          (if i < 32 then 2894856942480 else 3169766299536)
+        else
+          (if i < 34 then 127764791406 else (if i < 35 then 2106647939149 else 3737973049232))
+      else
+        if i < 39 then
+          (if i < 37 then 3583124359056 else (if i < 38 then 58149664000 else 3424841986048))
+        else
+          (if i < 40 then 25652193792 else (if i < 41 then 395770279040 else 386506588256))
+
+private def ce42r18Nbrs (i : ℕ) : List ℕ :=
+  if i < 21 then
+    if i < 10 then
+      if i < 5 then
+        if i < 2 then
+          if i < 1 then
+            [4, 7, 8, 9, 10, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 30, 34]
+          else
+            [4, 7, 8, 9, 10, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 30, 33]
+        else
+          if i < 3 then
+            [4, 7, 8, 9, 10, 12, 13, 14, 16, 17, 18, 19, 20, 22, 23, 30, 33, 34]
+          else
+            if i < 4 then
+              [4, 7, 8, 9, 10, 12, 13, 14, 17, 18, 19, 20, 21, 22, 23, 30, 33, 34]
+            else
+              [0, 1, 2, 3, 5, 6, 11, 15, 24, 25, 26, 27, 28, 29, 31, 32, 35, 36]
+      else
+        if i < 7 then
+          if i < 6 then
+            [4, 7, 8, 9, 10, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 33, 41]
+          else
+            [4, 7, 8, 9, 10, 12, 13, 14, 16, 17, 18, 19, 21, 22, 30, 33, 34, 41]
+        else
+          if i < 8 then
+            [0, 1, 2, 3, 5, 6, 11, 15, 24, 25, 27, 28, 29, 31, 32, 35, 36, 40]
+          else
+            if i < 9 then
+              [0, 1, 2, 3, 5, 6, 11, 15, 24, 25, 26, 27, 29, 31, 32, 35, 36, 37]
+            else
+              [0, 1, 2, 3, 5, 6, 11, 15, 24, 25, 27, 28, 29, 31, 32, 35, 36, 39]
+    else
+      if i < 15 then
+        if i < 12 then
+          if i < 11 then
+            [0, 1, 2, 3, 5, 6, 11, 15, 24, 25, 27, 28, 29, 32, 35, 36, 37, 40]
+          else
+            [4, 7, 8, 9, 10, 12, 13, 14, 16, 17, 18, 20, 21, 22, 23, 30, 34, 39]
+        else
+          if i < 13 then
+            [0, 1, 2, 3, 5, 6, 11, 15, 24, 25, 26, 27, 29, 31, 32, 37, 38, 40]
+          else
+            if i < 14 then
+              [0, 1, 2, 3, 5, 6, 11, 15, 24, 26, 27, 28, 29, 31, 37, 38, 39, 40]
+            else
+              [0, 1, 2, 3, 5, 6, 11, 15, 25, 26, 28, 31, 32, 35, 36, 37, 38, 39]
+      else
+        if i < 18 then
+          if i < 16 then
+            [4, 7, 8, 9, 10, 12, 13, 14, 16, 18, 20, 21, 22, 23, 30, 34, 36, 41]
+          else
+            if i < 17 then
+              [0, 1, 2, 5, 6, 11, 15, 25, 26, 27, 28, 29, 31, 32, 37, 38, 39, 40]
+            else
+              [0, 1, 2, 3, 5, 6, 11, 24, 26, 27, 28, 29, 31, 32, 35, 36, 40, 41]
+        else
+          if i < 19 then
+            [0, 1, 2, 3, 5, 6, 11, 15, 24, 25, 26, 27, 35, 37, 38, 39, 40, 41]
+          else
+            if i < 20 then
+              [0, 1, 2, 3, 5, 6, 24, 25, 26, 27, 31, 32, 35, 36, 37, 38, 39, 40]
+            else
+              [0, 1, 2, 3, 5, 11, 15, 24, 25, 26, 28, 29, 36, 37, 38, 39, 40, 41]
+  else
+    if i < 31 then
+      if i < 26 then
+        if i < 23 then
+          if i < 22 then
+            [0, 1, 3, 5, 6, 11, 15, 24, 25, 26, 27, 28, 31, 33, 37, 38, 39, 40]
+          else
+            [0, 1, 2, 3, 5, 6, 11, 15, 25, 26, 28, 31, 32, 33, 36, 37, 38, 39]
+        else
+          if i < 24 then
+            [0, 1, 2, 3, 5, 11, 15, 24, 28, 29, 31, 32, 35, 36, 37, 39, 40, 41]
+          else
+            if i < 25 then
+              [4, 7, 8, 9, 10, 12, 13, 17, 18, 19, 20, 21, 23, 30, 33, 37, 40, 41]
+            else
+              [4, 7, 8, 9, 10, 12, 14, 16, 18, 19, 20, 21, 22, 30, 31, 33, 34, 36]
+      else
+        if i < 28 then
+          if i < 27 then
+            [4, 8, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 30, 32, 33, 34, 40, 41]
+          else
+            [4, 7, 8, 9, 10, 12, 13, 16, 17, 18, 19, 21, 33, 34, 37, 38, 39, 41]
+        else
+          if i < 29 then
+            [4, 7, 9, 10, 13, 14, 16, 17, 20, 21, 22, 23, 30, 33, 34, 35, 39, 41]
+          else
+            if i < 30 then
+              [4, 7, 8, 9, 10, 12, 13, 16, 17, 20, 23, 30, 33, 34, 38, 39, 40, 41]
+            else
+              [0, 1, 2, 3, 6, 11, 15, 24, 25, 26, 28, 29, 34, 35, 36, 38, 39, 41]
+    else
+      if i < 36 then
+        if i < 33 then
+          if i < 32 then
+            [4, 7, 8, 9, 12, 13, 14, 16, 17, 19, 21, 22, 23, 25, 33, 37, 39, 41]
+          else
+            [4, 7, 8, 9, 10, 12, 14, 16, 17, 19, 22, 23, 26, 33, 37, 38, 39, 41]
+        else
+          if i < 34 then
+            [1, 2, 3, 5, 6, 21, 22, 24, 25, 26, 27, 28, 29, 31, 32, 34, 35, 36]
+          else
+            if i < 35 then
+              [0, 2, 3, 6, 11, 15, 25, 26, 27, 28, 29, 30, 33, 35, 37, 38, 39, 40]
+            else
+              [4, 7, 8, 9, 10, 14, 17, 18, 19, 23, 28, 30, 33, 34, 37, 38, 40, 41]
+      else
+        if i < 39 then
+          if i < 37 then
+            [4, 7, 8, 9, 10, 14, 15, 17, 19, 20, 22, 23, 25, 30, 33, 38, 40, 41]
+          else
+            if i < 38 then
+              [8, 10, 12, 13, 14, 16, 18, 19, 20, 21, 22, 23, 24, 27, 31, 32, 34, 35]
+            else
+              [12, 13, 14, 16, 18, 19, 20, 21, 22, 27, 29, 30, 32, 34, 35, 36, 40, 41]
+        else
+          if i < 40 then
+            [9, 11, 13, 14, 16, 18, 19, 20, 21, 22, 23, 27, 28, 29, 30, 31, 32, 34]
+          else
+            if i < 41 then
+              [7, 10, 12, 13, 16, 17, 18, 19, 20, 21, 23, 24, 26, 29, 34, 35, 36, 38]
+            else
+              [5, 6, 15, 17, 18, 20, 23, 24, 26, 27, 28, 29, 30, 31, 32, 35, 36, 38]
+
+private def ce42r18Td (i : ℕ) : ℕ :=
+  if i < 21 then
+    if i < 10 then
+      if i < 5 then
+        if i < 2 then
+          (if i < 1 then 1 else 2)
+        else
+          (if i < 3 then 3 else (if i < 4 then 4 else 5))
+      else
+        if i < 7 then
+          (if i < 6 then 6 else 7)
+        else
+          (if i < 8 then 8 else (if i < 9 then 9 else 10))
+    else
+      if i < 15 then
+        if i < 12 then
+          (if i < 11 then 11 else 12)
+        else
+          (if i < 13 then 13 else (if i < 14 then 14 else 15))
+      else
+        if i < 18 then
+          (if i < 16 then 16 else (if i < 17 then 17 else 18))
+        else
+          (if i < 19 then 19 else (if i < 20 then 20 else 21))
+  else
+    if i < 31 then
+      if i < 26 then
+        if i < 23 then
+          (if i < 22 then 22 else 23)
+        else
+          (if i < 24 then 24 else (if i < 25 then 25 else 26))
+      else
+        if i < 28 then
+          (if i < 27 then 27 else 28)
+        else
+          (if i < 29 then 29 else (if i < 30 then 30 else 31))
+    else
+      if i < 36 then
+        if i < 33 then
+          (if i < 32 then 32 else 33)
+        else
+          (if i < 34 then 34 else (if i < 35 then 36 else 38))
+      else
+        if i < 39 then
+          (if i < 37 then 40 else (if i < 38 then 42 else 48))
+        else
+          (if i < 40 then 50 else (if i < 41 then 52 else 53))
+
+private def ce42r18Parent (i : ℕ) : ℕ :=
+  if i < 21 then
+    if i < 10 then
+      if i < 5 then
+        if i < 2 then
+          (if i < 1 then 0 else 4)
+        else
+          (if i < 3 then 4 else (if i < 4 then 4 else 0))
+      else
+        if i < 7 then
+          (if i < 6 then 4 else 4)
+        else
+          (if i < 8 then 0 else (if i < 9 then 0 else 0))
+    else
+      if i < 15 then
+        if i < 12 then
+          (if i < 11 then 0 else 4)
+        else
+          (if i < 13 then 0 else (if i < 14 then 0 else 0))
+      else
+        if i < 18 then
+          (if i < 16 then 4 else (if i < 17 then 0 else 0))
+        else
+          (if i < 19 then 0 else (if i < 20 then 0 else 0))
+  else
+    if i < 31 then
+      if i < 26 then
+        if i < 23 then
+          (if i < 22 then 0 else 0)
+        else
+          (if i < 24 then 0 else (if i < 25 then 4 else 4))
+      else
+        if i < 28 then
+          (if i < 27 then 4 else 4)
+        else
+          (if i < 29 then 4 else (if i < 30 then 4 else 0))
+    else
+      if i < 36 then
+        if i < 33 then
+          (if i < 32 then 4 else 4)
+        else
+          (if i < 34 then 21 else (if i < 35 then 0 else 4))
+      else
+        if i < 39 then
+          (if i < 37 then 4 else (if i < 38 then 8 else 12))
+        else
+          (if i < 40 then 9 else (if i < 41 then 7 else 17))
+
+private def ce42r18Dist (i : ℕ) : ℕ :=
+  if i < 21 then
+    if i < 10 then
+      if i < 5 then
+        if i < 2 then
+          (if i < 1 then 0 else 2)
+        else
+          (if i < 3 then 2 else (if i < 4 then 2 else 1))
+      else
+        if i < 7 then
+          (if i < 6 then 2 else 2)
+        else
+          (if i < 8 then 1 else (if i < 9 then 1 else 1))
+    else
+      if i < 15 then
+        if i < 12 then
+          (if i < 11 then 1 else 2)
+        else
+          (if i < 13 then 1 else (if i < 14 then 1 else 1))
+      else
+        if i < 18 then
+          (if i < 16 then 2 else (if i < 17 then 1 else 1))
+        else
+          (if i < 19 then 1 else (if i < 20 then 1 else 1))
+  else
+    if i < 31 then
+      if i < 26 then
+        if i < 23 then
+          (if i < 22 then 1 else 1)
+        else
+          (if i < 24 then 1 else (if i < 25 then 2 else 2))
+      else
+        if i < 28 then
+          (if i < 27 then 2 else 2)
+        else
+          (if i < 29 then 2 else (if i < 30 then 2 else 1))
+    else
+      if i < 36 then
+        if i < 33 then
+          (if i < 32 then 2 else 2)
+        else
+          (if i < 34 then 2 else (if i < 35 then 1 else 2))
+      else
+        if i < 39 then
+          (if i < 37 then 2 else (if i < 38 then 2 else 2))
+        else
+          (if i < 40 then 2 else (if i < 41 then 2 else 2))
+
+private theorem ce42r18_check :
+    checkMaskGraph 42 18 ce42r18Mask ce42r18Nbrs ce42r18Td ce42r18Parent ce42r18Dist = true := rfl
+
+private theorem ce42r18_td_sum : sumFinAux ce42r18Td 42 = 954 := rfl
+
+/-- Connected 18-regular K₃-irregular graph on 42 vertices (|E| = 378, T = 318, T - |E| = -60). -/
+def ce42r18Graph : SimpleGraph (Fin 42) where
+  Adj u v := Nat.testBit (ce42r18Mask u.val) v.val = true
+  symm := (maskSimpleGraph ce42r18Mask ce42r18Nbrs ce42r18Td ce42r18Parent ce42r18Dist ce42r18_check).symm
+  loopless := (maskSimpleGraph ce42r18Mask ce42r18Nbrs ce42r18Td ce42r18Parent ce42r18Dist ce42r18_check).loopless
+
+instance ce42r18Graph_decAdj : DecidableRel ce42r18Graph.Adj :=
+  fun u v => inferInstanceAs (Decidable (Nat.testBit (ce42r18Mask u.val) v.val = true))
+
+private theorem ce42r18_props :
+    ce42r18Graph.Connected ∧
+    ce42r18Graph.IsRegularOfDegree 18 ∧
+    (∀ v : Fin 42, triangleDegree ce42r18Graph v = ce42r18Td v.val) ∧
+    IsK3Irregular ce42r18Graph ∧
+    2 * ce42r18Graph.edgeFinset.card = 42 * 18 ∧
+    3 * (ce42r18Graph.cliqueFinset 3).card = 954 :=
+  maskSimpleGraph_props (by omega : 0 < 42) ce42r18Graph ce42r18Mask ce42r18Nbrs ce42r18Td
+    ce42r18Parent ce42r18Dist (fun _ _ => Iff.rfl) ce42r18_check ce42r18_td_sum
+
+theorem ce42r18_connected : ce42r18Graph.Connected := ce42r18_props.1
+theorem ce42r18_regular : ce42r18Graph.IsRegularOfDegree 18 := ce42r18_props.2.1
+theorem ce42r18_triangleDegree (v : Fin 42) : triangleDegree ce42r18Graph v = ce42r18Td v.val :=
+  ce42r18_props.2.2.1 v
+theorem ce42r18_k3Irregular : IsK3Irregular ce42r18Graph := ce42r18_props.2.2.2.1
+theorem ce42r18_card_edges : ce42r18Graph.edgeFinset.card = 378 := by
+  have := ce42r18_props.2.2.2.2.1; omega
+theorem ce42r18_card_triangles : (ce42r18Graph.cliqueFinset 3).card = 318 := by
+  have := ce42r18_props.2.2.2.2.2; omega
+
+theorem ce42r18_triangles_strict_lt_edges :
+    (ce42r18Graph.cliqueFinset 3).card < ce42r18Graph.edgeFinset.card := by
+  rw [ce42r18_card_triangles, ce42r18_card_edges]; omega
+
+
+/-! ### Explicit witness `ce44r19`: n = 44, r = 19, |E| = 418, T(G) = 355 (T - |E| = -63, T/|E| = 0.8493) -/
+
+private def ce44r19Mask (i : ℕ) : ℕ :=
+  if i < 22 then
+    if i < 11 then
+      if i < 5 then
+        if i < 2 then
+          (if i < 1 then 8705277632 else 1099626970816)
+        else
+          (if i < 3 then 1108216774336 else (if i < 4 then 1108216872640 else 2207724338880))
+      else
+        if i < 8 then
+          (if i < 6 then 2207728516800 else (if i < 7 then 540782100799 else 1073358045503))
+        else
+          (if i < 9 then 11003786952384 else (if i < 10 then 5213303865663 else 5179613118783))
+    else
+      if i < 16 then
+        if i < 13 then
+          (if i < 12 then 4939078172991 else 5402936738111)
+        else
+          (if i < 14 then 9646381203775 else (if i < 15 then 9062265651487 else 9334996074807))
+      else
+        if i < 19 then
+          (if i < 17 then 9879920050495 else (if i < 18 then 2120524759355 else 7120537780543))
+        else
+          (if i < 20 then 6241545879871 else (if i < 21 then 7477422719039 else 16492722647744))
+  else
+    if i < 33 then
+      if i < 27 then
+        if i < 24 then
+          (if i < 23 then 7652425859375 else 5320812265791)
+        else
+          (if i < 25 then 9921485596352 else (if i < 26 then 16425987080255 else 16208149610815))
+      else
+        if i < 30 then
+          (if i < 28 then 6605976108224 else (if i < 29 then 12103400029696 else 7842650062016))
+        else
+          (if i < 31 then 10449765924544 else (if i < 32 then 15676711796416 else 16493820444352))
+    else
+      if i < 38 then
+        if i < 35 then
+          (if i < 34 then 6445563117885 else 3341582855744)
+        else
+          (if i < 36 then 12670222719680 else (if i < 37 then 12790526234304 else 1443751780032))
+      else
+        if i < 41 then
+          (if i < 39 then 14441875224768 else (if i < 40 then 11107974198912 else 11542475702286))
+        else
+          (if i < 42 then 1777016766768 else (if i < 43 then 9086791589376 else 6433175363840))
+
+private def ce44r19Nbrs (i : ℕ) : List ℕ :=
+  if i < 22 then
+    if i < 11 then
+      if i < 5 then
+        if i < 2 then
+          if i < 1 then
+            [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 25, 26, 33]
+          else
+            [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 25, 26, 40]
+        else
+          if i < 3 then
+            [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 22, 23, 25, 26, 33, 40]
+          else
+            if i < 4 then
+              [6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 22, 23, 25, 26, 33, 40]
+            else
+              [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 23, 25, 26, 33, 41]
+      else
+        if i < 8 then
+          if i < 6 then
+            [6, 7, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20, 22, 23, 25, 26, 33, 41]
+          else
+            if i < 7 then
+              [0, 1, 2, 3, 4, 5, 8, 21, 24, 27, 29, 30, 31, 32, 34, 35, 36, 37, 38]
+            else
+              [0, 1, 2, 3, 4, 5, 8, 21, 24, 27, 29, 30, 31, 32, 35, 36, 37, 38, 39]
+        else
+          if i < 9 then
+            [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 22, 23, 26, 33, 41, 43]
+          else
+            if i < 10 then
+              [0, 1, 2, 3, 4, 5, 8, 21, 24, 28, 30, 31, 32, 34, 35, 36, 37, 39, 42]
+            else
+              [0, 1, 2, 3, 4, 5, 8, 24, 27, 28, 29, 30, 31, 32, 34, 36, 37, 39, 42]
+    else
+      if i < 16 then
+        if i < 13 then
+          if i < 12 then
+            [0, 1, 2, 3, 4, 5, 8, 27, 28, 29, 30, 31, 32, 34, 35, 36, 37, 38, 42]
+          else
+            [0, 1, 2, 3, 4, 5, 8, 21, 27, 28, 29, 30, 31, 32, 35, 37, 38, 39, 42]
+        else
+          if i < 14 then
+            [0, 1, 2, 3, 4, 5, 8, 21, 24, 27, 28, 29, 30, 31, 32, 34, 38, 39, 43]
+          else
+            if i < 15 then
+              [0, 1, 2, 3, 4, 8, 21, 24, 27, 28, 29, 30, 31, 32, 34, 35, 36, 37, 43]
+            else
+              [0, 1, 2, 4, 5, 8, 21, 24, 27, 28, 29, 30, 32, 34, 35, 36, 37, 38, 43]
+      else
+        if i < 19 then
+          if i < 17 then
+            [0, 1, 2, 3, 4, 5, 8, 21, 24, 27, 28, 30, 34, 35, 36, 37, 38, 39, 43]
+          else
+            if i < 18 then
+              [0, 1, 3, 4, 5, 8, 21, 24, 27, 28, 29, 31, 32, 34, 35, 37, 38, 39, 40]
+            else
+              [0, 1, 2, 3, 4, 5, 8, 21, 24, 29, 30, 31, 32, 35, 36, 37, 38, 41, 42]
+        else
+          if i < 20 then
+            [0, 1, 2, 3, 4, 5, 8, 21, 24, 27, 28, 29, 32, 34, 35, 37, 39, 40, 42]
+          else
+            if i < 21 then
+              [0, 1, 2, 3, 4, 5, 21, 24, 27, 28, 29, 30, 31, 34, 35, 38, 39, 41, 42]
+            else
+              [6, 7, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 25, 40, 41, 42, 43]
+  else
+    if i < 33 then
+      if i < 27 then
+        if i < 24 then
+          if i < 23 then
+            [0, 1, 2, 3, 5, 8, 21, 27, 28, 29, 31, 32, 34, 36, 37, 38, 39, 41, 42]
+          else
+            [0, 1, 2, 3, 4, 5, 8, 21, 24, 27, 28, 30, 31, 33, 34, 36, 38, 39, 42]
+        else
+          if i < 25 then
+            [6, 7, 9, 10, 13, 14, 15, 16, 17, 18, 19, 20, 23, 25, 26, 33, 34, 40, 43]
+          else
+            if i < 26 then
+              [0, 1, 2, 3, 4, 5, 21, 24, 27, 28, 29, 30, 36, 37, 38, 39, 41, 42, 43]
+            else
+              [0, 1, 2, 3, 4, 5, 8, 24, 30, 31, 32, 34, 35, 36, 37, 39, 41, 42, 43]
+      else
+        if i < 30 then
+          if i < 28 then
+            [6, 7, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 22, 23, 25, 28, 33, 41, 42]
+          else
+            if i < 29 then
+              [9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 22, 23, 25, 27, 33, 40, 41, 43]
+            else
+              [6, 7, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 22, 25, 33, 37, 40, 41, 42]
+        else
+          if i < 31 then
+            [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 23, 25, 26, 32, 39, 40, 43]
+          else
+            if i < 32 then
+              [6, 7, 9, 10, 11, 12, 13, 14, 17, 18, 20, 22, 23, 26, 33, 38, 41, 42, 43]
+            else
+              [6, 7, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 22, 26, 30, 40, 41, 42, 43]
+    else
+      if i < 38 then
+        if i < 35 then
+          if i < 34 then
+            [0, 2, 3, 4, 5, 8, 23, 24, 27, 28, 29, 31, 34, 35, 36, 38, 39, 40, 42]
+          else
+            [6, 9, 10, 11, 13, 14, 15, 16, 17, 19, 20, 22, 23, 24, 26, 33, 35, 40, 41]
+        else
+          if i < 36 then
+            [6, 7, 9, 11, 12, 14, 15, 16, 17, 18, 19, 20, 26, 33, 34, 39, 40, 41, 43]
+          else
+            if i < 37 then
+              [6, 7, 9, 10, 11, 14, 15, 16, 18, 22, 23, 25, 26, 33, 37, 39, 40, 41, 43]
+            else
+              [6, 7, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 22, 25, 26, 29, 36, 38, 40]
+      else
+        if i < 41 then
+          if i < 39 then
+            [6, 7, 11, 12, 13, 15, 16, 17, 18, 20, 22, 23, 25, 31, 33, 37, 40, 42, 43]
+          else
+            if i < 40 then
+              [7, 9, 10, 12, 13, 16, 17, 19, 20, 22, 23, 25, 26, 30, 33, 35, 36, 41, 43]
+            else
+              [1, 2, 3, 17, 19, 21, 24, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 41, 43]
+        else
+          if i < 42 then
+            [4, 5, 8, 18, 20, 21, 22, 25, 26, 27, 28, 29, 31, 32, 34, 35, 36, 39, 40]
+          else
+            if i < 43 then
+              [9, 10, 11, 12, 18, 19, 20, 21, 22, 23, 25, 26, 27, 29, 31, 32, 33, 38, 43]
+            else
+              [8, 13, 14, 15, 16, 21, 24, 25, 26, 28, 30, 31, 32, 35, 36, 38, 39, 40, 42]
+
+private def ce44r19Td (i : ℕ) : ℕ :=
+  if i < 22 then
+    if i < 11 then
+      if i < 5 then
+        if i < 2 then
+          (if i < 1 then 1 else 2)
+        else
+          (if i < 3 then 3 else (if i < 4 then 4 else 5))
+      else
+        if i < 8 then
+          (if i < 6 then 6 else (if i < 7 then 7 else 8))
+        else
+          (if i < 9 then 9 else (if i < 10 then 10 else 11))
+    else
+      if i < 16 then
+        if i < 13 then
+          (if i < 12 then 12 else 13)
+        else
+          (if i < 14 then 14 else (if i < 15 then 15 else 16))
+      else
+        if i < 19 then
+          (if i < 17 then 17 else (if i < 18 then 18 else 19))
+        else
+          (if i < 20 then 20 else (if i < 21 then 21 else 22))
+  else
+    if i < 33 then
+      if i < 27 then
+        if i < 24 then
+          (if i < 23 then 23 else 24)
+        else
+          (if i < 25 then 25 else (if i < 26 then 26 else 27))
+      else
+        if i < 30 then
+          (if i < 28 then 28 else (if i < 29 then 29 else 30))
+        else
+          (if i < 31 then 31 else (if i < 32 then 32 else 33))
+    else
+      if i < 38 then
+        if i < 35 then
+          (if i < 34 then 34 else 35)
+        else
+          (if i < 36 then 36 else (if i < 37 then 37 else 39))
+      else
+        if i < 41 then
+          (if i < 39 then 41 else (if i < 40 then 42 else 52))
+        else
+          (if i < 42 then 58 else (if i < 43 then 60 else 70))
+
+private def ce44r19Parent (i : ℕ) : ℕ :=
+  if i < 22 then
+    if i < 11 then
+      if i < 5 then
+        if i < 2 then
+          (if i < 1 then 0 else 6)
+        else
+          (if i < 3 then 6 else (if i < 4 then 6 else 6))
+      else
+        if i < 8 then
+          (if i < 6 then 6 else (if i < 7 then 0 else 0))
+        else
+          (if i < 9 then 6 else (if i < 10 then 0 else 0))
+    else
+      if i < 16 then
+        if i < 13 then
+          (if i < 12 then 0 else 0)
+        else
+          (if i < 14 then 0 else (if i < 15 then 0 else 0))
+      else
+        if i < 19 then
+          (if i < 17 then 0 else (if i < 18 then 0 else 0))
+        else
+          (if i < 20 then 0 else (if i < 21 then 0 else 6))
+  else
+    if i < 33 then
+      if i < 27 then
+        if i < 24 then
+          (if i < 23 then 0 else 0)
+        else
+          (if i < 25 then 6 else (if i < 26 then 0 else 0))
+      else
+        if i < 30 then
+          (if i < 28 then 6 else (if i < 29 then 9 else 6))
+        else
+          (if i < 31 then 6 else (if i < 32 then 6 else 6))
+    else
+      if i < 38 then
+        if i < 35 then
+          (if i < 34 then 0 else 6)
+        else
+          (if i < 36 then 6 else (if i < 37 then 6 else 6))
+      else
+        if i < 41 then
+          (if i < 39 then 6 else (if i < 40 then 7 else 17))
+        else
+          (if i < 42 then 18 else (if i < 43 then 9 else 13))
+
+private def ce44r19Dist (i : ℕ) : ℕ :=
+  if i < 22 then
+    if i < 11 then
+      if i < 5 then
+        if i < 2 then
+          (if i < 1 then 0 else 2)
+        else
+          (if i < 3 then 2 else (if i < 4 then 2 else 2))
+      else
+        if i < 8 then
+          (if i < 6 then 2 else (if i < 7 then 1 else 1))
+        else
+          (if i < 9 then 2 else (if i < 10 then 1 else 1))
+    else
+      if i < 16 then
+        if i < 13 then
+          (if i < 12 then 1 else 1)
+        else
+          (if i < 14 then 1 else (if i < 15 then 1 else 1))
+      else
+        if i < 19 then
+          (if i < 17 then 1 else (if i < 18 then 1 else 1))
+        else
+          (if i < 20 then 1 else (if i < 21 then 1 else 2))
+  else
+    if i < 33 then
+      if i < 27 then
+        if i < 24 then
+          (if i < 23 then 1 else 1)
+        else
+          (if i < 25 then 2 else (if i < 26 then 1 else 1))
+      else
+        if i < 30 then
+          (if i < 28 then 2 else (if i < 29 then 2 else 2))
+        else
+          (if i < 31 then 2 else (if i < 32 then 2 else 2))
+    else
+      if i < 38 then
+        if i < 35 then
+          (if i < 34 then 1 else 2)
+        else
+          (if i < 36 then 2 else (if i < 37 then 2 else 2))
+      else
+        if i < 41 then
+          (if i < 39 then 2 else (if i < 40 then 2 else 2))
+        else
+          (if i < 42 then 2 else (if i < 43 then 2 else 2))
+
+private theorem ce44r19_check :
+    checkMaskGraph 44 19 ce44r19Mask ce44r19Nbrs ce44r19Td ce44r19Parent ce44r19Dist = true := rfl
+
+private theorem ce44r19_td_sum : sumFinAux ce44r19Td 44 = 1065 := rfl
+
+/-- Connected 19-regular K₃-irregular graph on 44 vertices (|E| = 418, T = 355, T - |E| = -63). -/
+def ce44r19Graph : SimpleGraph (Fin 44) where
+  Adj u v := Nat.testBit (ce44r19Mask u.val) v.val = true
+  symm := (maskSimpleGraph ce44r19Mask ce44r19Nbrs ce44r19Td ce44r19Parent ce44r19Dist ce44r19_check).symm
+  loopless := (maskSimpleGraph ce44r19Mask ce44r19Nbrs ce44r19Td ce44r19Parent ce44r19Dist ce44r19_check).loopless
+
+instance ce44r19Graph_decAdj : DecidableRel ce44r19Graph.Adj :=
+  fun u v => inferInstanceAs (Decidable (Nat.testBit (ce44r19Mask u.val) v.val = true))
+
+private theorem ce44r19_props :
+    ce44r19Graph.Connected ∧
+    ce44r19Graph.IsRegularOfDegree 19 ∧
+    (∀ v : Fin 44, triangleDegree ce44r19Graph v = ce44r19Td v.val) ∧
+    IsK3Irregular ce44r19Graph ∧
+    2 * ce44r19Graph.edgeFinset.card = 44 * 19 ∧
+    3 * (ce44r19Graph.cliqueFinset 3).card = 1065 :=
+  maskSimpleGraph_props (by omega : 0 < 44) ce44r19Graph ce44r19Mask ce44r19Nbrs ce44r19Td
+    ce44r19Parent ce44r19Dist (fun _ _ => Iff.rfl) ce44r19_check ce44r19_td_sum
+
+theorem ce44r19_connected : ce44r19Graph.Connected := ce44r19_props.1
+theorem ce44r19_regular : ce44r19Graph.IsRegularOfDegree 19 := ce44r19_props.2.1
+theorem ce44r19_triangleDegree (v : Fin 44) : triangleDegree ce44r19Graph v = ce44r19Td v.val :=
+  ce44r19_props.2.2.1 v
+theorem ce44r19_k3Irregular : IsK3Irregular ce44r19Graph := ce44r19_props.2.2.2.1
+theorem ce44r19_card_edges : ce44r19Graph.edgeFinset.card = 418 := by
+  have := ce44r19_props.2.2.2.2.1; omega
+theorem ce44r19_card_triangles : (ce44r19Graph.cliqueFinset 3).card = 355 := by
+  have := ce44r19_props.2.2.2.2.2; omega
+
+theorem ce44r19_triangles_strict_lt_edges :
+    (ce44r19Graph.cliqueFinset 3).card < ce44r19Graph.edgeFinset.card := by
+  rw [ce44r19_card_triangles, ce44r19_card_edges]; omega
+
+
+/-! ### Explicit witness `ce44r20`: n = 44, r = 20, |E| = 440, T(G) = 391 (T - |E| = -49, T/|E| = 0.8886) -/
+
+private def ce44r20Mask (i : ℕ) : ℕ :=
+  if i < 22 then
+    if i < 11 then
+      if i < 5 then
+        if i < 2 then
+          (if i < 1 then 209525372896 else 1171598047200)
+        else
+          (if i < 3 then 1240317523936 else (if i < 4 then 1306889517024 else 1309036738528))
+      else
+        if i < 8 then
+          (if i < 6 then 889986254879 else (if i < 7 then 2814131603487 else 3084714543135))
+        else
+          (if i < 9 then 5270852896799 else (if i < 10 then 6937266653215 else 7465581185055))
+    else
+      if i < 16 then
+        if i < 13 then
+          (if i < 12 then 10104987416544 else 7486502373407)
+        else
+          (if i < 14 then 11610207848479 else (if i < 15 then 15458448214047 else 2407474886624))
+      else
+        if i < 19 then
+          (if i < 17 then 16240165816351 else (if i < 18 then 16273955129375 else 14084121593871))
+        else
+          (if i < 20 then 16248251385887 else (if i < 21 then 1307425863648 else 6971592837151))
+  else
+    if i < 33 then
+      if i < 27 then
+        if i < 24 then
+          (if i < 23 then 10516372879328 else 8577709277215)
+        else
+          (if i < 25 then 9005886818272 else (if i < 26 then 10377860380128 else 10139487516640))
+      else
+        if i < 30 then
+          (if i < 28 then 15578774405151 else (if i < 29 then 5636224940000 else 10105130412000))
+        else
+          (if i < 31 then 14212970579999 else (if i < 32 then 17382357633047 else 12647750660960))
+    else
+      if i < 38 then
+        if i < 35 then
+          (if i < 34 then 16701117462496 else 14984078652128)
+        else
+          (if i < 36 then 4882514212832 else (if i < 37 then 12962872985627 else 3910552029213))
+      else
+        if i < 41 then
+          (if i < 39 then 12200973375392 else (if i < 40 then 4628914583008 else 4912214706206))
+        else
+          (if i < 42 then 496214210240 else (if i < 43 then 1713032353536 else 377677113344))
+
+private def ce44r20Nbrs (i : ℕ) : List ℕ :=
+  if i < 22 then
+    if i < 11 then
+      if i < 5 then
+        if i < 2 then
+          if i < 1 then
+            [5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 17, 18, 19, 21, 23, 27, 30, 31, 36, 37]
+          else
+            [5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 17, 18, 19, 21, 23, 27, 30, 31, 36, 40]
+        else
+          if i < 3 then
+            [5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 17, 18, 19, 21, 23, 27, 30, 31, 37, 40]
+          else
+            if i < 4 then
+              [5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 17, 18, 19, 21, 23, 27, 30, 36, 37, 40]
+            else
+              [5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 17, 19, 21, 23, 27, 30, 31, 36, 37, 40]
+      else
+        if i < 8 then
+          if i < 6 then
+            [0, 1, 2, 3, 4, 11, 15, 20, 22, 24, 25, 26, 28, 29, 32, 33, 34, 35, 38, 39]
+          else
+            if i < 7 then
+              [0, 1, 2, 3, 4, 11, 15, 20, 22, 24, 25, 26, 28, 29, 32, 33, 34, 35, 39, 41]
+            else
+              [0, 1, 2, 3, 4, 11, 15, 20, 22, 24, 25, 26, 28, 29, 33, 34, 35, 38, 39, 41]
+        else
+          if i < 9 then
+            [0, 1, 2, 3, 4, 11, 15, 20, 22, 24, 25, 26, 28, 29, 32, 33, 35, 38, 39, 42]
+          else
+            if i < 10 then
+              [0, 1, 2, 3, 4, 11, 15, 20, 22, 24, 26, 28, 29, 32, 33, 34, 35, 38, 41, 42]
+            else
+              [0, 1, 2, 3, 4, 11, 15, 20, 22, 24, 25, 26, 28, 29, 33, 35, 38, 39, 41, 42]
+    else
+      if i < 16 then
+        if i < 13 then
+          if i < 12 then
+            [5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 17, 18, 19, 21, 30, 31, 36, 37, 40, 43]
+          else
+            [0, 1, 2, 3, 4, 11, 15, 20, 22, 25, 26, 28, 32, 33, 34, 35, 38, 39, 41, 42]
+        else
+          if i < 14 then
+            [0, 1, 2, 3, 4, 11, 15, 20, 22, 25, 26, 28, 29, 32, 33, 34, 35, 39, 41, 43]
+          else
+            if i < 15 then
+              [0, 1, 2, 3, 4, 11, 15, 20, 22, 24, 25, 28, 29, 32, 33, 34, 35, 41, 42, 43]
+            else
+              [5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 17, 18, 19, 21, 23, 27, 31, 36, 37, 41]
+      else
+        if i < 19 then
+          if i < 17 then
+            [0, 1, 2, 3, 4, 11, 15, 20, 22, 24, 26, 28, 29, 32, 34, 38, 39, 41, 42, 43]
+          else
+            if i < 18 then
+              [0, 1, 2, 3, 4, 11, 15, 20, 22, 24, 25, 28, 32, 34, 35, 38, 39, 41, 42, 43]
+            else
+              [0, 1, 2, 3, 11, 15, 20, 24, 25, 26, 28, 29, 32, 33, 34, 35, 38, 39, 42, 43]
+        else
+          if i < 20 then
+            [0, 1, 2, 3, 4, 11, 15, 22, 24, 25, 26, 28, 32, 33, 34, 38, 39, 41, 42, 43]
+          else
+            if i < 21 then
+              [5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 17, 18, 21, 23, 27, 29, 30, 36, 37, 40]
+            else
+              [0, 1, 2, 3, 4, 11, 15, 20, 22, 24, 25, 28, 29, 32, 33, 34, 36, 38, 41, 42]
+  else
+    if i < 33 then
+      if i < 27 then
+        if i < 24 then
+          if i < 23 then
+            [5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 17, 19, 21, 23, 27, 31, 36, 39, 40, 43]
+          else
+            [0, 1, 2, 3, 4, 15, 20, 22, 24, 25, 26, 29, 32, 34, 35, 38, 39, 40, 41, 42]
+        else
+          if i < 25 then
+            [5, 6, 7, 8, 9, 10, 14, 16, 17, 18, 19, 21, 23, 27, 28, 30, 31, 36, 37, 43]
+          else
+            if i < 26 then
+              [5, 6, 7, 8, 10, 12, 13, 14, 17, 18, 19, 21, 23, 27, 30, 36, 37, 38, 40, 43]
+            else
+              [5, 6, 7, 8, 9, 10, 12, 13, 16, 18, 19, 23, 27, 30, 31, 35, 36, 37, 40, 43]
+      else
+        if i < 30 then
+          if i < 28 then
+            [0, 1, 2, 3, 4, 15, 20, 22, 24, 25, 26, 28, 29, 32, 33, 35, 37, 41, 42, 43]
+          else
+            if i < 29 then
+              [5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 17, 18, 19, 21, 24, 27, 30, 37, 40, 42]
+            else
+              [5, 6, 7, 8, 9, 10, 13, 14, 16, 18, 20, 21, 23, 27, 30, 31, 36, 37, 40, 43]
+        else
+          if i < 31 then
+            [0, 1, 2, 3, 4, 11, 20, 24, 25, 26, 28, 29, 32, 34, 35, 37, 38, 39, 42, 43]
+          else
+            if i < 32 then
+              [0, 1, 2, 4, 11, 15, 22, 24, 26, 29, 32, 33, 34, 35, 38, 39, 40, 41, 42, 43]
+            else
+              [5, 6, 8, 9, 12, 13, 14, 16, 17, 18, 19, 21, 23, 27, 30, 31, 39, 40, 41, 43]
+    else
+      if i < 38 then
+        if i < 35 then
+          if i < 34 then
+            [5, 6, 7, 8, 9, 10, 12, 13, 14, 18, 19, 21, 27, 31, 36, 37, 40, 41, 42, 43]
+          else
+            [5, 6, 7, 9, 12, 13, 14, 16, 17, 18, 19, 21, 23, 30, 31, 37, 39, 40, 42, 43]
+        else
+          if i < 36 then
+            [5, 6, 7, 8, 9, 10, 12, 13, 14, 17, 18, 23, 26, 27, 30, 31, 36, 37, 38, 42]
+          else
+            if i < 37 then
+              [0, 1, 3, 4, 11, 15, 20, 21, 22, 24, 25, 26, 29, 33, 35, 38, 39, 40, 41, 43]
+            else
+              [0, 2, 3, 4, 11, 15, 20, 24, 25, 26, 27, 28, 29, 30, 33, 34, 35, 39, 40, 41]
+      else
+        if i < 41 then
+          if i < 39 then
+            [5, 7, 8, 9, 10, 12, 16, 17, 18, 19, 21, 23, 25, 30, 31, 35, 36, 40, 41, 43]
+          else
+            if i < 40 then
+              [5, 6, 7, 8, 10, 12, 13, 16, 17, 18, 19, 22, 23, 30, 31, 32, 34, 36, 37, 42]
+            else
+              [1, 2, 3, 4, 11, 20, 22, 23, 25, 26, 28, 29, 31, 32, 33, 34, 36, 37, 38, 42]
+        else
+          if i < 42 then
+            [6, 7, 9, 10, 12, 13, 14, 15, 16, 17, 19, 21, 23, 27, 31, 32, 33, 36, 37, 38]
+          else
+            if i < 43 then
+              [8, 9, 10, 12, 14, 16, 17, 18, 19, 21, 23, 27, 28, 30, 31, 33, 34, 35, 39, 40]
+            else
+              [11, 13, 14, 16, 17, 18, 19, 22, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 36, 38]
+
+private def ce44r20Td (i : ℕ) : ℕ :=
+  if i < 22 then
+    if i < 11 then
+      if i < 5 then
+        if i < 2 then
+          (if i < 1 then 3 else 4)
+        else
+          (if i < 3 then 5 else (if i < 4 then 6 else 7))
+      else
+        if i < 8 then
+          (if i < 6 then 8 else (if i < 7 then 9 else 10))
+        else
+          (if i < 9 then 11 else (if i < 10 then 12 else 13))
+    else
+      if i < 16 then
+        if i < 13 then
+          (if i < 12 then 14 else 15)
+        else
+          (if i < 14 then 16 else (if i < 15 then 17 else 18))
+      else
+        if i < 19 then
+          (if i < 17 then 19 else (if i < 18 then 20 else 21))
+        else
+          (if i < 20 then 22 else (if i < 21 then 23 else 24))
+  else
+    if i < 33 then
+      if i < 27 then
+        if i < 24 then
+          (if i < 23 then 25 else 26)
+        else
+          (if i < 25 then 27 else (if i < 26 then 28 else 29))
+      else
+        if i < 30 then
+          (if i < 28 then 30 else (if i < 29 then 31 else 32))
+        else
+          (if i < 31 then 33 else (if i < 32 then 34 else 35))
+    else
+      if i < 38 then
+        if i < 35 then
+          (if i < 34 then 36 else 38)
+        else
+          (if i < 36 then 40 else (if i < 37 then 41 else 45))
+      else
+        if i < 41 then
+          (if i < 39 then 48 else (if i < 40 then 50 else 52))
+        else
+          (if i < 42 then 54 else (if i < 43 then 60 else 82))
+
+private def ce44r20Parent (i : ℕ) : ℕ :=
+  if i < 22 then
+    if i < 11 then
+      if i < 5 then
+        if i < 2 then
+          (if i < 1 then 0 else 5)
+        else
+          (if i < 3 then 5 else (if i < 4 then 5 else 5))
+      else
+        if i < 8 then
+          (if i < 6 then 0 else (if i < 7 then 0 else 0))
+        else
+          (if i < 9 then 0 else (if i < 10 then 0 else 0))
+    else
+      if i < 16 then
+        if i < 13 then
+          (if i < 12 then 5 else 0)
+        else
+          (if i < 14 then 0 else (if i < 15 then 0 else 5))
+      else
+        if i < 19 then
+          (if i < 17 then 0 else (if i < 18 then 0 else 0))
+        else
+          (if i < 20 then 0 else (if i < 21 then 5 else 0))
+  else
+    if i < 33 then
+      if i < 27 then
+        if i < 24 then
+          (if i < 23 then 5 else 0)
+        else
+          (if i < 25 then 5 else (if i < 26 then 5 else 5))
+      else
+        if i < 30 then
+          (if i < 28 then 0 else (if i < 29 then 5 else 5))
+        else
+          (if i < 31 then 0 else (if i < 32 then 0 else 5))
+    else
+      if i < 38 then
+        if i < 35 then
+          (if i < 34 then 5 else 5)
+        else
+          (if i < 36 then 5 else (if i < 37 then 0 else 0))
+      else
+        if i < 41 then
+          (if i < 39 then 5 else (if i < 40 then 5 else 23))
+        else
+          (if i < 42 then 6 else (if i < 43 then 8 else 13))
+
+private def ce44r20Dist (i : ℕ) : ℕ :=
+  if i < 22 then
+    if i < 11 then
+      if i < 5 then
+        if i < 2 then
+          (if i < 1 then 0 else 2)
+        else
+          (if i < 3 then 2 else (if i < 4 then 2 else 2))
+      else
+        if i < 8 then
+          (if i < 6 then 1 else (if i < 7 then 1 else 1))
+        else
+          (if i < 9 then 1 else (if i < 10 then 1 else 1))
+    else
+      if i < 16 then
+        if i < 13 then
+          (if i < 12 then 2 else 1)
+        else
+          (if i < 14 then 1 else (if i < 15 then 1 else 2))
+      else
+        if i < 19 then
+          (if i < 17 then 1 else (if i < 18 then 1 else 1))
+        else
+          (if i < 20 then 1 else (if i < 21 then 2 else 1))
+  else
+    if i < 33 then
+      if i < 27 then
+        if i < 24 then
+          (if i < 23 then 2 else 1)
+        else
+          (if i < 25 then 2 else (if i < 26 then 2 else 2))
+      else
+        if i < 30 then
+          (if i < 28 then 1 else (if i < 29 then 2 else 2))
+        else
+          (if i < 31 then 1 else (if i < 32 then 1 else 2))
+    else
+      if i < 38 then
+        if i < 35 then
+          (if i < 34 then 2 else 2)
+        else
+          (if i < 36 then 2 else (if i < 37 then 1 else 1))
+      else
+        if i < 41 then
+          (if i < 39 then 2 else (if i < 40 then 2 else 2))
+        else
+          (if i < 42 then 2 else (if i < 43 then 2 else 2))
+
+private theorem ce44r20_check :
+    checkMaskGraph 44 20 ce44r20Mask ce44r20Nbrs ce44r20Td ce44r20Parent ce44r20Dist = true := rfl
+
+private theorem ce44r20_td_sum : sumFinAux ce44r20Td 44 = 1173 := rfl
+
+/-- Connected 20-regular K₃-irregular graph on 44 vertices (|E| = 440, T = 391, T - |E| = -49). -/
+def ce44r20Graph : SimpleGraph (Fin 44) where
+  Adj u v := Nat.testBit (ce44r20Mask u.val) v.val = true
+  symm := (maskSimpleGraph ce44r20Mask ce44r20Nbrs ce44r20Td ce44r20Parent ce44r20Dist ce44r20_check).symm
+  loopless := (maskSimpleGraph ce44r20Mask ce44r20Nbrs ce44r20Td ce44r20Parent ce44r20Dist ce44r20_check).loopless
+
+instance ce44r20Graph_decAdj : DecidableRel ce44r20Graph.Adj :=
+  fun u v => inferInstanceAs (Decidable (Nat.testBit (ce44r20Mask u.val) v.val = true))
+
+private theorem ce44r20_props :
+    ce44r20Graph.Connected ∧
+    ce44r20Graph.IsRegularOfDegree 20 ∧
+    (∀ v : Fin 44, triangleDegree ce44r20Graph v = ce44r20Td v.val) ∧
+    IsK3Irregular ce44r20Graph ∧
+    2 * ce44r20Graph.edgeFinset.card = 44 * 20 ∧
+    3 * (ce44r20Graph.cliqueFinset 3).card = 1173 :=
+  maskSimpleGraph_props (by omega : 0 < 44) ce44r20Graph ce44r20Mask ce44r20Nbrs ce44r20Td
+    ce44r20Parent ce44r20Dist (fun _ _ => Iff.rfl) ce44r20_check ce44r20_td_sum
+
+theorem ce44r20_connected : ce44r20Graph.Connected := ce44r20_props.1
+theorem ce44r20_regular : ce44r20Graph.IsRegularOfDegree 20 := ce44r20_props.2.1
+theorem ce44r20_triangleDegree (v : Fin 44) : triangleDegree ce44r20Graph v = ce44r20Td v.val :=
+  ce44r20_props.2.2.1 v
+theorem ce44r20_k3Irregular : IsK3Irregular ce44r20Graph := ce44r20_props.2.2.2.1
+theorem ce44r20_card_edges : ce44r20Graph.edgeFinset.card = 440 := by
+  have := ce44r20_props.2.2.2.2.1; omega
+theorem ce44r20_card_triangles : (ce44r20Graph.cliqueFinset 3).card = 391 := by
+  have := ce44r20_props.2.2.2.2.2; omega
+
+theorem ce44r20_triangles_strict_lt_edges :
+    (ce44r20Graph.cliqueFinset 3).card < ce44r20Graph.edgeFinset.card := by
+  rw [ce44r20_card_triangles, ce44r20_card_edges]; omega
 
 
 /-! ### Explicit witness `ce46r20`: n = 46, r = 20, |E| = 460, T(G) = 390 (T - |E| = -70, T/|E| = 0.8478) -/
@@ -2026,7 +5255,7 @@ private theorem ce46r20_check :
 
 private theorem ce46r20_td_sum : sumFinAux ce46r20Td 46 = 1170 := rfl
 
-/-- Connected 20-regular K₃-irregular graph on 46 vertices (|E|=460, T=390, T-|E|=-70). -/
+/-- Connected 20-regular K₃-irregular graph on 46 vertices (|E| = 460, T = 390, T - |E| = -70). -/
 def ce46r20Graph : SimpleGraph (Fin 46) where
   Adj u v := Nat.testBit (ce46r20Mask u.val) v.val = true
   symm := (maskSimpleGraph ce46r20Mask ce46r20Nbrs ce46r20Td ce46r20Parent ce46r20Dist ce46r20_check).symm
@@ -2059,55 +5288,904 @@ theorem ce46r20_triangles_strict_lt_edges :
     (ce46r20Graph.cliqueFinset 3).card < ce46r20Graph.edgeFinset.card := by
   rw [ce46r20_card_triangles, ce46r20_card_edges]; omega
 
+
+/-! ### Explicit witness `ce48r20`: n = 48, r = 20, |E| = 480, T(G) = 412 (T - |E| = -68, T/|E| = 0.8583) -/
+
+private def ce48r20Mask (i : ℕ) : ℕ :=
+  if i < 24 then
+    if i < 12 then
+      if i < 6 then
+        if i < 3 then
+          (if i < 1 then 147840086936 else (if i < 2 then 156430021528 else 165019947928))
+        else
+          (if i < 4 then 3683270741095 else (if i < 5 then 7806439345255 else 8823665636248))
+      else
+        if i < 9 then
+          (if i < 7 then 8959502365592 else (if i < 8 then 8351900191847 else 22924657118311))
+        else
+          (if i < 10 then 20725432536167 else (if i < 11 then 44128305185688 else 44144797201304))
+    else
+      if i < 18 then
+        if i < 15 then
+          (if i < 13 then 74567410993255 else (if i < 14 then 26154539632739 else 176086844486552))
+        else
+          (if i < 16 then 164690790141031 else (if i < 17 then 105718116299672 else 184874242978712))
+      else
+        if i < 21 then
+          (if i < 19 then 233961968831591 else (if i < 20 then 114514198836120 else 219666438048871))
+        else
+          (if i < 22 then 236195620064359 else (if i < 23 then 102089493662823 else 180154618039367))
+  else
+    if i < 36 then
+      if i < 30 then
+        if i < 27 then
+          (if i < 25 then 237226411836519 else (if i < 26 then 269999160364135 else 114925468136088))
+        else
+          (if i < 28 then 100983607215207 else (if i < 29 then 187072324350360 else 269726429955111))
+      else
+        if i < 33 then
+          (if i < 31 then 138029512215591 else (if i < 32 then 224327784215448 else 61874405421848))
+        else
+          (if i < 34 then 174090124610661 else (if i < 35 then 38738793810022 else 273247041266584))
+    else
+      if i < 42 then
+        if i < 39 then
+          (if i < 37 then 132655079232408 else (if i < 38 then 273589685931079 else 54027097518856))
+        else
+          (if i < 40 then 140979347960704 else (if i < 41 then 242186420531352 else 277103130981016))
+      else
+        if i < 45 then
+          (if i < 43 then 188028894355856 else (if i < 44 then 7953680305248 else 3828617618176))
+        else
+          (if i < 46 then 7135929519104 else (if i < 47 then 144280559357952 else 78798485110784))
+
+private def ce48r20Nbrs (i : ℕ) : List ℕ :=
+  if i < 24 then
+    if i < 12 then
+      if i < 6 then
+        if i < 3 then
+          if i < 1 then
+            [3, 4, 7, 8, 9, 12, 13, 15, 18, 20, 21, 22, 23, 24, 25, 27, 29, 30, 33, 37]
+          else
+            if i < 2 then
+              [3, 4, 7, 8, 9, 12, 13, 15, 18, 20, 21, 22, 23, 24, 25, 27, 29, 30, 34, 37]
+            else
+              [3, 4, 7, 8, 9, 12, 15, 18, 20, 21, 22, 23, 24, 25, 27, 29, 30, 33, 34, 37]
+        else
+          if i < 4 then
+            [0, 1, 2, 5, 6, 10, 11, 14, 16, 17, 19, 26, 28, 31, 32, 35, 36, 38, 40, 41]
+          else
+            if i < 5 then
+              [0, 1, 2, 5, 6, 10, 11, 14, 16, 17, 19, 26, 28, 31, 32, 35, 36, 40, 41, 42]
+            else
+              [3, 4, 7, 8, 9, 12, 13, 15, 18, 20, 21, 22, 24, 25, 27, 29, 30, 33, 34, 43]
+      else
+        if i < 9 then
+          if i < 7 then
+            [3, 4, 7, 8, 9, 12, 13, 15, 18, 20, 21, 22, 23, 24, 25, 27, 33, 34, 37, 43]
+          else
+            if i < 8 then
+              [0, 1, 2, 5, 6, 10, 11, 14, 16, 17, 19, 26, 28, 31, 35, 36, 39, 40, 41, 42]
+            else
+              [0, 1, 2, 5, 6, 10, 11, 14, 16, 17, 19, 28, 31, 32, 35, 36, 38, 39, 42, 44]
+        else
+          if i < 10 then
+            [0, 1, 2, 5, 6, 10, 11, 14, 16, 17, 19, 26, 31, 32, 35, 36, 38, 39, 41, 44]
+          else
+            if i < 11 then
+              [3, 4, 7, 8, 9, 15, 18, 20, 21, 22, 23, 24, 25, 27, 29, 30, 33, 37, 43, 45]
+            else
+              [3, 4, 7, 8, 9, 12, 13, 15, 18, 20, 21, 22, 23, 25, 30, 33, 34, 37, 43, 45]
+    else
+      if i < 18 then
+        if i < 15 then
+          if i < 13 then
+            [0, 1, 2, 5, 6, 11, 14, 16, 17, 19, 26, 28, 31, 32, 36, 38, 39, 40, 41, 46]
+          else
+            if i < 14 then
+              [0, 1, 5, 6, 11, 14, 16, 17, 19, 26, 28, 31, 32, 35, 38, 39, 40, 41, 42, 44]
+            else
+              [3, 4, 7, 8, 9, 12, 13, 15, 20, 22, 23, 24, 27, 29, 30, 33, 34, 37, 45, 47]
+        else
+          if i < 16 then
+            [0, 1, 2, 5, 6, 10, 11, 14, 16, 17, 19, 28, 32, 35, 38, 39, 40, 42, 44, 47]
+          else
+            if i < 17 then
+              [3, 4, 7, 8, 9, 12, 13, 15, 18, 22, 23, 25, 27, 29, 30, 33, 34, 37, 45, 46]
+            else
+              [3, 4, 7, 8, 9, 12, 13, 15, 18, 20, 23, 24, 25, 29, 30, 34, 37, 43, 45, 47]
+      else
+        if i < 21 then
+          if i < 19 then
+            [0, 1, 2, 5, 6, 10, 11, 16, 17, 19, 26, 31, 32, 35, 38, 39, 42, 44, 46, 47]
+          else
+            if i < 20 then
+              [3, 4, 7, 8, 9, 12, 13, 15, 18, 21, 25, 27, 29, 30, 33, 34, 37, 43, 45, 46]
+            else
+              [0, 1, 2, 5, 6, 10, 11, 14, 17, 26, 28, 32, 35, 38, 39, 40, 41, 42, 46, 47]
+        else
+          if i < 22 then
+            [0, 1, 2, 5, 6, 10, 11, 19, 26, 28, 31, 32, 36, 38, 39, 41, 42, 44, 46, 47]
+          else
+            if i < 23 then
+              [0, 1, 2, 5, 6, 10, 11, 14, 16, 28, 31, 32, 35, 36, 38, 39, 42, 43, 44, 46]
+            else
+              [0, 1, 2, 6, 10, 11, 14, 16, 17, 26, 31, 32, 35, 36, 38, 39, 40, 41, 45, 47]
+  else
+    if i < 36 then
+      if i < 30 then
+        if i < 27 then
+          if i < 25 then
+            [0, 1, 2, 5, 6, 10, 14, 17, 26, 28, 31, 32, 38, 39, 40, 41, 42, 44, 46, 47]
+          else
+            if i < 26 then
+              [0, 1, 2, 5, 6, 10, 11, 16, 17, 19, 26, 28, 36, 39, 40, 42, 44, 45, 46, 47]
+            else
+              [3, 4, 7, 9, 12, 13, 18, 20, 21, 23, 24, 25, 27, 29, 33, 34, 39, 43, 45, 46]
+        else
+          if i < 28 then
+            [0, 1, 2, 5, 6, 10, 14, 16, 19, 26, 28, 35, 36, 38, 39, 40, 41, 43, 44, 46]
+          else
+            if i < 29 then
+              [3, 4, 7, 8, 12, 13, 15, 20, 21, 22, 24, 25, 27, 29, 34, 37, 41, 43, 45, 47]
+            else
+              [0, 1, 2, 5, 10, 14, 16, 17, 19, 26, 28, 31, 36, 38, 40, 42, 44, 45, 46, 47]
+      else
+        if i < 33 then
+          if i < 31 then
+            [0, 1, 2, 5, 10, 11, 14, 16, 17, 19, 31, 32, 35, 39, 40, 42, 43, 44, 45, 46]
+          else
+            if i < 32 then
+              [3, 4, 7, 8, 9, 12, 13, 18, 21, 22, 23, 24, 29, 30, 33, 34, 42, 43, 46, 47]
+            else
+              [3, 4, 8, 9, 12, 13, 15, 18, 20, 21, 22, 23, 24, 30, 33, 34, 38, 43, 44, 45]
+        else
+          if i < 34 then
+            [0, 2, 5, 6, 10, 11, 14, 16, 19, 26, 31, 32, 34, 36, 38, 41, 42, 43, 44, 47]
+          else
+            if i < 35 then
+              [1, 2, 5, 6, 11, 14, 16, 17, 19, 26, 28, 31, 32, 33, 35, 36, 37, 40, 41, 45]
+            else
+              [3, 4, 7, 8, 9, 13, 15, 18, 20, 22, 23, 27, 30, 34, 39, 43, 44, 45, 46, 47]
+    else
+      if i < 42 then
+        if i < 39 then
+          if i < 37 then
+            [3, 4, 7, 8, 9, 12, 21, 22, 23, 25, 27, 29, 33, 34, 37, 39, 43, 44, 45, 46]
+          else
+            if i < 38 then
+              [0, 1, 2, 6, 10, 11, 14, 16, 17, 19, 28, 34, 36, 38, 39, 43, 44, 45, 46, 47]
+            else
+              [3, 8, 9, 12, 13, 15, 18, 20, 21, 22, 23, 24, 27, 29, 32, 33, 37, 40, 44, 45]
+        else
+          if i < 40 then
+            [7, 8, 9, 12, 13, 15, 18, 20, 21, 22, 23, 24, 25, 26, 27, 30, 35, 36, 37, 47]
+          else
+            if i < 41 then
+              [3, 4, 7, 12, 13, 15, 20, 23, 24, 25, 27, 29, 30, 34, 38, 42, 43, 44, 46, 47]
+            else
+              [3, 4, 7, 9, 12, 13, 20, 21, 23, 24, 27, 28, 33, 34, 42, 43, 44, 45, 46, 47]
+      else
+        if i < 45 then
+          if i < 43 then
+            [4, 7, 8, 13, 15, 18, 20, 21, 22, 24, 25, 29, 30, 31, 33, 40, 41, 43, 45, 47]
+          else
+            if i < 44 then
+              [5, 6, 10, 11, 17, 19, 22, 26, 27, 28, 30, 31, 32, 33, 35, 36, 37, 40, 41, 42]
+            else
+              [8, 9, 13, 15, 18, 21, 22, 24, 25, 27, 29, 30, 32, 33, 35, 36, 37, 38, 40, 41]
+        else
+          if i < 46 then
+            [10, 11, 14, 16, 17, 19, 23, 25, 26, 28, 29, 30, 32, 34, 35, 36, 37, 38, 41, 42]
+          else
+            if i < 47 then
+              [12, 16, 18, 19, 20, 21, 22, 24, 25, 26, 27, 29, 30, 31, 35, 36, 37, 40, 41, 47]
+            else
+              [14, 15, 17, 18, 20, 21, 23, 24, 25, 28, 29, 31, 33, 35, 37, 39, 40, 41, 42, 46]
+
+private def ce48r20Td (i : ℕ) : ℕ :=
+  if i < 24 then
+    if i < 12 then
+      if i < 6 then
+        if i < 3 then
+          (if i < 1 then 0 else (if i < 2 then 1 else 2))
+        else
+          (if i < 4 then 3 else (if i < 5 then 4 else 5))
+      else
+        if i < 9 then
+          (if i < 7 then 6 else (if i < 8 then 7 else 8))
+        else
+          (if i < 10 then 9 else (if i < 11 then 10 else 11))
+    else
+      if i < 18 then
+        if i < 15 then
+          (if i < 13 then 12 else (if i < 14 then 13 else 14))
+        else
+          (if i < 16 then 15 else (if i < 17 then 16 else 17))
+      else
+        if i < 21 then
+          (if i < 19 then 18 else (if i < 20 then 19 else 20))
+        else
+          (if i < 22 then 21 else (if i < 23 then 22 else 23))
+  else
+    if i < 36 then
+      if i < 30 then
+        if i < 27 then
+          (if i < 25 then 24 else (if i < 26 then 25 else 26))
+        else
+          (if i < 28 then 27 else (if i < 29 then 28 else 29))
+      else
+        if i < 33 then
+          (if i < 31 then 30 else (if i < 32 then 31 else 32))
+        else
+          (if i < 34 then 34 else (if i < 35 then 35 else 36))
+    else
+      if i < 42 then
+        if i < 39 then
+          (if i < 37 then 37 else (if i < 38 then 38 else 40))
+        else
+          (if i < 40 then 41 else (if i < 41 then 44 else 45))
+      else
+        if i < 45 then
+          (if i < 43 then 48 else (if i < 44 then 52 else 54))
+        else
+          (if i < 46 then 63 else (if i < 47 then 66 else 75))
+
+private def ce48r20Parent (i : ℕ) : ℕ :=
+  if i < 24 then
+    if i < 12 then
+      if i < 6 then
+        if i < 3 then
+          (if i < 1 then 0 else (if i < 2 then 3 else 3))
+        else
+          (if i < 4 then 0 else (if i < 5 then 0 else 3))
+      else
+        if i < 9 then
+          (if i < 7 then 3 else (if i < 8 then 0 else 0))
+        else
+          (if i < 10 then 0 else (if i < 11 then 3 else 3))
+    else
+      if i < 18 then
+        if i < 15 then
+          (if i < 13 then 0 else (if i < 14 then 0 else 3))
+        else
+          (if i < 16 then 0 else (if i < 17 then 3 else 3))
+      else
+        if i < 21 then
+          (if i < 19 then 0 else (if i < 20 then 3 else 0))
+        else
+          (if i < 22 then 0 else (if i < 23 then 0 else 0))
+  else
+    if i < 36 then
+      if i < 30 then
+        if i < 27 then
+          (if i < 25 then 0 else (if i < 26 then 0 else 3))
+        else
+          (if i < 28 then 0 else (if i < 29 then 3 else 0))
+      else
+        if i < 33 then
+          (if i < 31 then 0 else (if i < 32 then 3 else 3))
+        else
+          (if i < 34 then 0 else (if i < 35 then 33 else 3))
+    else
+      if i < 42 then
+        if i < 39 then
+          (if i < 37 then 3 else (if i < 38 then 0 else 3))
+        else
+          (if i < 40 then 7 else (if i < 41 then 3 else 3))
+      else
+        if i < 45 then
+          (if i < 43 then 4 else (if i < 44 then 22 else 8))
+        else
+          (if i < 46 then 23 else (if i < 47 then 12 else 15))
+
+private def ce48r20Dist (i : ℕ) : ℕ :=
+  if i < 24 then
+    if i < 12 then
+      if i < 6 then
+        if i < 3 then
+          (if i < 1 then 0 else (if i < 2 then 2 else 2))
+        else
+          (if i < 4 then 1 else (if i < 5 then 1 else 2))
+      else
+        if i < 9 then
+          (if i < 7 then 2 else (if i < 8 then 1 else 1))
+        else
+          (if i < 10 then 1 else (if i < 11 then 2 else 2))
+    else
+      if i < 18 then
+        if i < 15 then
+          (if i < 13 then 1 else (if i < 14 then 1 else 2))
+        else
+          (if i < 16 then 1 else (if i < 17 then 2 else 2))
+      else
+        if i < 21 then
+          (if i < 19 then 1 else (if i < 20 then 2 else 1))
+        else
+          (if i < 22 then 1 else (if i < 23 then 1 else 1))
+  else
+    if i < 36 then
+      if i < 30 then
+        if i < 27 then
+          (if i < 25 then 1 else (if i < 26 then 1 else 2))
+        else
+          (if i < 28 then 1 else (if i < 29 then 2 else 1))
+      else
+        if i < 33 then
+          (if i < 31 then 1 else (if i < 32 then 2 else 2))
+        else
+          (if i < 34 then 1 else (if i < 35 then 2 else 2))
+    else
+      if i < 42 then
+        if i < 39 then
+          (if i < 37 then 2 else (if i < 38 then 1 else 2))
+        else
+          (if i < 40 then 2 else (if i < 41 then 2 else 2))
+      else
+        if i < 45 then
+          (if i < 43 then 2 else (if i < 44 then 2 else 2))
+        else
+          (if i < 46 then 2 else (if i < 47 then 2 else 2))
+
+private theorem ce48r20_check :
+    checkMaskGraph 48 20 ce48r20Mask ce48r20Nbrs ce48r20Td ce48r20Parent ce48r20Dist = true := rfl
+
+private theorem ce48r20_td_sum : sumFinAux ce48r20Td 48 = 1236 := rfl
+
+/-- Connected 20-regular K₃-irregular graph on 48 vertices (|E| = 480, T = 412, T - |E| = -68). -/
+def ce48r20Graph : SimpleGraph (Fin 48) where
+  Adj u v := Nat.testBit (ce48r20Mask u.val) v.val = true
+  symm := (maskSimpleGraph ce48r20Mask ce48r20Nbrs ce48r20Td ce48r20Parent ce48r20Dist ce48r20_check).symm
+  loopless := (maskSimpleGraph ce48r20Mask ce48r20Nbrs ce48r20Td ce48r20Parent ce48r20Dist ce48r20_check).loopless
+
+instance ce48r20Graph_decAdj : DecidableRel ce48r20Graph.Adj :=
+  fun u v => inferInstanceAs (Decidable (Nat.testBit (ce48r20Mask u.val) v.val = true))
+
+private theorem ce48r20_props :
+    ce48r20Graph.Connected ∧
+    ce48r20Graph.IsRegularOfDegree 20 ∧
+    (∀ v : Fin 48, triangleDegree ce48r20Graph v = ce48r20Td v.val) ∧
+    IsK3Irregular ce48r20Graph ∧
+    2 * ce48r20Graph.edgeFinset.card = 48 * 20 ∧
+    3 * (ce48r20Graph.cliqueFinset 3).card = 1236 :=
+  maskSimpleGraph_props (by omega : 0 < 48) ce48r20Graph ce48r20Mask ce48r20Nbrs ce48r20Td
+    ce48r20Parent ce48r20Dist (fun _ _ => Iff.rfl) ce48r20_check ce48r20_td_sum
+
+theorem ce48r20_connected : ce48r20Graph.Connected := ce48r20_props.1
+theorem ce48r20_regular : ce48r20Graph.IsRegularOfDegree 20 := ce48r20_props.2.1
+theorem ce48r20_triangleDegree (v : Fin 48) : triangleDegree ce48r20Graph v = ce48r20Td v.val :=
+  ce48r20_props.2.2.1 v
+theorem ce48r20_k3Irregular : IsK3Irregular ce48r20Graph := ce48r20_props.2.2.2.1
+theorem ce48r20_card_edges : ce48r20Graph.edgeFinset.card = 480 := by
+  have := ce48r20_props.2.2.2.2.1; omega
+theorem ce48r20_card_triangles : (ce48r20Graph.cliqueFinset 3).card = 412 := by
+  have := ce48r20_props.2.2.2.2.2; omega
+
+/-- Vertex `0` of `ce48r20Graph` is triangle-free (`triangleDegree = 0`). -/
+theorem ce48r20_has_triangle_free_vertex :
+    ∃ v : Fin 48, triangleDegree ce48r20Graph v = 0 :=
+  ⟨⟨0, by omega⟩, by rw [ce48r20_triangleDegree]; rfl⟩
+
+theorem ce48r20_triangles_strict_lt_edges :
+    (ce48r20Graph.cliqueFinset 3).card < ce48r20Graph.edgeFinset.card := by
+  rw [ce48r20_card_triangles, ce48r20_card_edges]; omega
+
+
+/-! ### Explicit witness `ce50r22`: n = 50, r = 22, |E| = 550, T(G) = 498 (T - |E| = -52, T/|E| = 0.9055) -/
+
+private def ce50r22Mask (i : ℕ) : ℕ :=
+  if i < 25 then
+    if i < 12 then
+      if i < 6 then
+        if i < 3 then
+          (if i < 1 then 46630043520 else (if i < 2 then 17604456349568 else 281513016819584))
+        else
+          (if i < 4 then 281487247015808 else (if i < 5 then 299105068646272 else 299079432011648))
+      else
+        if i < 9 then
+          (if i < 7 then 299113787555712 else (if i < 8 then 86814788550783 else 83516253667455))
+        else
+          (if i < 10 then 87914291789951 else (if i < 11 then 184121567608959 else 250624841220223))
+    else
+      if i < 18 then
+        if i < 15 then
+          (if i < 13 then 191267856318591 else (if i < 14 then 263556450877567 else 261632842268799))
+        else
+          (if i < 16 then 615112945827967 else (if i < 17 then 720666062094463 else 17913425543040))
+      else
+        if i < 21 then
+          (if i < 19 then 813523252936831 else (if i < 20 then 820184682201215 else 756279930912799))
+        else
+          if i < 23 then
+            (if i < 22 then 299115923242880 else 826579947225151)
+          else
+            (if i < 24 then 299180360596864 else 500780914311295)
+  else
+    if i < 37 then
+      if i < 31 then
+        if i < 28 then
+          (if i < 26 then 962434066153599 else (if i < 27 then 567394495233920 else 544074119643247))
+        else
+          (if i < 29 then 615474796691583 else (if i < 30 then 582786719010688 else 788028060729471))
+      else
+        if i < 34 then
+          (if i < 32 then 834413965475967 else (if i < 33 then 862063714213760 else 1104945376002155))
+        else
+          (if i < 35 then 440942202746752 else (if i < 36 then 703365933826133 else 615770729611136))
+    else
+      if i < 43 then
+        if i < 40 then
+          (if i < 38 then 863437694304128 else (if i < 39 then 140886123995008 else 899447091133312))
+        else
+          (if i < 41 then 369625210420992 else (if i < 42 then 862604374683520 else 448647406941824))
+      else
+        if i < 46 then
+          (if i < 44 then 690537767760768 else (if i < 45 then 474703955361906 else 378896014703616))
+        else
+          if i < 48 then
+            (if i < 47 then 1030288755682176 else 937087932922880)
+          else
+            (if i < 49 then 272296826634364 else 222908641017856)
+
+private def ce50r22Nbrs (i : ℕ) : List ℕ :=
+  if i < 25 then
+    if i < 12 then
+      if i < 6 then
+        if i < 3 then
+          if i < 1 then
+            [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 22, 24, 25, 27, 28, 30, 31, 33, 35]
+          else
+            if i < 2 then
+              [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 22, 24, 25, 27, 28, 30, 31, 33, 44]
+            else
+              [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 22, 24, 25, 27, 28, 30, 31, 35, 48]
+        else
+          if i < 4 then
+            [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 22, 24, 25, 27, 28, 30, 31, 33, 48]
+          else
+            if i < 5 then
+              [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 22, 24, 25, 28, 30, 31, 35, 44, 48]
+            else
+              [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 22, 24, 25, 27, 28, 30, 31, 33, 44, 48]
+      else
+        if i < 9 then
+          if i < 7 then
+            [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 24, 25, 27, 28, 30, 31, 33, 35, 44, 48]
+          else
+            if i < 8 then
+              [0, 1, 2, 3, 4, 5, 6, 17, 21, 23, 26, 29, 32, 34, 36, 37, 38, 39, 41, 42, 43, 46]
+            else
+              [0, 1, 2, 3, 4, 5, 6, 17, 21, 23, 26, 29, 32, 34, 36, 37, 38, 39, 40, 41, 43, 46]
+        else
+          if i < 10 then
+            [0, 1, 2, 3, 4, 5, 6, 17, 21, 26, 29, 32, 34, 36, 37, 38, 39, 40, 41, 42, 43, 46]
+          else
+            if i < 11 then
+              [0, 1, 2, 3, 4, 5, 6, 17, 21, 23, 26, 29, 32, 34, 36, 37, 38, 40, 41, 42, 45, 47]
+            else
+              [0, 1, 2, 3, 4, 5, 6, 17, 21, 23, 26, 29, 32, 36, 37, 38, 39, 40, 41, 45, 46, 47]
+    else
+      if i < 18 then
+        if i < 15 then
+          if i < 13 then
+            [0, 1, 2, 3, 4, 5, 6, 17, 21, 23, 26, 32, 34, 36, 37, 38, 39, 40, 42, 43, 45, 47]
+          else
+            if i < 14 then
+              [0, 1, 2, 3, 4, 5, 6, 17, 21, 23, 26, 34, 36, 37, 39, 40, 41, 42, 43, 45, 46, 47]
+            else
+              [0, 1, 2, 3, 4, 5, 6, 21, 23, 26, 29, 34, 36, 37, 38, 39, 40, 42, 43, 45, 46, 47]
+        else
+          if i < 16 then
+            [0, 1, 2, 3, 4, 5, 6, 17, 21, 23, 26, 29, 32, 36, 37, 38, 40, 41, 42, 43, 45, 49]
+          else
+            if i < 17 then
+              [0, 1, 2, 3, 4, 5, 6, 17, 21, 23, 26, 29, 32, 36, 37, 38, 40, 41, 42, 43, 47, 49]
+            else
+              [7, 8, 9, 10, 11, 12, 13, 15, 16, 18, 19, 20, 22, 24, 25, 27, 30, 31, 33, 35, 38, 44]
+      else
+        if i < 21 then
+          if i < 19 then
+            [0, 1, 2, 3, 4, 5, 6, 17, 23, 26, 29, 32, 34, 37, 38, 39, 40, 41, 45, 46, 47, 49]
+          else
+            if i < 20 then
+              [0, 1, 2, 3, 4, 5, 6, 17, 21, 23, 29, 34, 36, 37, 38, 39, 40, 43, 45, 46, 47, 49]
+            else
+              [0, 1, 2, 3, 4, 17, 21, 23, 26, 29, 32, 34, 36, 38, 39, 40, 41, 42, 43, 45, 47, 49]
+        else
+          if i < 23 then
+            if i < 22 then
+              [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 19, 20, 22, 25, 27, 28, 30, 32, 33, 35, 44, 48]
+            else
+              [0, 1, 2, 3, 4, 5, 17, 21, 26, 29, 32, 34, 38, 39, 40, 41, 42, 43, 45, 46, 47, 49]
+          else
+            if i < 24 then
+              [7, 8, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 24, 25, 27, 28, 30, 33, 35, 36, 44, 48]
+            else
+              [0, 1, 2, 3, 4, 5, 6, 17, 23, 26, 29, 32, 34, 36, 37, 38, 40, 41, 42, 46, 47, 48]
+  else
+    if i < 37 then
+      if i < 31 then
+        if i < 28 then
+          if i < 26 then
+            [0, 1, 2, 3, 4, 5, 6, 17, 21, 23, 26, 29, 34, 36, 38, 40, 41, 43, 45, 46, 48, 49]
+          else
+            if i < 27 then
+              [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 25, 28, 30, 31, 33, 35, 42, 49]
+            else
+              [0, 1, 2, 3, 5, 6, 17, 21, 23, 29, 32, 34, 36, 38, 39, 41, 42, 43, 45, 46, 47, 48]
+        else
+          if i < 29 then
+            [0, 1, 2, 3, 4, 5, 6, 21, 23, 26, 29, 30, 32, 34, 38, 39, 40, 41, 42, 43, 45, 49]
+          else
+            if i < 30 then
+              [7, 8, 9, 10, 11, 14, 15, 16, 18, 19, 20, 22, 24, 25, 27, 28, 31, 33, 35, 41, 44, 49]
+            else
+              [0, 1, 2, 3, 4, 5, 6, 17, 21, 23, 26, 28, 32, 34, 36, 37, 39, 42, 43, 46, 47, 49]
+      else
+        if i < 34 then
+          if i < 32 then
+            [0, 1, 2, 3, 4, 5, 6, 17, 26, 29, 32, 34, 37, 38, 39, 41, 42, 44, 45, 46, 47, 49]
+          else
+            if i < 33 then
+              [7, 8, 9, 10, 11, 12, 15, 16, 18, 20, 21, 22, 24, 27, 28, 30, 31, 33, 35, 44, 48, 49]
+            else
+              [0, 1, 3, 5, 6, 17, 21, 23, 26, 29, 32, 36, 37, 38, 39, 42, 43, 45, 46, 47, 48, 49]
+        else
+          if i < 35 then
+            [7, 8, 9, 10, 12, 13, 14, 18, 19, 20, 22, 24, 25, 27, 28, 30, 31, 35, 40, 44, 47, 48]
+          else
+            if i < 36 then
+              [0, 2, 4, 6, 17, 21, 23, 26, 29, 32, 34, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 49]
+            else
+              [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 19, 20, 23, 24, 25, 27, 30, 33, 35, 44, 45, 49]
+    else
+      if i < 43 then
+        if i < 40 then
+          if i < 38 then
+            [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 24, 30, 31, 33, 35, 38, 40, 44, 48, 49]
+          else
+            if i < 39 then
+              [7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 22, 24, 25, 27, 28, 31, 33, 37, 47]
+            else
+              [7, 8, 9, 11, 12, 13, 14, 18, 19, 20, 22, 27, 28, 30, 31, 33, 35, 41, 44, 45, 48, 49]
+        else
+          if i < 41 then
+            [8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 22, 24, 25, 28, 34, 35, 37, 44, 46, 48]
+          else
+            if i < 42 then
+              [7, 8, 9, 10, 11, 13, 15, 16, 18, 20, 22, 24, 25, 27, 28, 29, 31, 35, 39, 44, 48, 49]
+            else
+              [7, 9, 10, 12, 13, 14, 15, 16, 20, 22, 24, 26, 27, 28, 30, 31, 33, 35, 43, 44, 47, 48]
+      else
+        if i < 46 then
+          if i < 44 then
+            [7, 8, 9, 12, 13, 14, 15, 16, 19, 20, 22, 25, 27, 28, 30, 33, 35, 42, 44, 45, 46, 49]
+          else
+            if i < 45 then
+              [1, 4, 5, 6, 17, 21, 23, 29, 31, 32, 34, 35, 36, 37, 39, 40, 41, 42, 43, 45, 47, 48]
+            else
+              [10, 11, 12, 13, 14, 15, 18, 19, 20, 22, 25, 27, 28, 31, 33, 35, 36, 39, 43, 44, 46, 48]
+        else
+          if i < 48 then
+            if i < 47 then
+              [7, 8, 9, 11, 13, 14, 18, 19, 22, 24, 25, 27, 30, 31, 33, 35, 40, 43, 45, 47, 48, 49]
+            else
+              [10, 11, 12, 13, 14, 16, 18, 19, 20, 22, 24, 27, 30, 31, 33, 34, 38, 42, 44, 46, 48, 49]
+          else
+            if i < 49 then
+              [2, 3, 4, 5, 6, 21, 23, 24, 25, 27, 32, 33, 34, 37, 39, 40, 41, 42, 44, 45, 46, 47]
+            else
+              [15, 16, 18, 19, 20, 22, 25, 26, 28, 29, 30, 31, 32, 33, 35, 36, 37, 39, 41, 43, 46, 47]
+
+private def ce50r22Td (i : ℕ) : ℕ :=
+  if i < 25 then
+    if i < 12 then
+      if i < 6 then
+        if i < 3 then
+          (if i < 1 then 1 else (if i < 2 then 2 else 4))
+        else
+          (if i < 4 then 5 else (if i < 5 then 6 else 7))
+      else
+        if i < 9 then
+          (if i < 7 then 8 else (if i < 8 then 9 else 10))
+        else
+          (if i < 10 then 11 else (if i < 11 then 12 else 13))
+    else
+      if i < 18 then
+        if i < 15 then
+          (if i < 13 then 14 else (if i < 14 then 15 else 16))
+        else
+          (if i < 16 then 17 else (if i < 17 then 18 else 19))
+      else
+        if i < 21 then
+          (if i < 19 then 20 else (if i < 20 then 21 else 22))
+        else
+          (if i < 23 then (if i < 22 then 23 else 24) else (if i < 24 then 25 else 26))
+  else
+    if i < 37 then
+      if i < 31 then
+        if i < 28 then
+          (if i < 26 then 27 else (if i < 27 then 28 else 29))
+        else
+          (if i < 29 then 30 else (if i < 30 then 31 else 32))
+      else
+        if i < 34 then
+          (if i < 32 then 33 else (if i < 33 then 34 else 35))
+        else
+          (if i < 35 then 37 else (if i < 36 then 39 else 40))
+    else
+      if i < 43 then
+        if i < 40 then
+          (if i < 38 then 42 else (if i < 39 then 44 else 45))
+        else
+          (if i < 41 then 47 else (if i < 42 then 48 else 52))
+      else
+        if i < 46 then
+          (if i < 44 then 54 else (if i < 45 then 56 else 60))
+        else
+          (if i < 48 then (if i < 47 then 63 else 67) else (if i < 49 then 76 else 97))
+
+private def ce50r22Parent (i : ℕ) : ℕ :=
+  if i < 25 then
+    if i < 12 then
+      if i < 6 then
+        if i < 3 then
+          (if i < 1 then 0 else (if i < 2 then 7 else 7))
+        else
+          (if i < 4 then 7 else (if i < 5 then 7 else 7))
+      else
+        if i < 9 then
+          (if i < 7 then 7 else (if i < 8 then 0 else 0))
+        else
+          (if i < 10 then 0 else (if i < 11 then 0 else 0))
+    else
+      if i < 18 then
+        if i < 15 then
+          (if i < 13 then 0 else (if i < 14 then 0 else 0))
+        else
+          (if i < 16 then 0 else (if i < 17 then 0 else 7))
+      else
+        if i < 21 then
+          (if i < 19 then 0 else (if i < 20 then 0 else 0))
+        else
+          (if i < 23 then (if i < 22 then 7 else 0) else (if i < 24 then 7 else 0))
+  else
+    if i < 37 then
+      if i < 31 then
+        if i < 28 then
+          (if i < 26 then 0 else (if i < 27 then 7 else 0))
+        else
+          (if i < 29 then 0 else (if i < 30 then 7 else 0))
+      else
+        if i < 34 then
+          (if i < 32 then 0 else (if i < 33 then 7 else 0))
+        else
+          (if i < 35 then 7 else (if i < 36 then 0 else 7))
+    else
+      if i < 43 then
+        if i < 40 then
+          (if i < 38 then 7 else (if i < 39 then 7 else 7))
+        else
+          (if i < 41 then 8 else (if i < 42 then 7 else 7))
+      else
+        if i < 46 then
+          (if i < 44 then 7 else (if i < 45 then 31 else 10))
+        else
+          (if i < 48 then (if i < 47 then 7 else 10) else (if i < 49 then 24 else 15))
+
+private def ce50r22Dist (i : ℕ) : ℕ :=
+  if i < 25 then
+    if i < 12 then
+      if i < 6 then
+        if i < 3 then
+          (if i < 1 then 0 else (if i < 2 then 2 else 2))
+        else
+          (if i < 4 then 2 else (if i < 5 then 2 else 2))
+      else
+        if i < 9 then
+          (if i < 7 then 2 else (if i < 8 then 1 else 1))
+        else
+          (if i < 10 then 1 else (if i < 11 then 1 else 1))
+    else
+      if i < 18 then
+        if i < 15 then
+          (if i < 13 then 1 else (if i < 14 then 1 else 1))
+        else
+          (if i < 16 then 1 else (if i < 17 then 1 else 2))
+      else
+        if i < 21 then
+          (if i < 19 then 1 else (if i < 20 then 1 else 1))
+        else
+          (if i < 23 then (if i < 22 then 2 else 1) else (if i < 24 then 2 else 1))
+  else
+    if i < 37 then
+      if i < 31 then
+        if i < 28 then
+          (if i < 26 then 1 else (if i < 27 then 2 else 1))
+        else
+          (if i < 29 then 1 else (if i < 30 then 2 else 1))
+      else
+        if i < 34 then
+          (if i < 32 then 1 else (if i < 33 then 2 else 1))
+        else
+          (if i < 35 then 2 else (if i < 36 then 1 else 2))
+    else
+      if i < 43 then
+        if i < 40 then
+          (if i < 38 then 2 else (if i < 39 then 2 else 2))
+        else
+          (if i < 41 then 2 else (if i < 42 then 2 else 2))
+      else
+        if i < 46 then
+          (if i < 44 then 2 else (if i < 45 then 2 else 2))
+        else
+          (if i < 48 then (if i < 47 then 2 else 2) else (if i < 49 then 2 else 2))
+
+private theorem ce50r22_check :
+    checkMaskGraph 50 22 ce50r22Mask ce50r22Nbrs ce50r22Td ce50r22Parent ce50r22Dist = true := rfl
+
+private theorem ce50r22_td_sum : sumFinAux ce50r22Td 50 = 1494 := rfl
+
+/-- Connected 22-regular K₃-irregular graph on 50 vertices (|E| = 550, T = 498, T - |E| = -52). -/
+def ce50r22Graph : SimpleGraph (Fin 50) where
+  Adj u v := Nat.testBit (ce50r22Mask u.val) v.val = true
+  symm := (maskSimpleGraph ce50r22Mask ce50r22Nbrs ce50r22Td ce50r22Parent ce50r22Dist ce50r22_check).symm
+  loopless := (maskSimpleGraph ce50r22Mask ce50r22Nbrs ce50r22Td ce50r22Parent ce50r22Dist ce50r22_check).loopless
+
+instance ce50r22Graph_decAdj : DecidableRel ce50r22Graph.Adj :=
+  fun u v => inferInstanceAs (Decidable (Nat.testBit (ce50r22Mask u.val) v.val = true))
+
+private theorem ce50r22_props :
+    ce50r22Graph.Connected ∧
+    ce50r22Graph.IsRegularOfDegree 22 ∧
+    (∀ v : Fin 50, triangleDegree ce50r22Graph v = ce50r22Td v.val) ∧
+    IsK3Irregular ce50r22Graph ∧
+    2 * ce50r22Graph.edgeFinset.card = 50 * 22 ∧
+    3 * (ce50r22Graph.cliqueFinset 3).card = 1494 :=
+  maskSimpleGraph_props (by omega : 0 < 50) ce50r22Graph ce50r22Mask ce50r22Nbrs ce50r22Td
+    ce50r22Parent ce50r22Dist (fun _ _ => Iff.rfl) ce50r22_check ce50r22_td_sum
+
+theorem ce50r22_connected : ce50r22Graph.Connected := ce50r22_props.1
+theorem ce50r22_regular : ce50r22Graph.IsRegularOfDegree 22 := ce50r22_props.2.1
+theorem ce50r22_triangleDegree (v : Fin 50) : triangleDegree ce50r22Graph v = ce50r22Td v.val :=
+  ce50r22_props.2.2.1 v
+theorem ce50r22_k3Irregular : IsK3Irregular ce50r22Graph := ce50r22_props.2.2.2.1
+theorem ce50r22_card_edges : ce50r22Graph.edgeFinset.card = 550 := by
+  have := ce50r22_props.2.2.2.2.1; omega
+theorem ce50r22_card_triangles : (ce50r22Graph.cliqueFinset 3).card = 498 := by
+  have := ce50r22_props.2.2.2.2.2; omega
+
+theorem ce50r22_triangles_strict_lt_edges :
+    (ce50r22Graph.cliqueFinset 3).card < ce50r22Graph.edgeFinset.card := by
+  rw [ce50r22_card_triangles, ce50r22_card_edges]; omega
+
 /-! ### Main Packaged Theorems -/
 
-/-- **Main Theorem 1 (Strong refutation of Hak–Kozerenko–Serdiuk Open Problem 2):**
-There exists a connected `9`-regular `K₃`-irregular graph on `24` vertices with `108` edges
-and strictly fewer triangles (`100 < 108`). -/
-theorem refutation_hak_open_problem_2 :
-    ∃ (n r : ℕ) (G : SimpleGraph (Fin n)) (_ : DecidableRel G.Adj),
-      G.Connected ∧ G.IsRegularOfDegree r ∧ IsK3Irregular G ∧
-      (G.cliqueFinset 3).card < G.edgeFinset.card :=
-  ⟨24, 9, ce24r9Graph, ce24r9Graph_decAdj, ce24r9_connected, ce24r9_regular,
-   ce24r9_k3Irregular, ce24r9_triangles_strict_lt_edges⟩
+/-- Shorthand stating that there exists a connected `r`-regular `K₃`-irregular graph on `Fin n`
+with exactly `E` edges and `T` triangles. -/
+def HasConnectedWitness (n r E T : ℕ) : Prop :=
+  ∃ (G : SimpleGraph (Fin n)) (_ : DecidableRel G.Adj),
+    G.Connected ∧ G.IsRegularOfDegree r ∧ IsK3Irregular G ∧
+    G.edgeFinset.card = E ∧ (G.cliqueFinset 3).card = T
 
-/-- Negation of Question 2 (`∀ regular K₃-irregular G, T(G) > |E(G)|`). -/
+/-- **Counterexample at `(n, r) = (24, 9)` (Question 2 of `arXiv:2507.18776v2`, Section 8):**
+There exists a connected `9`-regular `K₃`-irregular graph on `24` vertices with `108` edges,
+`100` triangles (`100 < 108`), and consecutive `K₃`-degrees `1, 2, …, 24`. -/
+theorem counterexample_24_9 :
+    ∃ (G : SimpleGraph (Fin 24)) (_ : DecidableRel G.Adj),
+      G.Connected ∧ G.IsRegularOfDegree 9 ∧ IsK3Irregular G ∧
+      G.edgeFinset.card = 108 ∧ (G.cliqueFinset 3).card = 100 ∧
+      (G.cliqueFinset 3).card < G.edgeFinset.card ∧
+      (∀ v : Fin 24, triangleDegree G v = v.val + 1) :=
+  ⟨ce24r9Graph, ce24r9Graph_decAdj, ce24r9_connected, ce24r9_regular, ce24r9_k3Irregular,
+   ce24r9_card_edges, ce24r9_card_triangles, ce24r9_triangles_strict_lt_edges,
+   ce24r9_triangleDegree_eq_add⟩
+
+/-- Negative answer to Question 2 (`∀ nontrivial connected regular K₃-irregular G, T(G) > |E(G)|`),
+explicitly restricted to nontrivial graphs (`2 ≤ n`). -/
 theorem not_always_triangles_gt_edges :
     ¬ (∀ (n r : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-        G.Connected → G.IsRegularOfDegree r → IsK3Irregular G →
+        2 ≤ n → G.Connected → G.IsRegularOfDegree r → IsK3Irregular G →
         G.edgeFinset.card < (G.cliqueFinset 3).card) := by
   intro hall
-  have h := hall 24 9 ce24r9Graph ce24r9_connected ce24r9_regular ce24r9_k3Irregular
+  have h := hall 24 9 ce24r9Graph (by omega) ce24r9_connected ce24r9_regular ce24r9_k3Irregular
   have hlt := ce24r9_triangles_strict_lt_edges
   omega
 
-/-- Negation of even the weaker inequality `T(G) ≥ |E(G)|`. -/
+/-- Negative answer even to the weaker inequality `T(G) ≥ |E(G)|` on nontrivial graphs (`2 ≤ n`). -/
 theorem not_always_triangles_ge_edges :
     ¬ (∀ (n r : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-        G.Connected → G.IsRegularOfDegree r → IsK3Irregular G →
+        2 ≤ n → G.Connected → G.IsRegularOfDegree r → IsK3Irregular G →
         G.edgeFinset.card ≤ (G.cliqueFinset 3).card) := by
   intro hall
-  have h := hall 24 9 ce24r9Graph ce24r9_connected ce24r9_regular ce24r9_k3Irregular
+  have h := hall 24 9 ce24r9Graph (by omega) ce24r9_connected ce24r9_regular ce24r9_k3Irregular
   have hlt := ce24r9_triangles_strict_lt_edges
   omega
 
-/-- **Main Theorem 2 (Resolution of the `n = 22, r = 9` open problem of arXiv:2609.37978):**
-There exists a connected `9`-regular `K₃`-irregular graph on `22` vertices (`|E| = T = 99`),
-and its complement is a connected `12`-regular `K₃`-irregular graph on `22` vertices
-(`|E| = 132, T = 253`). -/
-theorem exists_22_9_and_22_12_regular_k3Irregular :
-    (∃ (G : SimpleGraph (Fin 22)) (_ : DecidableRel G.Adj),
-      G.Connected ∧ G.IsRegularOfDegree 9 ∧ IsK3Irregular G ∧
-      G.edgeFinset.card = 99 ∧ (G.cliqueFinset 3).card = 99) ∧
-    (∃ (H : SimpleGraph (Fin 22)) (_ : DecidableRel H.Adj),
-      H.Connected ∧ H.IsRegularOfDegree 12 ∧ IsK3Irregular H ∧
-      H.edgeFinset.card = 132 ∧ (H.cliqueFinset 3).card = 253) :=
-  ⟨⟨n22r9Graph, n22r9Graph_decAdj, n22r9_connected, n22r9_regular, n22r9_k3Irregular,
-    n22r9_card_edges, n22r9_card_triangles⟩,
-   ⟨n22r9Graphᶜ, inferInstance, n22r9_compl_connected, n22r9_compl_regular, n22r9_compl_k3Irregular,
-    n22r9_compl_card_edges, n22r9_compl_card_triangles⟩⟩
+/-- **Strict counterexamples across all 13 regularities `r ∈ {9, 10, …, 20} ∪ {22}`:**
+For every `r` in this set, there exists a nontrivial connected `r`-regular `K₃`-irregular graph
+with strictly fewer triangles than edges (`T(G) < |E(G)|`). -/
+theorem strict_counterexamples_regularities_9_to_20_and_22 :
+    ∀ r ∈ ({9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22} : Finset ℕ),
+      ∃ (n : ℕ) (G : SimpleGraph (Fin n)) (_ : DecidableRel G.Adj),
+        2 ≤ n ∧ G.Connected ∧ G.IsRegularOfDegree r ∧ IsK3Irregular G ∧
+        (G.cliqueFinset 3).card < G.edgeFinset.card := by
+  intro r hr
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact ⟨24, ce24r9Graph, ce24r9Graph_decAdj, by omega, ce24r9_connected, ce24r9_regular, ce24r9_k3Irregular, ce24r9_triangles_strict_lt_edges⟩
+  · exact ⟨24, ce24r10Graph, ce24r10Graph_decAdj, by omega, ce24r10_connected, ce24r10_regular, ce24r10_k3Irregular, ce24r10_triangles_strict_lt_edges⟩
+  · exact ⟨28, ce28r11Graph, ce28r11Graph_decAdj, by omega, ce28r11_connected, ce28r11_regular, ce28r11_k3Irregular, ce28r11_triangles_strict_lt_edges⟩
+  · exact ⟨28, ce28r12Graph, ce28r12Graph_decAdj, by omega, ce28r12_connected, ce28r12_regular, ce28r12_k3Irregular, ce28r12_triangles_strict_lt_edges⟩
+  · exact ⟨32, ce32r13Graph, ce32r13Graph_decAdj, by omega, ce32r13_connected, ce32r13_regular, ce32r13_k3Irregular, ce32r13_triangles_strict_lt_edges⟩
+  · exact ⟨34, ce34r14Graph, ce34r14Graph_decAdj, by omega, ce34r14_connected, ce34r14_regular, ce34r14_k3Irregular, ce34r14_triangles_strict_lt_edges⟩
+  · exact ⟨36, ce36r15Graph, ce36r15Graph_decAdj, by omega, ce36r15_connected, ce36r15_regular, ce36r15_k3Irregular, ce36r15_triangles_strict_lt_edges⟩
+  · exact ⟨38, ce38r16Graph, ce38r16Graph_decAdj, by omega, ce38r16_connected, ce38r16_regular, ce38r16_k3Irregular, ce38r16_triangles_strict_lt_edges⟩
+  · exact ⟨40, ce40r17Graph, ce40r17Graph_decAdj, by omega, ce40r17_connected, ce40r17_regular, ce40r17_k3Irregular, ce40r17_triangles_strict_lt_edges⟩
+  · exact ⟨42, ce42r18Graph, ce42r18Graph_decAdj, by omega, ce42r18_connected, ce42r18_regular, ce42r18_k3Irregular, ce42r18_triangles_strict_lt_edges⟩
+  · exact ⟨44, ce44r19Graph, ce44r19Graph_decAdj, by omega, ce44r19_connected, ce44r19_regular, ce44r19_k3Irregular, ce44r19_triangles_strict_lt_edges⟩
+  · exact ⟨46, ce46r20Graph, ce46r20Graph_decAdj, by omega, ce46r20_connected, ce46r20_regular, ce46r20_k3Irregular, ce46r20_triangles_strict_lt_edges⟩
+  · exact ⟨50, ce50r22Graph, ce50r22Graph_decAdj, by omega, ce50r22_connected, ce50r22_regular, ce50r22_k3Irregular, ce50r22_triangles_strict_lt_edges⟩
 
-/-- **Main Theorem 3 (Lowest ratio `T/|E| = 63/76 < 0.83` and largest gap `T - |E| = -70`):** -/
+/-- **All 19 connected regular `K₃`-irregular witnesses of Table 2** with exact `(n, r, |E|, T)`. -/
+theorem all_nineteen_witnesses :
+    HasConnectedWitness 22 9 99 99 ∧
+    HasConnectedWitness 24 9 108 100 ∧
+    HasConnectedWitness 23 10 115 115 ∧
+    HasConnectedWitness 24 10 120 108 ∧
+    HasConnectedWitness 26 10 130 127 ∧
+    HasConnectedWitness 28 11 154 150 ∧
+    HasConnectedWitness 28 12 168 164 ∧
+    HasConnectedWitness 32 13 208 190 ∧
+    HasConnectedWitness 32 14 224 198 ∧
+    HasConnectedWitness 34 14 238 202 ∧
+    HasConnectedWitness 36 15 270 224 ∧
+    HasConnectedWitness 38 16 304 252 ∧
+    HasConnectedWitness 40 17 340 287 ∧
+    HasConnectedWitness 42 18 378 318 ∧
+    HasConnectedWitness 44 19 418 355 ∧
+    HasConnectedWitness 44 20 440 391 ∧
+    HasConnectedWitness 46 20 460 390 ∧
+    HasConnectedWitness 48 20 480 412 ∧
+    HasConnectedWitness 50 22 550 498 :=
+  ⟨⟨n22r9Graph, n22r9Graph_decAdj, n22r9_connected, n22r9_regular, n22r9_k3Irregular, n22r9_card_edges, n22r9_card_triangles⟩,
+   ⟨⟨ce24r9Graph, ce24r9Graph_decAdj, ce24r9_connected, ce24r9_regular, ce24r9_k3Irregular, ce24r9_card_edges, ce24r9_card_triangles⟩,
+   ⟨⟨n23r10Graph, n23r10Graph_decAdj, n23r10_connected, n23r10_regular, n23r10_k3Irregular, n23r10_card_edges, n23r10_card_triangles⟩,
+   ⟨⟨ce24r10Graph, ce24r10Graph_decAdj, ce24r10_connected, ce24r10_regular, ce24r10_k3Irregular, ce24r10_card_edges, ce24r10_card_triangles⟩,
+   ⟨⟨ce26r10Graph, ce26r10Graph_decAdj, ce26r10_connected, ce26r10_regular, ce26r10_k3Irregular, ce26r10_card_edges, ce26r10_card_triangles⟩,
+   ⟨⟨ce28r11Graph, ce28r11Graph_decAdj, ce28r11_connected, ce28r11_regular, ce28r11_k3Irregular, ce28r11_card_edges, ce28r11_card_triangles⟩,
+   ⟨⟨ce28r12Graph, ce28r12Graph_decAdj, ce28r12_connected, ce28r12_regular, ce28r12_k3Irregular, ce28r12_card_edges, ce28r12_card_triangles⟩,
+   ⟨⟨ce32r13Graph, ce32r13Graph_decAdj, ce32r13_connected, ce32r13_regular, ce32r13_k3Irregular, ce32r13_card_edges, ce32r13_card_triangles⟩,
+   ⟨⟨ce32r14Graph, ce32r14Graph_decAdj, ce32r14_connected, ce32r14_regular, ce32r14_k3Irregular, ce32r14_card_edges, ce32r14_card_triangles⟩,
+   ⟨⟨ce34r14Graph, ce34r14Graph_decAdj, ce34r14_connected, ce34r14_regular, ce34r14_k3Irregular, ce34r14_card_edges, ce34r14_card_triangles⟩,
+   ⟨⟨ce36r15Graph, ce36r15Graph_decAdj, ce36r15_connected, ce36r15_regular, ce36r15_k3Irregular, ce36r15_card_edges, ce36r15_card_triangles⟩,
+   ⟨⟨ce38r16Graph, ce38r16Graph_decAdj, ce38r16_connected, ce38r16_regular, ce38r16_k3Irregular, ce38r16_card_edges, ce38r16_card_triangles⟩,
+   ⟨⟨ce40r17Graph, ce40r17Graph_decAdj, ce40r17_connected, ce40r17_regular, ce40r17_k3Irregular, ce40r17_card_edges, ce40r17_card_triangles⟩,
+   ⟨⟨ce42r18Graph, ce42r18Graph_decAdj, ce42r18_connected, ce42r18_regular, ce42r18_k3Irregular, ce42r18_card_edges, ce42r18_card_triangles⟩,
+   ⟨⟨ce44r19Graph, ce44r19Graph_decAdj, ce44r19_connected, ce44r19_regular, ce44r19_k3Irregular, ce44r19_card_edges, ce44r19_card_triangles⟩,
+   ⟨⟨ce44r20Graph, ce44r20Graph_decAdj, ce44r20_connected, ce44r20_regular, ce44r20_k3Irregular, ce44r20_card_edges, ce44r20_card_triangles⟩,
+   ⟨⟨ce46r20Graph, ce46r20Graph_decAdj, ce46r20_connected, ce46r20_regular, ce46r20_k3Irregular, ce46r20_card_edges, ce46r20_card_triangles⟩,
+   ⟨⟨ce48r20Graph, ce48r20Graph_decAdj, ce48r20_connected, ce48r20_regular, ce48r20_k3Irregular, ce48r20_card_edges, ce48r20_card_triangles⟩,
+   ⟨ce50r22Graph, ce50r22Graph_decAdj, ce50r22_connected, ce50r22_regular, ce50r22_k3Irregular, ce50r22_card_edges, ce50r22_card_triangles⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
+
+/-- **Resolution of the `n = 22, r = 9` case of `arXiv:2609.37978v3`, Section 5:**
+There exists a single connected `9`-regular `K₃`-irregular graph `G` on `22` vertices
+(`|E| = T = 99`, `K₃`-degrees `v + 3`) whose complement `Gᶜ` is a connected `12`-regular
+`K₃`-irregular graph (`|E| = 132, T = 253`, `K₃`-degrees `45 - v`). -/
+theorem exists_22_9_with_12_regular_complement :
+    ∃ (G : SimpleGraph (Fin 22)) (_ : DecidableRel G.Adj),
+      G.Connected ∧ G.IsRegularOfDegree 9 ∧ IsK3Irregular G ∧
+      G.edgeFinset.card = 99 ∧ (G.cliqueFinset 3).card = 99 ∧
+      (∀ v : Fin 22, triangleDegree G v = v.val + 3) ∧
+      Gᶜ.Connected ∧ Gᶜ.IsRegularOfDegree 12 ∧ IsK3Irregular Gᶜ ∧
+      Gᶜ.edgeFinset.card = 132 ∧ (Gᶜ.cliqueFinset 3).card = 253 ∧
+      (∀ v : Fin 22, triangleDegree Gᶜ v = 45 - v.val) :=
+  ⟨n22r9Graph, n22r9Graph_decAdj,
+   n22r9_connected, n22r9_regular, n22r9_k3Irregular,
+   n22r9_card_edges, n22r9_card_triangles, n22r9_triangleDegree_eq_add,
+   n22r9_compl_connected, n22r9_compl_regular, n22r9_compl_k3Irregular,
+   n22r9_compl_card_edges, n22r9_compl_card_triangles, n22r9_compl_triangleDegree_eq_sub⟩
+
 theorem ce38r16_ratio_lt_83_pct :
     100 * (ce38r16Graph.cliqueFinset 3).card < 83 * ce38r16Graph.edgeFinset.card := by
   have h1 := ce38r16_card_triangles; have h2 := ce38r16_card_edges; omega
@@ -2116,25 +6194,50 @@ theorem ce46r20_deficit_eq_70 :
     (ce46r20Graph.cliqueFinset 3).card + 70 = ce46r20Graph.edgeFinset.card := by
   have h1 := ce46r20_card_triangles; have h2 := ce46r20_card_edges; omega
 
-theorem exists_low_ratio_and_large_deficit :
+/-- **Highlighted small-regularity properties:**
+- `(24, 10)`: `|E| = 120, T = 108` (`T/|E| = 9/10`), consecutive `K₃`-degrees `v + 2`;
+- `(23, 10)`: `|E| = T = 115`, consecutive `K₃`-degrees `v + 4`;
+- `(38, 16)`: `|E| = 304, T = 252` (`T/|E| = 63/76 < 0.83`);
+- `(46, 20)`: `|E| = 460, T = 390` (`T - |E| = -70`);
+- `(48, 20)`: `|E| = 480, T = 412`, containing a triangle-free vertex (`t(v) = 0`). -/
+theorem exists_highlighted_witnesses :
+    (∃ (G : SimpleGraph (Fin 24)) (_ : DecidableRel G.Adj),
+      G.Connected ∧ G.IsRegularOfDegree 10 ∧ IsK3Irregular G ∧
+      G.edgeFinset.card = 120 ∧ (G.cliqueFinset 3).card = 108 ∧
+      (∀ v : Fin 24, triangleDegree G v = v.val + 2)) ∧
+    (∃ (G : SimpleGraph (Fin 23)) (_ : DecidableRel G.Adj),
+      G.Connected ∧ G.IsRegularOfDegree 10 ∧ IsK3Irregular G ∧
+      G.edgeFinset.card = 115 ∧ (G.cliqueFinset 3).card = 115 ∧
+      (∀ v : Fin 23, triangleDegree G v = v.val + 4)) ∧
     (∃ (G : SimpleGraph (Fin 38)) (_ : DecidableRel G.Adj),
       G.Connected ∧ G.IsRegularOfDegree 16 ∧ IsK3Irregular G ∧
       G.edgeFinset.card = 304 ∧ (G.cliqueFinset 3).card = 252 ∧
       100 * (G.cliqueFinset 3).card < 83 * G.edgeFinset.card) ∧
-    (∃ (H : SimpleGraph (Fin 46)) (_ : DecidableRel H.Adj),
-      H.Connected ∧ H.IsRegularOfDegree 20 ∧ IsK3Irregular H ∧
-      H.edgeFinset.card = 460 ∧ (H.cliqueFinset 3).card = 390 ∧
-      (H.cliqueFinset 3).card + 70 = H.edgeFinset.card) :=
-  ⟨⟨ce38r16Graph, ce38r16Graph_decAdj, ce38r16_connected, ce38r16_regular, ce38r16_k3Irregular,
+    (∃ (G : SimpleGraph (Fin 46)) (_ : DecidableRel G.Adj),
+      G.Connected ∧ G.IsRegularOfDegree 20 ∧ IsK3Irregular G ∧
+      G.edgeFinset.card = 460 ∧ (G.cliqueFinset 3).card = 390 ∧
+      (G.cliqueFinset 3).card + 70 = G.edgeFinset.card) ∧
+    (∃ (G : SimpleGraph (Fin 48)) (_ : DecidableRel G.Adj),
+      G.Connected ∧ G.IsRegularOfDegree 20 ∧ IsK3Irregular G ∧
+      G.edgeFinset.card = 480 ∧ (G.cliqueFinset 3).card = 412 ∧
+      ∃ v : Fin 48, triangleDegree G v = 0) :=
+  ⟨⟨ce24r10Graph, ce24r10Graph_decAdj, ce24r10_connected, ce24r10_regular, ce24r10_k3Irregular,
+    ce24r10_card_edges, ce24r10_card_triangles, ce24r10_triangleDegree_eq_add⟩,
+   ⟨n23r10Graph, n23r10Graph_decAdj, n23r10_connected, n23r10_regular, n23r10_k3Irregular,
+    n23r10_card_edges, n23r10_card_triangles, n23r10_triangleDegree_eq_add⟩,
+   ⟨ce38r16Graph, ce38r16Graph_decAdj, ce38r16_connected, ce38r16_regular, ce38r16_k3Irregular,
     ce38r16_card_edges, ce38r16_card_triangles, ce38r16_ratio_lt_83_pct⟩,
    ⟨ce46r20Graph, ce46r20Graph_decAdj, ce46r20_connected, ce46r20_regular, ce46r20_k3Irregular,
-    ce46r20_card_edges, ce46r20_card_triangles, ce46r20_deficit_eq_70⟩⟩
+    ce46r20_card_edges, ce46r20_card_triangles, ce46r20_deficit_eq_70⟩,
+   ⟨ce48r20Graph, ce48r20Graph_decAdj, ce48r20_connected, ce48r20_regular, ce48r20_k3Irregular,
+    ce48r20_card_edges, ce48r20_card_triangles, ce48r20_has_triangle_free_vertex⟩⟩
 
-#print axioms refutation_hak_open_problem_2
+#print axioms counterexample_24_9
 #print axioms not_always_triangles_gt_edges
 #print axioms not_always_triangles_ge_edges
-#print axioms exists_22_9_and_22_12_regular_k3Irregular
-#print axioms exists_low_ratio_and_large_deficit
-#print axioms ce24r10_triangles_strict_lt_edges
+#print axioms strict_counterexamples_regularities_9_to_20_and_22
+#print axioms all_nineteen_witnesses
+#print axioms exists_22_9_with_12_regular_complement
+#print axioms exists_highlighted_witnesses
 
 end RegularK3Irregular
