@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Verify all 19 witnesses, symbolic certificate, 145x145 A^3/2 test, and G_0 (n=82,993)
+      - name: Verify all 24 witnesses, balanced symbolic certificate, full-matrix A^3/2 tests, and G_0/G_1
         run: python3 verify_k3.py
 
       - name: Tokenized Lean hygiene audit (no sorry/admit/axiom/native_decide/unsafe/set_option/...)
@@ -89,7 +89,7 @@ jobs:
       - name: Fetch prebuilt Mathlib cache
         run: lake exe cache get
 
-      - name: Build all Lean 4 targets (--wfail) and verify all 16 axiom signatures
+      - name: Build all Lean 4 targets (--wfail) and verify all 17 axiom signatures
         run: |
           set -o pipefail
           # Build sequentially to keep peak RAM well under runner limits
@@ -98,7 +98,7 @@ jobs:
             lake build --wfail RefutationOpenProblem2
             lake build --wfail InfiniteFamily
           } 2>&1 | tee lean_build.log
-          # Confirm all 16 exported theorems depend ONLY on standard Lean axioms
+          # Confirm all 17 exported theorems depend ONLY on standard Lean axioms
           # (Lake may wrap long axiom lists across multiple lines)
           python3 - <<'EOF'
           import pathlib, re
@@ -113,11 +113,12 @@ jobs:
               "RegularK3Irregular.counterexample_24_9",
               "RegularK3Irregular.not_always_triangles_gt_edges",
               "RegularK3Irregular.not_always_triangles_ge_edges",
-              "RegularK3Irregular.strict_counterexamples_regularities_9_to_20_and_22",
-              "RegularK3Irregular.all_nineteen_witnesses",
+              "RegularK3Irregular.strict_counterexamples_regularities_9_to_25",
+              "RegularK3Irregular.all_twentyfour_witnesses",
               "RegularK3Irregular.exists_22_9_with_12_regular_complement",
               "RegularK3Irregular.exists_highlighted_witnesses",
               "RegularK3Irregular.infinite_family_strict_ratio",
+              "RegularK3Irregular.infinitely_many_odd_and_even_regularities",
               "RegularK3Irregular.infinitely_many_counterexamples",
               "RegularK3Irregular.unbounded_edge_triangle_deficit",
           }

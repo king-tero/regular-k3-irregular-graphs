@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Standalone Python 3 (stdlib-only) independent verifier for:
-  1. All 19 concrete regular K_3-irregular witnesses in `witnesses.json`:
-     - Exact count (19) and strict T < |E| regularities {9..20, 22};
+  1. All 24 concrete regular K_3-irregular witnesses in `witnesses.json`:
+     - Exact count (24) and all 17 consecutive strict T < |E| regularities 9 <= r <= 25;
      - Strict McKay graph6 decoding (rejecting invalid lengths, out-of-range
        bytes, nonzero padding bits, and trailing garbage) matching edge lists;
      - Simplicity, r-regularity, exact |E| = n*r/2;
@@ -17,35 +17,34 @@ Standalone Python 3 (stdlib-only) independent verifier for:
      - Explicit construction of every complement graph G^c (not formula-only),
        verifying regularity, |E|, T, sorted K_3-degrees, connectivity, and
        exact diameter (plus t_bar(v) = 45 - v for G_{22,9}).
-  2. Exact symbolic verification of `infinite_family_cert.json` for ALL odd
-     tau = 2s + 1 >= 1 (s >= 0, k = 1729 * tau), including recomputation and
-     equality assertions on every stored summary field (`sorted_blocks`,
-     `min_cell_sl`, `max_vu`, `max_ef`, `sd2L`, `sd2R`, `sigX1..sigY2`, `k0`,
-     `E_quad`, `E_lin`, `T_quad`, `T_lin`, `ratio_num`, `ratio_den`, `z_info`).
-  3. Exact 145x145 full-matrix (A^3)_{uu}/2 sanity test of Lemma 4.1 (zero-
-     overlap linear reduction) + Lemma 4.2 (offset running-sum matrix) + the
-     q-split construction using the exact base graphs H_L^(0), H_R^(0).
-  4. Full concrete construction of all 306 cells and all 82,993 vertex
-     K_3-degrees of the smallest infinite-family graph G_0 (s = 0, k = 1729),
+  2. Exact symbolic verification of the balanced certificate `infinite_family_cert.json`
+     (`BAL_m25_del6_e17_442_475`) for ALL s >= 0 (t = s + 1 >= 1, k = 14555 * t,
+     covering BOTH odd and even regularities r = 276545 * t), including recomputation
+     and equality assertions on every stored summary field.
+  3. Exact full-matrix (A^3)_{uu}/2 sanity tests of the zero-overlap linear reduction
+     and running-sum matrix lemma at BOTH odd k = 3 (150x150) and even k = 4 (200x200),
+     using the exact base bipartite graphs H_L^(0), H_R^(0).
+  4. Full concrete construction of all 325 cells and all vertex K_3-degrees of BOTH
+     the first odd-regular member G_0 (s = 0, k = 14,555, n = 727,750, r = 276,545)
+     AND the first even-regular member G_1 (s = 1, k = 29,110, n = 1,455,500, r = 553,090),
      confirming every row sum, column sum, weighted sum, T, |E|, and pairwise
-     distinctness of all 82,993 values.
+     distinctness of all 727,750 and 1,455,500 K_3-degrees respectively.
 """
 from collections import deque
 from fractions import Fraction
 import json
-import math
 import pathlib
 import random
-import sys
 import time
 
 EXPECTED_NR = [
     (22, 9), (24, 9), (23, 10), (24, 10), (26, 10),
     (28, 11), (28, 12), (32, 13), (32, 14), (34, 14),
     (36, 15), (38, 16), (40, 17), (42, 18), (44, 19),
-    (44, 20), (46, 20), (48, 20), (50, 22),
+    (44, 20), (46, 20), (48, 20), (48, 21), (50, 21),
+    (50, 22), (52, 23), (54, 24), (56, 25),
 ]
-EXPECTED_STRICT_R = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22]
+EXPECTED_STRICT_R = list(range(9, 26))
 
 
 def decode_graph6_strict(s: str):
@@ -76,7 +75,6 @@ def decode_graph6_strict(s: str):
         v = b - 63
         for sh in range(5, -1, -1):
             bits.append((v >> sh) & 1)
-    # McKay spec requires all trailing padding bits to be 0
     if any(bits[need_bits:]):
         raise ValueError("Nonzero padding bits in graph6 payload")
     edges = []
@@ -127,7 +125,6 @@ def exact_clique_number(n: int, adj_masks) -> int:
             return
         if sz + P.bit_count() <= best:
             return
-        # Pivot u in P | X maximizing |N(u) & P|
         ux = P | X
         best_u = -1
         best_c = -1
@@ -155,7 +152,6 @@ def exact_clique_number(n: int, adj_masks) -> int:
 
 def triangle_degrees_triple_and_cube(n: int, adj_masks):
     """Return vertex K_3-degrees via BOTH triple enumeration and (A^3)_{uu}/2."""
-    # Method 1: explicit unordered triple enumeration (i < j < k)
     td_triple = [0] * n
     tri_count = 0
     for i in range(n):
@@ -177,7 +173,6 @@ def triangle_degrees_triple_and_cube(n: int, adj_masks):
                 tri_count += 1
     assert sum(td_triple) == 3 * tri_count
 
-    # Method 2: (A^3)_{uu} / 2 where (A^2)_{uv} = |N(u) & N(v)|
     td_cube = [0] * n
     for u in range(n):
         au = adj_masks[u]
@@ -209,7 +204,6 @@ def verify_witnesses(path: pathlib.Path):
         assert E == n * r // 2 and (n * r) % 2 == 0
         assert 2 * r <= n <= 3 * r + 1, f"Outside window for {(n, r)}"
 
-        # Edge list checks (simplicity, uniqueness, canonical ordering)
         raw_edges = w["edges_sorted_by_td"]
         assert len(raw_edges) == E
         edges = []
@@ -225,11 +219,9 @@ def verify_witnesses(path: pathlib.Path):
             edges.append(e)
         edges.sort()
 
-        # Strict graph6 round-trip
         gn, gedges = decode_graph6_strict(w["graph6"])
         assert gn == n and gedges == edges, f"graph6 mismatch for {(n, r)}"
 
-        # Adjacency structures & regularity
         adj_masks = [0] * n
         adj_lists = [[] for _ in range(n)]
         for u, v in edges:
@@ -239,7 +231,6 @@ def verify_witnesses(path: pathlib.Path):
             adj_lists[v].append(u)
         assert all(m.bit_count() == r for m in adj_masks), f"Not {r}-regular for {(n, r)}"
 
-        # Dual triangle-degree check (triple enum + A^3/2) & strict K3-irregularity
         td, tri_count = triangle_degrees_triple_and_cube(n, adj_masks)
         assert tri_count == T, f"T mismatch for {(n, r)}: {tri_count} vs {T}"
         assert td == w["sorted_td"], f"sorted_td mismatch for {(n, r)}"
@@ -248,7 +239,6 @@ def verify_witnesses(path: pathlib.Path):
         if T < E:
             strict_rs.add(r)
 
-        # Stored arithmetic metadata fields
         floor_T = (n * (n - 1) + 5) // 6
         assert w["floor_T"] == floor_T, f"floor_T mismatch for {(n, r)}"
         assert w["gap"] == T - E, f"gap mismatch for {(n, r)}"
@@ -256,16 +246,13 @@ def verify_witnesses(path: pathlib.Path):
             f"ratio mismatch for {(n, r)}: {w['ratio']} vs {T / E}"
         )
 
-        # BFS connectivity & exact diameter
         conn, diam = bfs_connected_diameter(n, adj_lists)
         assert conn is True and w["connected"] is True
         assert diam == w["diameter"], f"diameter mismatch for {(n, r)}: {diam} vs {w['diameter']}"
 
-        # Exact clique number via Bron-Kerbosch
         om = exact_clique_number(n, adj_masks)
         assert om == w["omega"], f"omega mismatch for {(n, r)}: {om} vs {w['omega']}"
 
-        # Exact deterministic bipartition cut verification via stored cut_L
         assert "cut_L" in w, f"Missing cut_L partition for {(n, r)}"
         cut_L = w["cut_L"]
         assert isinstance(cut_L, list) and all(isinstance(u, int) and 0 <= u < n for u in cut_L)
@@ -279,7 +266,6 @@ def verify_witnesses(path: pathlib.Path):
             f"cut_split mismatch for {(n, r)}: {(len(Lset), n - len(Lset))} vs {w['cut_split']}"
         )
 
-        # Explicit complement graph construction (NOT formula-only)
         full = (1 << n) - 1
         c_masks = [full ^ adj_masks[u] ^ (1 << u) for u in range(n)]
         c_lists = [[v for v in range(n) if (c_masks[u] >> v) & 1] for u in range(n)]
@@ -289,7 +275,6 @@ def verify_witnesses(path: pathlib.Path):
         c_td, c_T = triangle_degrees_triple_and_cube(n, c_masks)
         c_conn, c_diam = bfs_connected_diameter(n, c_lists)
         assert c_conn is True and c_diam == 2
-        # Cross-check Nair-Vijayakumar identity on every vertex
         nv_const = (n - 1) * (n - 2) // 2 - 3 * r * (n - r - 1) // 2
         assert all(c_td[u] + td[u] == nv_const for u in range(n))
         comp = w["complement"]
@@ -313,66 +298,38 @@ def verify_witnesses(path: pathlib.Path):
     print(f"All {len(ws)} witnesses PASSED! Strict T < |E| regularities: {sorted(strict_rs)}")
 
 
-def rs_col_sums(k: int, P0: int, row_sums):
-    """Exact column sums of offset running-sum matrix R(k, P0; row_sums) by cell definition."""
-    assert len(row_sums) == k
-    tot = sum(row_sums)
-    c, rem = divmod(tot, k)
-    col = [0] * k
-    # Verify exact telescoping formula and also build row-by-row via difference array (O(k))
-    diff = [0] * (k + 1)
-    P = P0 % k
-    for r in row_sums:
-        assert 0 <= r <= k
-        if r == k:
-            diff[0] += 1
-            diff[k] -= 1
-        elif r > 0:
-            end = P + r
-            if end <= k:
-                diff[P] += 1
-                diff[end] -= 1
-            else:
-                diff[P] += 1
-                diff[k] -= 1
-                diff[0] += 1
-                diff[end - k] -= 1
-        P = (P + r) % k
-    cur = 0
-    for y in range(k):
-        cur += diff[y]
-        col[y] = cur
-        exp = c + (1 if (y - P0) % k < rem else 0)
-        assert cur == exp
-    return col
+def phi_M(M: int, q: int) -> int:
+    """Parity-uniform centered offset on {0, ..., M-1} (skips 0 when M is even)."""
+    half = M // 2
+    if M % 2 == 1:
+        return q - half
+    return q - half if q < half else q - half + 1
 
 
-def verify_zero_overlap_145(cert):
+def verify_zero_overlap_full_matrix(cert, k: int):
     """
-    Exact 145x145 full-matrix (A^3)_{uu}/2 sanity test of Lemma 4.1 (zero-overlap
-    linear reduction) + Lemma 4.2 (offset running-sum matrix) + the q-split,
-    using the exact base bipartite graphs H_L^(0) and H_R^(0) at k = 3 (n = 145).
+    Exact full-matrix (A^3)_{uu}/2 check of the zero-overlap linear reduction
+    and running-sum matrix lemma on the exact base graphs H_L^(0), H_R^(0)
+    at scale k (N = 50 * k vertices).
     """
     m1, m2 = cert["m1"], cert["m2"]
     HL0 = [tuple(e) for e in cert["HL0"]]
     HR0 = [tuple(e) for e in cert["HR0"]]
-    k = 3
-    q = 1  # 0 < q < k
-    nL = (m1 + m2) * k  # 72
-    nR = (m1 + m2) * k + 1  # 73
-    N = nL + nR  # 145
-    assert N == 145
+    sr1 = set(tuple(e) for e in cert["Sr1"])
+    sr2 = set(tuple(e) for e in cert["Sr2"])
+    nL = (m1 + m2) * k
+    nR = (m1 + m2) * k
+    N = nL + nR
 
     def id_X1(i, x): return i * k + x
     def id_X2(i, x): return m1 * k + i * k + x
     def id_Y1(j, y): return nL + j * k + y
     def id_Y2(j, y): return nL + m1 * k + j * k + y
-    id_Z = N - 1
 
-    rng = random.Random(20261216)
+    rng = random.Random(20261216 + k)
 
-    def build_rs_matrix(P0, rseq):
-        P = P0
+    def build_rs_matrix(rseq):
+        P = 0
         mat = [[0] * k for _ in range(k)]
         for x in range(k):
             rx = rseq[x]
@@ -381,73 +338,42 @@ def verify_zero_overlap_145(cert):
                 if (y - P) % k < rx:
                     mat[x][y] = 1
             P += rx
-        # Verify Lemma 4.2 directly on explicit k x k entries
         c, rem = divmod(sum(rseq), k)
+        assert rem == 0
         for x in range(k):
             assert sum(mat[x]) == rseq[x]
         for y in range(k):
-            assert sum(mat[x][y] for x in range(k)) == c + (1 if (y - P0) % k < rem else 0)
+            assert sum(mat[x][y] for x in range(k)) == c
         return mat
 
-    # Build M (nL x nR) block-diagonal with checkerboard rsMat + q-split on block 2
     M = [[0] * nR for _ in range(nL)]
-    for i in range(m1):
-        for j in range(m1):
-            rseq = [rng.randint(0, k) for _ in range(k)]
-            # adjust total sum mod k to 0 on non-q-split cells
-            s = sum(rseq) % k
-            if s:
-                for x in range(k):
-                    if rseq[x] >= s:
-                        rseq[x] -= s; break
-            mat = build_rs_matrix(0, rseq)
-            is_row = ((i + j) % 2 == 0)
-            for x in range(k):
-                for y in range(k):
-                    M[id_X1(i, x)][id_Y1(j, y) - nL] = mat[x][y] if is_row else mat[y][x]
-
-    for i in range(m2):
-        for j in range(m2):
-            if j == 0 and i == 0:
-                rseq = [1 + (1 if x >= k - q else 0) for x in range(k)]
-                mat = build_rs_matrix(0, rseq)
-                is_row = True
-            elif j == 0 and i == 6:
-                rseq = [1 + (1 if x >= q else 0) for x in range(k)]
-                mat = build_rs_matrix(q, rseq)
-                is_row = True
-            else:
+    for b, p, sr, idxX, idxY in [
+        (1, m1, sr1, id_X1, id_Y1),
+        (2, m2, sr2, id_X2, id_Y2),
+    ]:
+        for i in range(p):
+            for j in range(p):
                 rseq = [rng.randint(0, k) for _ in range(k)]
-                s = sum(rseq) % k
-                if s:
-                    for x in range(k):
-                        if rseq[x] >= s:
-                            rseq[x] -= s; break
-                mat = build_rs_matrix(0, rseq)
-                is_row = ((i + j) % 2 == 0)
-            for x in range(k):
-                for y in range(k):
-                    M[id_X2(i, x)][id_Y2(j, y) - nL] = mat[x][y] if is_row else mat[y][x]
+                rem = sum(rseq) % k
+                for x in range(k):
+                    if rem == 0:
+                        break
+                    d = min(rseq[x], rem)
+                    rseq[x] -= d
+                    rem -= d
+                mat = build_rs_matrix(rseq)
+                is_row = (i, j) in sr
+                for x in range(k):
+                    for y in range(k):
+                        M[idxX(i, x)][idxY(j, y) - nL] = mat[x][y] if is_row else mat[y][x]
 
-    # Column for z* using exact q-split from cert
-    for i in cert["z_info"]["S_base"]:
-        for x in range(k):
-            M[id_X2(i, x)][id_Z - nL] = 1
-    for x in range(k):
-        if x < k - q:
-            M[id_X2(0, x)][id_Z - nL] = 1
-        if x < q:
-            M[id_X2(6, x)][id_Z - nL] = 1
-
-    # Verify zero-overlap condition directly
     sigL = [1] * (m1 * k) + [2] * (m2 * k)
-    sigR = [1] * (m1 * k) + [2] * (m2 * k + 1)
+    sigR = [1] * (m1 * k) + [2] * (m2 * k)
     for u in range(nL):
         for v in range(nR):
             if M[u][v]:
                 assert sigL[u] == sigR[v]
 
-    # Build full 145x145 adjacency bitmasks and internal graphs H_L, H_R
     adj = [0] * N
     nbrL = [[] for _ in range(nL)]
     nbrR = [[] for _ in range(nR)]
@@ -466,7 +392,6 @@ def verify_zero_overlap_145(cert):
                 adj[u] |= 1 << (nL + v)
                 adj[nL + v] |= 1 << u
 
-    # Check Lemma 4.1(i) & (ii) against exact (A^3)_{uu}/2 on all 145 vertices
     cL = [sum(M[u]) for u in range(nL)]
     cR = [sum(M[u][v] for u in range(nL)) for v in range(nR)]
     dL = [len(nbrL[u]) for u in range(nL)]
@@ -497,26 +422,127 @@ def verify_zero_overlap_145(cert):
             mtdl = sum(M[w][v] * dL[w] for w in range(nL))
             td_form = EL + dR[v] * (nL - cR[v]) - sum(cR[w] for w in nbrR[v]) - mtdl
             assert td_exact == td_form
-    print("  OK 145x145 full-matrix (A^3)_{uu}/2 check of Lemmas 4.1 & 4.2 + q-split!")
+    print(f"  OK {N}x{N} (k={k}) full-matrix (A^3)_{{uu}}/2 check of zero-overlap + rsMat lemmas!")
+
+
+def verify_concrete_member(cert, s: int):
+    """
+    Full concrete cell-by-cell & vertex-by-vertex check of member G_s
+    (t = s + 1, M = D*t, k = DW*t, n = 50*k, r = 19*k).
+    """
+    t0 = time.perf_counter()
+    m1, m2 = cert["m1"], cert["m2"]
+    del_, e, r0, c0 = cert["del"], cert["e"], cert["r0"], cert["c0"]
+    D, W, h, DW = cert["D"], cert["W"], cert["h"], cert["DW"]
+    dX1, dX2, dY1, dY2 = cert["dX1"], cert["dX2"], cert["dY1"], cert["dY2"]
+    sigX1, sigX2, sigY1, sigY2 = cert["sigX1"], cert["sigX2"], cert["sigY1"], cert["sigY2"]
+
+    t = s + 1
+    M = D * t
+    k = DW * t
+    ax = [phi_M(M, x // W) for x in range(k)]
+    bx = [x % W - h for x in range(k)]
+    psi = [W * ax[x] + bx[x] for x in range(k)]
+    assert sum(ax) == 0 and sum(bx) == 0 and sum(psi) == 0
+    assert len(set(psi)) == k
+
+    all_td = []
+    for b, p, dX, dY, sX, sY in [
+        (1, m1, dX1, dY1, sigX1, sigY1),
+        (2, m2, dX2, dY2, sigX2, sigY2),
+    ]:
+        N, V, U = cert[f"N{b}"], cert[f"V{b}"], cert[f"U{b}"]
+        E, F, Del = cert[f"E{b}"], cert[f"F{b}"], cert[f"Delta{b}"]
+        sr = set(tuple(xy) for xy in cert[f"Sr{b}"])
+        row_c = [[0] * k for _ in range(p)]
+        row_w = [[0] * k for _ in range(p)]
+        col_c = [[0] * k for _ in range(p)]
+        col_w = [[0] * k for _ in range(p)]
+        for i in range(p):
+            for j in range(p):
+                base = N[i][j] * W * t + Del[i][j]
+                if (i, j) in sr:
+                    v, ev = V[i][j], E[i][j]
+                    # Verify every row sum is in [0, k] and total sum = base * k (exact const col sum = base)
+                    # Since ax and bx sum to 0, sum(rseq) = base * k; verify min/max directly!
+                    lo = base - (M // 2) * abs(v) - h * abs(ev)
+                    hi = base + (M // 2) * abs(v) + h * abs(ev)
+                    assert 0 <= lo and hi <= k
+                    dyj, dxi = dY[j], dX[i]
+                    rci, rwi = row_c[i], row_w[i]
+                    ccj, cwj = col_c[j], col_w[j]
+                    for x in range(k):
+                        rv = base + v * ax[x] + ev * bx[x]
+                        rci[x] += rv
+                        ccj[x] += base
+                        if dyj:
+                            rwi[x] += dyj * rv
+                        if dxi:
+                            cwj[x] += dxi * base
+                else:
+                    u, fv = U[i][j], F[i][j]
+                    lo = base - (M // 2) * abs(u) - h * abs(fv)
+                    hi = base + (M // 2) * abs(u) + h * abs(fv)
+                    assert 0 <= lo and hi <= k
+                    dyj, dxi = dY[j], dX[i]
+                    rci, rwi = row_c[i], row_w[i]
+                    ccj, cwj = col_c[j], col_w[j]
+                    for y in range(k):
+                        cv = base + u * ax[y] + fv * bx[y]
+                        rci[y] += base
+                        ccj[y] += cv
+                        if dyj:
+                            rwi[y] += dyj * base
+                        if dxi:
+                            cwj[y] += dxi * cv
+        for i in range(p):
+            exp_cL = del_ * k + dX[i]
+            assert all(v == exp_cL for v in row_c[i])
+            pref = e * k + dX[i] * (c0 * k - dX[i]) - sX[i]
+            rwi = row_w[i]
+            all_td.extend(pref - val for val in rwi)
+        for j in range(p):
+            exp_cR = del_ * k + dY[j]
+            assert all(v == exp_cR for v in col_c[j])
+            pref = e * k + dY[j] * (c0 * k - dY[j]) - sY[j]
+            cwj = col_w[j]
+            all_td.extend(pref - val for val in cwj)
+
+    n_val = 50 * k
+    r_val = r0 * k
+    E_val = n_val * r_val // 2
+    assert len(all_td) == n_val
+    assert len(set(all_td)) == n_val, f"Duplicate K_3-degree in G_{s}!"
+    s_td = sum(all_td)
+    assert s_td % 3 == 0
+    T_val = s_td // 3
+    assert E_val == 475 * k * k
+    assert T_val == 442 * k * k - 168 * k
+    assert 475 * T_val < 442 * E_val
+    parity = "ODD" if r_val % 2 == 1 else "EVEN"
+    dt = time.perf_counter() - t0
+    print(
+        f"  OK concrete G_{s} ({parity} r={r_val:,}, {dt:.2f}s): n={n_val:,}, |E|={E_val:,}, "
+        f"T={T_val:,}, T/|E|={T_val/E_val:.8f}, td in [{min(all_td):,}..{max(all_td):,}], "
+        f"ALL {n_val:,} DISTINCT!"
+    )
 
 
 def verify_infinite_family(path: pathlib.Path):
     cert = json.loads(path.read_text())
-    print(f"\n=== Verifying {path.name} (symbolic for ALL odd tau = 2s + 1 >= 1) ===")
-    m, del_, r0, c0 = cert["m"], cert["del"], cert["r0"], cert["c0"]
+    print(f"\n=== Verifying {path.name} (balanced symbolic certificate for ALL s >= 0, odd & even r) ===")
+    m, del_, e, r0, c0 = cert["m"], cert["del"], cert["e"], cert["r0"], cert["c0"]
     m1, m2 = cert["m1"], cert["m2"]
-    D, W, h = cert["D"], cert["W"], cert["h"]
-    DW = D * W
-    assert (m, del_, r0, c0, m1, m2) == (24, 6, 18, 12, 9, 15)
-    assert (D, W, h, DW) == (91, 19, 9, 1729)
-    assert W == 2 * h + 1 and D % 2 == 1 and W % 2 == 1
-    assert cert["t_min"] == 1 and cert["s0"] == 0 and cert["k0"] == DW
+    D, W, h, DW = cert["D"], cert["W"], cert["h"], cert["DW"]
+    assert (m, m1, m2, del_, e, r0, c0) == (25, 10, 15, 6, 17, 19, 13)
+    assert (D, W, h, DW) == (205, 71, 35, 14555)
+    assert W == 2 * h + 1 and D * W == DW
+    assert cert["t_min"] == 1 and cert["k0"] == DW
 
-    # Base graphs H_L^(0), H_R^(0)
-    HL0 = [tuple(e) for e in cert["HL0"]]
-    HR0 = [tuple(e) for e in cert["HR0"]]
-    assert len(HL0) == len(set(HL0)) == cert["eL"] == 13
-    assert len(HR0) == len(set(HR0)) == cert["eR"] == 22
+    HL0 = [tuple(xy) for xy in cert["HL0"]]
+    HR0 = [tuple(xy) for xy in cert["HR0"]]
+    assert len(HL0) == len(set(HL0)) == e == 17
+    assert len(HR0) == len(set(HR0)) == e == 17
     assert all(0 <= i < m1 and 0 <= j < m2 for i, j in HL0)
     assert all(0 <= i < m1 and 0 <= j < m2 for i, j in HR0)
     dX1 = [sum(1 for i, _ in HL0 if i == a) for a in range(m1)]
@@ -531,215 +557,101 @@ def verify_infinite_family(path: pathlib.Path):
     assert (sigX1, sigX2, sigY1, sigY2) == (cert["sigX1"], cert["sigX2"], cert["sigY1"], cert["sigY2"])
     sd2L = sum(x * x for x in dX1) + sum(x * x for x in dX2)
     sd2R = sum(x * x for x in dY1) + sum(x * x for x in dY2)
-    assert sd2L == cert["sd2L"] == 62 and sd2R == cert["sd2R"] == 132
-    assert cert["E_quad"] == 432 and cert["E_lin"] == 9
-    assert cert["T_quad"] == c0 * (len(HL0) + len(HR0)) == 420
-    assert cert["T_lin"] == len(HL0) + sd2L + sd2R == 207
-    assert cert["ratio_num"] == 35 and cert["ratio_den"] == 36
-    assert 36 * 420 == 35 * 432
+    assert sd2L == cert["sd2L"] == 92 and sd2R == cert["sd2R"] == 76
+    assert cert["E_quad"] == m * r0 == 475
+    assert cert["T_quad"] == 2 * c0 * e == 442
+    assert cert["T_lin"] == sd2L + sd2R == 168
+    assert cert["ratio_num"] == 442 and cert["ratio_den"] == 475
 
-    # q-split config
-    z = cert["z_info"]
-    assert z == {"S_base": [1, 2, 3, 4, 5], "j0": 0, "i0": 0, "i1": 6, "q_num": 50, "Tz": 1133, "margin_2": 1}
-    S_base, j0, i0, i1, q_num = z["S_base"], z["j0"], z["i0"], z["i1"], z["q_num"]
-    assert dY2[j0] == 0 and dX2[i0] == 0 and dX2[i1] == 1
-    assert all(dX2[i] == 0 for i in S_base)
-    assert (i0 + j0) % 2 == 0 and (i1 + j0) % 2 == 0
-    assert len(S_base) + 1 == del_ and 0 < q_num < D
-
-    # Verify (C1)-(C4) on both blocks AND recompute min_cell_sl, max_vu, max_ef
     min_sl = 10**9
+    min_ulo = 10**9
+    min_uhi = 10**9
     max_vu = 0
     max_ef = 0
     for b, p, dX, dY in [(1, m1, dX1, dY1), (2, m2, dX2, dY2)]:
         N = cert[f"N{b}"]
         V, U = cert[f"V{b}"], cert[f"U{b}"]
         E, F = cert[f"E{b}"], cert[f"F{b}"]
-        Del = cert[f"Del{b}"]
-        is_row = cert[f"is_row_{b}"]
-        for mat in (N, V, U, E, F, Del, is_row):
+        Del = cert[f"Delta{b}"]
+        sr = set(tuple(xy) for xy in cert[f"Sr{b}"])
+        for mat in (N, V, U, E, F, Del):
             assert len(mat) == p and all(len(row) == p and all(isinstance(v, int) for v in row) for row in mat)
-        # Exact checkerboard & disjoint supports
         for i in range(p):
             for j in range(p):
-                ir = 1 if (i + j) % 2 == 0 else 0
-                assert is_row[i][j] == ir
-                if ir:
+                if (i, j) in sr:
                     assert U[i][j] == 0 and F[i][j] == 0
                 else:
                     assert V[i][j] == 0 and E[i][j] == 0
-        # (C1) Doubly constant base
         for i in range(p):
             assert sum(N[i]) == del_ * D
-        for j in range(p):
-            assert sum(N[i][j] for i in range(p)) == del_ * D
-        # (C2) Two-scale slopes
-        for i in range(p):
             assert sum(V[i]) == 0 and sum(E[i]) == 0
             assert sum(dY[j] * V[i][j] for j in range(p)) == W
             assert sum(dY[j] * E[i][j] for j in range(p)) == 1
+            assert sum(Del[i]) == dX[i]
         for j in range(p):
+            assert sum(N[i][j] for i in range(p)) == del_ * D
             assert sum(U[i][j] for i in range(p)) == 0 and sum(F[i][j] for i in range(p)) == 0
             assert sum(dX[i] * U[i][j] for i in range(p)) == W
             assert sum(dX[i] * F[i][j] for i in range(p)) == 1
-        # (C3) Constant offsets
-        for i in range(p):
-            exp_r = dX[i] + 1 if b == 1 else dX[i] + (0 if (i in S_base or i in (i0, i1)) else 1)
-            assert sum(Del[i]) == exp_r
-        for j in range(p):
-            exp_c = dY[j] - (1 if (b == 2 and j == j0) else 0)
-            assert sum(Del[i][j] for i in range(p)) == exp_c
-        # (C4) Cell validity for all odd tau >= 1
+            assert sum(Del[i][j] for i in range(p)) == dY[j]
         for i in range(p):
             for j in range(p):
-                v = V[i][j] if is_row[i][j] else U[i][j]
-                e = E[i][j] if is_row[i][j] else F[i][j]
-                eps = 1 if (b == 2 and j == j0 and i in (i0, i1)) else 0
+                ir = (i, j) in sr
+                v = V[i][j] if ir else U[i][j]
+                ev = E[i][j] if ir else F[i][j]
                 max_vu = max(max_vu, abs(v))
-                max_ef = max(max_ef, abs(e))
+                max_ef = max(max_ef, abs(ev))
                 sl_lo = 2 * N[i][j] * W - D * abs(v)
                 sl_hi = 2 * (D - N[i][j]) * W - D * abs(v)
                 min_sl = min(min_sl, sl_lo, sl_hi)
-                assert sl_lo > 0 and sl_hi > 0
-                assert 2 * (N[i][j] * W + Del[i][j]) - (D - 1) * abs(v) - 2 * h * abs(e) >= 0
-                assert 2 * (N[i][j] * W + Del[i][j] + eps) + (D - 1) * abs(v) + 2 * h * abs(e) <= 2 * DW
+                u_lo = 2 * (N[i][j] * W + Del[i][j]) - D * abs(v) - 2 * h * abs(ev)
+                u_hi = 2 * DW - (2 * (N[i][j] * W + Del[i][j]) + D * abs(v) + 2 * h * abs(ev))
+                min_ulo = min(min_ulo, u_lo)
+                min_uhi = min(min_uhi, u_hi)
+                assert sl_lo >= 1 and sl_hi >= 1 and u_lo >= 0 and u_hi >= 0
 
-    assert min_sl == cert["min_cell_sl"] == 23
-    assert max_vu == cert["max_vu"] == 17
+    assert min_sl == cert["min_cell_sl"] == 1
+    assert min_ulo == cert["min_unif_lo"] == 1
+    assert min_uhi == cert["min_unif_hi"] == 4
+    assert max_vu == cert["max_vu"] == 69
     assert max_ef == cert["max_ef"] == 1
 
-    # (C5) Recompute all 49 blocks, verify strict separation AND equality with stored sorted_blocks
-    eL, eR = len(HL0), len(HR0)
     blocks = []
     for b, p, dX, dY, sX, sY in [
         (1, m1, dX1, dY1, sigX1, sigY1),
         (2, m2, dX2, dY2, sigX2, sigY2),
     ]:
-        N, Del = cert[f"N{b}"], cert[f"Del{b}"]
+        N, Del = cert[f"N{b}"], cert[f"Delta{b}"]
         for i in range(p):
-            Tu = D * (eR + c0 * dX[i]) - sum(N[i][j] * dY[j] for j in range(p))
-            cu = -dX[i] - dX[i] ** 2 - sX[i] - sum(Del[i][j] * dY[j] for j in range(p))
-            blocks.append({"T": Tu, "lo_c": cu, "hi_c": cu, "is_z": False, "grp": f"X{b}", "idx": i, "d": dX[i]})
+            Tu = D * (e + c0 * dX[i]) - sum(N[i][j] * dY[j] for j in range(p))
+            cu = -dX[i] ** 2 - sX[i] - sum(Del[i][j] * dY[j] for j in range(p))
+            blocks.append({"grp": f"X{b}", "idx": i, "d": dX[i], "T": Tu, "c": cu})
         for j in range(p):
-            Tu = D * (eL + c0 * dY[j]) - sum(N[i][j] * dX[i] for i in range(p))
+            Tu = D * (e + c0 * dY[j]) - sum(N[i][j] * dX[i] for i in range(p))
             cu = -dY[j] ** 2 - sY[j] - sum(Del[i][j] * dX[i] for i in range(p))
-            lo_c = cu - (1 if (b == 2 and j == j0) else 0)
-            blocks.append({"T": Tu, "lo_c": lo_c, "hi_c": cu, "is_z": False, "grp": f"Y{b}", "idx": j, "d": dY[j]})
-    Tz = D * eL - q_num
-    assert Tz == z["Tz"] == 1133
-    blocks.append({"T": Tz, "lo_c": 0, "hi_c": 0, "is_z": True, "grp": "Z", "idx": 0, "d": 0})
+            blocks.append({"grp": f"Y{b}", "idx": j, "d": dY[j], "T": Tu, "c": cu})
     blocks.sort(key=lambda x: x["T"])
     assert blocks == cert["sorted_blocks"], "Recomputed sorted_blocks disagrees with stored sorted_blocks!"
 
-    for idx in range(len(blocks) - 1):
-        a, b = blocks[idx], blocks[idx + 1]
-        ha = 0 if a["is_z"] else 1
-        hb = 0 if b["is_z"] else 1
-        slope = 2 * (b["T"] - a["T"]) - (ha + hb) * D
-        assert slope >= 1, f"Non-positive slope margin between {a} and {b}: {slope}"
-        lhs = 2 * (a["T"] * W + a["hi_c"]) + ha * (DW - 1) + 2
-        rhs = 2 * (b["T"] * W + b["lo_c"]) - hb * (DW - 1)
-        assert lhs <= rhs, f"Block overlap at tau=1 between {a} and {b}"
-    # Verify exact block-sum identities
-    non_z = [b for b in blocks if not b["is_z"]]
-    assert sum(b["T"] for b in non_z) == 3 * 420 * D == 114660
-    assert D * sum(b["hi_c"] for b in non_z) + Tz - (D - q_num) == -3 * 207 * D == -56511
-    print(f"  OK symbolic certificate: D={D}, W={W} (DW={DW}), tau_min=1, min_cell_sl={min_sl}, 49 blocks exact")
-    print(f"  OK for ALL s >= 0 (k = 1729*(2s+1)): n=48k+1, r=18k, |E|=432k^2+9k, T=420k^2-207k < (35/36)|E|")
-
-    # 145x145 full-matrix sanity test of Lemmas 4.1, 4.2, and q-split
-    verify_zero_overlap_145(cert)
-
-    # Full concrete verification of G_0 (s = 0, tau = 1, k = 1729, n = 82,993)
-    t0 = time.perf_counter()
-    k = DW
-    Ma = (D - 1) // 2
-    H = (k - 1) // 2
-    q = q_num * W
-    ax = [x // W - Ma for x in range(k)]
-    bx = [x % W - h for x in range(k)]
-    assert all(W * ax[x] + bx[x] == x - H for x in range(k))
-    assert sum(ax) == 0 and sum(bx) == 0
-
-    all_td = []
-    for b, p, dX, dY, sX, sY in [
-        (1, m1, dX1, dY1, sigX1, sigY1),
-        (2, m2, dX2, dY2, sigX2, sigY2),
-    ]:
-        N, V, U = cert[f"N{b}"], cert[f"V{b}"], cert[f"U{b}"]
-        E, F, Del = cert[f"E{b}"], cert[f"F{b}"], cert[f"Del{b}"]
-        is_row = cert[f"is_row_{b}"]
-        row_c = [[0] * k for _ in range(p)]
-        row_w = [[0] * k for _ in range(p)]
-        col_c = [[0] * k for _ in range(p)]
-        col_w = [[0] * k for _ in range(p)]
-        for i in range(p):
-            for j in range(p):
-                base = N[i][j] * W + Del[i][j]
-                if is_row[i][j]:
-                    v, e = V[i][j], E[i][j]
-                    if b == 2 and j == j0 and i == i0:
-                        rseq = [base + v * ax[x] + e * bx[x] + (1 if x >= k - q else 0) for x in range(k)]
-                        P0 = 0
-                    elif b == 2 and j == j0 and i == i1:
-                        rseq = [base + v * ax[x] + e * bx[x] + (1 if x >= q else 0) for x in range(k)]
-                        P0 = q
-                    else:
-                        rseq = [base + v * ax[x] + e * bx[x] for x in range(k)]
-                        P0 = 0
-                    cseq = rs_col_sums(k, P0, rseq)
-                else:
-                    u, f = U[i][j], F[i][j]
-                    cseq = [base + u * ax[y] + f * bx[y] for y in range(k)]
-                    rseq = rs_col_sums(k, 0, cseq)
-                dyj, dxi = dY[j], dX[i]
-                rci, rwi = row_c[i], row_w[i]
-                ccj, cwj = col_c[j], col_w[j]
-                for zidx in range(k):
-                    rv = rseq[zidx]; cv = cseq[zidx]
-                    rci[zidx] += rv; ccj[zidx] += cv
-                    if dyj: rwi[zidx] += dyj * rv
-                    if dxi: cwj[zidx] += dxi * cv
-        # Add z* column on block 2
-        if b == 2:
-            for i in S_base:
-                rci = row_c[i]
-                for x in range(k): rci[x] += 1
-            for x in range(k - q): row_c[i0][x] += 1
-            for x in range(q): row_c[i1][x] += 1
-        # Check exact regularity & collect all K_3-degrees
-        for i in range(p):
-            exp_cL = del_ * k + 1 + dX[i]
-            assert all(v == exp_cL for v in row_c[i])
-            pref = eR * k + dX[i] * (c0 * k - 1 - dX[i]) - sX[i]
-            for x in range(k):
-                all_td.append(pref - row_w[i][x])
-        for j in range(p):
-            exp_cR = del_ * k + dY[j]
-            assert all(v == exp_cR for v in col_c[j])
-            pref = eL * k + dY[j] * (c0 * k - dY[j]) - sY[j]
-            for y in range(k):
-                all_td.append(pref - col_w[j][y])
-    # Add z*
-    assert len(S_base) * k + (k - q) + q == del_ * k
-    all_td.append(eL * k - q)
-
-    n0 = 48 * k + 1
-    r0_val = 18 * k
-    E0 = n0 * r0_val // 2
-    assert len(all_td) == n0 == 82993
-    assert min(all_td) == 561 and max(all_td) == 105471
-    assert len(set(all_td)) == n0, "Duplicate K_3-degree in G_0!"
-    s_td = sum(all_td)
-    assert s_td % 3 == 0
-    T0 = s_td // 3
-    assert E0 == 1291454073 and T0 == 1255207317
-    assert 36 * T0 == 35 * E0 - 7767 * k < 35 * E0
-    dt = time.perf_counter() - t0
-    print(
-        f"  OK concrete G_0 ({dt:.2f}s): n={n0:,}, r={r0_val:,}, |E|={E0:,}, T={T0:,}, "
-        f"T/|E|={T0/E0:.8f}, td in [{min(all_td)}..{max(all_td)}], ALL {n0:,} DISTINCT!"
+    min_slope = min(blocks[i + 1]["T"] - blocks[i]["T"] - D for i in range(len(blocks) - 1))
+    min_gap_unif = min(
+        (blocks[i + 1]["T"] - blocks[i]["T"]) * W + (blocks[i + 1]["c"] - blocks[i]["c"]) - (DW + 2 * h)
+        for i in range(len(blocks) - 1)
     )
+    assert min_slope == cert["min_block_slope"] == 1
+    assert min_gap_unif == cert["min_block_gap_unif"] == 1
+    assert sum(b["T"] for b in blocks) == 3 * 442 * D == 271830
+    assert sum(b["c"] for b in blocks) == -3 * 168 == -504
+    print(f"  OK symbolic certificate: D={D}, W={W} (DW={DW}), 50 blocks exact, min_slope={min_slope}, min_gap_unif={min_gap_unif}")
+    print("  OK for ALL s >= 0 (k = 14555*(s+1)): n=50k, r=19k (odd & even!), |E|=475k^2, T=442k^2-168k < (442/475)|E|")
+
+    # Full-matrix (A^3)_{uu}/2 sanity tests at odd k=3 (N=150) and even k=4 (N=200)
+    verify_zero_overlap_full_matrix(cert, k=3)
+    verify_zero_overlap_full_matrix(cert, k=4)
+
+    # Full concrete construction & verification of G_0 (odd r) and G_1 (even r)
+    verify_concrete_member(cert, s=0)
+    verify_concrete_member(cert, s=1)
 
 
 def main():
