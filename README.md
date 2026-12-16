@@ -1,16 +1,16 @@
-# Regular $K_3$-Irregular Graphs with Fewer Triangles than Edges
+# Regular K₃-Irregular Graphs with Fewer Triangles than Edges
 
 [![Verify proofs and witnesses](https://github.com/king-tero/regular-k3-irregular-graphs/actions/workflows/verify.yml/badge.svg)](https://github.com/king-tero/regular-k3-irregular-graphs/actions/workflows/verify.yml)
 
 **Preprint:** [`paper.pdf`](paper.pdf) ([LaTeX source](paper.tex)) · **Author:** Bernardo Quintero (Independent Research, `bernardo.quintero@gmail.com`)
 
-Complete computational witnesses, exact balanced infinite-family integer certificate, standalone Python verifier, portable C++17 variable neighborhood search solver, LaTeX preprint, and pure-kernel **Lean 4 + Mathlib** formal proofs (zero `sorry`, zero `native_decide`, standard axioms only) addressing two open problems of Hak, Kozerenko, and Serdiuk:
+Complete computational witnesses, exact balanced infinite-family integer certificate, standalone Python verifier, multithreaded C++17 variable neighborhood search solver, LaTeX preprint, and pure-kernel **Lean 4 + Mathlib** formal proofs (zero `sorry`, zero `native_decide`, standard axioms only) addressing two open problems of Hak, Kozerenko, and Serdiuk:
 
-1. **Question 2** of A. Hak, S. Kozerenko, and A. Serdiuk, *Regular $K_3$-irregular graphs*, [arXiv:2507.18776v2](https://arxiv.org/abs/2507.18776) (§8):
-   > *"Is the number of triangles in a regular $K_3$-irregular graph always greater than the number of edges? All our found graphs satisfy this property."*
-   - **Answer: NO** — answered in the negative both across all $17$ consecutive small regularities $9 \le r \le 25$ (down to $T/|E| = 15/19 \approx 0.7895$ at $(38,16)$, $T/|E| = 4/5 = 0.8000$ at $(40,17)$, and $T - |E| = -81$ at $(50,21)$) and asymptotically across **both odd and even regularities** via an explicit balanced infinite family with $T(G) < \frac{442}{475}|E(G)|$ ($0.9305$) and $|E(G)| - T(G) = \Omega(n^2)$.
-2. **Minimum order for $r = 9$** in A. Hak, S. Kozerenko, and A. Serdiuk, *There is no $8$-regular $K_3$-irregular graph*, [arXiv:2609.37978v3](https://arxiv.org/abs/2609.37978) (§5):
-   - **Resolved for $n = 22$:** we construct a connected $9$-regular $K_3$-irregular graph $G_{22,9}$ on $22$ vertices ($|E| = T = 99$, consecutive $K_3$-degrees $\{3, \dots, 24\}$; complement $\overline{G_{22,9}}$ is connected, $12$-regular, $|E| = 132$, $T = 253$). Together with [arXiv:2609.37978v3](https://arxiv.org/abs/2609.37978) and Stevanović et al. (2024), this lowers the minimum known order for $r = 9$ from $24$ to $22$ and leaves only $(n, r) = (20, 9)$ open in the minimum-order dichotomy.
+1. **Question 2** of A. Hak, S. Kozerenko, and A. Serdiuk, *Regular K₃-irregular graphs*, [arXiv:2507.18776v2](https://arxiv.org/abs/2507.18776) (§8):
+   > "Is the number of triangles in a regular $K_3$-irregular graph always greater than the number of edges? All our found graphs satisfy this property."
+   - **Answer: NO** — answered in the negative both across all 17 consecutive small regularities $9 \le r \le 25$ (down to $T/\vert E\vert = 15/19 \approx 0.7895$ at (38, 16), $T/\vert E\vert = 4/5 = 0.8000$ at (40, 17), and $T - \vert E\vert = -81$ at (50, 21)) and asymptotically across **both odd and even regularities** via an explicit balanced infinite family with $T(G) < \frac{442}{475}\vert E(G)\vert$ ($\approx 0.9305$) and $\vert E(G)\vert - T(G) = \Omega(n^2)$.
+2. **Minimum order for $r = 9$** in A. Hak, S. Kozerenko, and A. Serdiuk, *There is no 8-regular K₃-irregular graph*, [arXiv:2609.37978v3](https://arxiv.org/abs/2609.37978) (§5):
+   - **Resolved for $n = 22$:** we construct a connected $9$-regular $K_3$-irregular graph $G_{22,9}$ on $22$ vertices ($\vert E\vert = T = 99$, consecutive $K_3$-degrees `3..24`; complement $\overline{G_{22,9}}$ is connected, $12$-regular, $\vert E\vert = 132$, $T = 253$). Together with [arXiv:2609.37978v3](https://arxiv.org/abs/2609.37978) and Stevanović et al. (2024), this lowers the minimum known order for $r = 9$ from $24$ to $22$ and leaves only $(n, r) = (20, 9)$ open in the minimum-order dichotomy.
 
 ---
 
@@ -18,14 +18,14 @@ Complete computational witnesses, exact balanced infinite-family integer certifi
 
 | Result | Statement | Verification |
 |---|---|---|
-| **Theorem 1.1** (Small regularities) | $24$ connected regular $K_3$-irregular graphs with $T(G) \le |E(G)|$, including strict $T < |E|$ for all $17$ consecutive regularities $9 \le r \le 25$. Highlights: $G_{24,9}$ ($|E|=108, T=100, -8$), $G_{24,10}$ ($120, 108, -12$), $G_{38,16}$ ($304, 240, T/|E| = 15/19 \approx 0.7895$, $t(0)=0$), $G_{40,17}$ ($340, 272, T/|E| = 4/5 = 0.8000$, $t(0)=0$), $G_{50,21}$ ($525, 444, -81$, $t(0)=0$). | **All 24 verified in Lean 4** ([`RefutationOpenProblem2.lean`](RefutationOpenProblem2.lean)) + Python (`verify_k3.py`, also checking diameter, $\omega$, cuts, and complements) |
-| **Theorem 1.2** (Balanced infinite family) | For every $s \in \mathbb{N}$, $t = s + 1$, and $k = 14{,}555\,t$ ($14{,}555 = 205 \cdot 71$), an explicit balanced connected $(19k)$-regular $K_3$-irregular graph $\mathcal{G}_s$ of order $n = 50k$ with $|E| = 475k^2$ and $T = 442k^2 - 168k$. Hence $475T = 442|E| - 79{,}800k < 442|E|$ ($T/|E| < 442/475 \approx 0.9305$), $|E| - T = 33k^2 + 168k = \Omega(n^2)$, and $r = 276{,}545(s+1)$ is **odd** for even $s$ and **even** for odd $s$. | **Lean 4** ([`InfiniteFamily.lean`](InfiniteFamily.lean), $\forall s \in \mathbb{N}$, odd & even $r$) + Python symbolic, $150\times 150$ & $200\times 200$ $(A^3)/2$ checks, & concrete $\mathcal{G}_0, \mathcal{G}_1$ |
-| **Theorem 1.3** (Universal bounds) | For every finite $r$-regular $K_3$-irregular graph $G$ on $n$ vertices: (i) $3T(G) \ge 2|E(G)|$ unconditionally, and for every $n \ge 2$, **$6T(G) \ge 4|E(G)| + n$** ($3T \ge 2|E| + n/2$, so $T = \frac{2}{3}|E|$ is never attained for $n \ge 2$); (ii) $n \ge 2 \land T \le |E| \implies 2r \le n \le 3r + 1$; (iii) $n \ge 1 \land T \le |E| \implies G$ is connected. | **Lean 4** ([`GeneralTheorems.lean`](GeneralTheorems.lean), $\forall$ finite `SimpleGraph`) |
-| **Theorem 1.4** (Order $22$, $r = 9$) | Connected $9$-regular $K_3$-irregular graph $G_{22,9}$ ($|E| = T = 99$, $t(v) = v + 3 \in \{3..24\}$) and its connected $12$-regular complement $\overline{G_{22,9}}$ ($|E| = 132$, $T = 253$, $\bar{t}(v) = 45 - v \in \{24..45\}$). | **Lean 4** ([`RefutationOpenProblem2.lean`](RefutationOpenProblem2.lean)) + Python (`verify_k3.py`) |
+| **Theorem 1.1** (Small regularities) | 24 connected regular $K_3$-irregular graphs with $T(G) \le \vert E(G)\vert$, including strict $T < \vert E\vert$ for all 17 consecutive regularities $9 \le r \le 25$. Highlights: $G_{24,9}$ ($\vert E\vert=108, T=100, -8$), $G_{24,10}$ ($120, 108, -12$), $G_{38,16}$ ($304, 240, T/\vert E\vert = 15/19 \approx 0.7895, t(0)=0$), $G_{40,17}$ ($340, 272, T/\vert E\vert = 4/5 = 0.8000, t(0)=0$), $G_{50,21}$ ($525, 444, -81, t(0)=0$). | **All 24 verified in Lean 4** ([`RefutationOpenProblem2.lean`](RefutationOpenProblem2.lean)) + Python (`verify_k3.py`, also checking diameter, $\omega$, cuts, and complements) |
+| **Theorem 1.2** (Balanced infinite family) | For every $s \in \mathbb{N}$, $\tau = s + 1$, and $k = 14555\tau$ ($14555 = 205 \cdot 71$), an explicit balanced connected $(19k)$-regular $K_3$-irregular graph $\mathcal{G}_s$ of order $n = 50k$ with $\vert E\vert = 475k^2$ and $T = 442k^2 - 168k$. Hence $475 T = 442 \vert E\vert - 79800 k < 442 \vert E\vert$ ($T/\vert E\vert < 442/475 \approx 0.9305$), $\vert E\vert - T = 33k^2 + 168k = \Omega(n^2)$, and $r = 276545(s+1)$ is **odd** for even $s$ and **even** for odd $s$. | **Lean 4** ([`InfiniteFamily.lean`](InfiniteFamily.lean), $\forall s \in \mathbb{N}$, odd & even $r$) + Python symbolic, $150\times 150$ & $200\times 200$ $(A^3)/2$ checks, & concrete $\mathcal{G}_0, \mathcal{G}_1$ |
+| **Theorem 1.3** (Universal bounds) | For every finite $r$-regular $K_3$-irregular graph $G$ on $n$ vertices: (i) $3T(G) \ge 2\vert E(G)\vert$ unconditionally, and for every $n \ge 2$, **$6T(G) \ge 4\vert E(G)\vert + n$** ($3T \ge 2\vert E\vert + n/2$, so $T = \frac{2}{3}\vert E\vert$ is never attained for $n \ge 2$); (ii) $n \ge 2 \land T \le \vert E\vert \implies 2r \le n \le 3r + 1$; (iii) $n \ge 1 \land T \le \vert E\vert \implies G$ is connected. | **Lean 4** ([`GeneralTheorems.lean`](GeneralTheorems.lean), $\forall$ finite `SimpleGraph`) |
+| **Theorem 1.4** (Order 22, $r = 9$) | Connected $9$-regular $K_3$-irregular graph $G_{22,9}$ ($\vert E\vert = T = 99$, $t(v) = v + 3$ in `3..24`) and its connected $12$-regular complement $\overline{G_{22,9}}$ ($\vert E\vert = 132$, $T = 253$, $\bar{t}(v) = 45 - v$ in `24..45`). | **Lean 4** ([`RefutationOpenProblem2.lean`](RefutationOpenProblem2.lean)) + Python (`verify_k3.py`) |
 
 Together, the global and asymptotic triangle-to-edge infima over regular $K_3$-irregular graphs of order $n \ge 2$ satisfy:
 
-$$\frac{2}{3} \le \inf \frac{T(G)}{|E(G)|} \le \frac{15}{19} \approx 0.7895, \qquad \frac{2}{3} \le \liminf_{n\to\infty} \frac{T(G)}{|E(G)|} \le \frac{442}{475} \approx 0.9305.$$
+$$\frac{2}{3} \le \inf \frac{T(G)}{\vert E(G)\vert} \le \frac{15}{19} \approx 0.7895, \qquad \frac{2}{3} \le \liminf_{n\to\infty} \frac{T(G)}{\vert E(G)\vert} \le \frac{442}{475} \approx 0.9305.$$
 
 ---
 
@@ -40,23 +40,23 @@ lake build --wfail
 
 All three files compile with **0 errors, 0 warnings, zero `sorry`, zero `admit`, zero `native_decide`** (all finite checks use pure-kernel `rfl`), and all **17** `#print axioms` checks report only `[propext, Classical.choice, Quot.sound]`.
 
-### 2. Standalone Python Verifier (stdlib only, ~1.5 s)
+### 2. Standalone Python Verifier (stdlib only, ~3 s)
 
 ```bash
 python3 verify_k3.py
 ```
 
 Independently checks:
-- All $24$ graphs in [`witnesses.json`](witnesses.json): exact count ($24$) and all $17$ consecutive strict regularities $9 \le r \le 25$, strict McKay `graph6` decoding (rejecting invalid lengths, padding bits, or trailing bytes), simplicity and regularity, vertex $K_3$-degrees via **both** $O(n^3)$ triple enumeration and $(A^3)_{uu}/2$, BFS connectivity and all-pairs diameter, exact Tomita-pivoted Bron–Kerbosch clique number $\omega$, deterministic bipartition cut verification via stored `cut_L`, all arithmetic metadata fields, and **explicit construction** of every complement graph $\overline{G}$ (regularity, $|E|$, $T$, $K_3$-degrees, connectivity, and diameter).
+- All 24 graphs in [`witnesses.json`](witnesses.json): exact count (24) and all 17 consecutive strict regularities $9 \le r \le 25$, strict McKay `graph6` decoding (rejecting invalid lengths, padding bits, or trailing bytes), simplicity and regularity, vertex $K_3$-degrees via **both** $O(n^3)$ triple enumeration and $(A^3)_{uu}/2$, BFS connectivity and all-pairs diameter, exact Tomita-pivoted Bron–Kerbosch clique number $\omega$, deterministic bipartition cut verification via stored `cut_L`, all arithmetic metadata fields, and **explicit construction** of every complement graph $\overline{G}$ (regularity, $\vert E\vert$, $T$, $K_3$-degrees, connectivity, and diameter).
 - All symbolic certificate conditions (C1)–(C5) and stored summary fields in [`infinite_family_cert.json`](infinite_family_cert.json) for all $s \ge 0$ (both odd and even regularities).
 - Exact full-matrix $(A^3)_{uu}/2$ sanity tests of Lemmas 4.1 and 4.2 at both odd $k = 3$ ($150 \times 150$) and even $k = 4$ ($200 \times 200$) using the exact base graphs $H_L^{(0)}, H_R^{(0)}$.
-- Full concrete check of all $325$ cells and every vertex $K_3$-degree of both $\mathcal{G}_0$ ($s = 0$, $k = 14{,}555$, **odd** $r = 276{,}545$, $n = 727{,}750$, $|E| = 100{,}627{,}811{,}875$, $T = 93{,}634{,}381{,}810$, all $727{,}750$ distinct) and $\mathcal{G}_1$ ($s = 1$, $k = 29{,}110$, **even** $r = 553{,}090$, $n = 1{,}455{,}500$, $|E| = 402{,}511{,}247{,}500$, $T = 374{,}542{,}417{,}720$, all $1{,}455{,}500$ distinct).
+- Full concrete running-sum verification of all 325 cells (computing every cell's column sums explicitly via $O(k)$ cyclic interval difference arrays, plus direct entry-level 0/1 cross-adjacency triangle-degree spot checks) and every vertex $K_3$-degree of both $\mathcal{G}_0$ ($s = 0$, $k = 14{,}555$, **odd** $r = 276{,}545$, $n = 727{,}750$, $\vert E\vert = 100{,}627{,}811{,}875$, $T = 93{,}634{,}381{,}810$, all 727,750 distinct) and $\mathcal{G}_1$ ($s = 1$, $k = 29{,}110$, **even** $r = 553{,}090$, $n = 1{,}455{,}500$, $\vert E\vert = 402{,}511{,}247{,}500$, $T = 374{,}542{,}417{,}720$, all 1,455,500 distinct).
 
 ---
 
 ## Lean 4 Statement & Definition Audit
 
-Every file builds directly on Mathlib's `SimpleGraph`, `SimpleGraph.IsRegularOfDegree`, `SimpleGraph.Connected`, `SimpleGraph.edgeFinset`, and `SimpleGraph.cliqueFinset 3`, with only two custom definitions (identical across all three files: [`GeneralTheorems.lean#L30-L38`](GeneralTheorems.lean#L30-L38), [`RefutationOpenProblem2.lean#L43-L51`](RefutationOpenProblem2.lean#L43-L51), [`InfiniteFamily.lean#L39-L47`](InfiniteFamily.lean#L39-L47)):
+Every file builds directly on Mathlib's `SimpleGraph`, `SimpleGraph.IsRegularOfDegree`, `SimpleGraph.Connected`, `SimpleGraph.edgeFinset`, and `SimpleGraph.cliqueFinset 3`, with two custom definitions for the problem statement (identical across all three files: [`GeneralTheorems.lean#L30-L38`](GeneralTheorems.lean#L30-L38), [`RefutationOpenProblem2.lean#L43-L51`](RefutationOpenProblem2.lean#L43-L51), [`InfiniteFamily.lean#L39-L47`](InfiniteFamily.lean#L39-L47)):
 
 ```lean
 def triangleDegree {V : Type*} [Fintype V] [DecidableEq V]
@@ -68,7 +68,7 @@ def IsK3Irregular {V : Type*} [Fintype V] [DecidableEq V]
   Function.Injective (triangleDegree G)
 ```
 
-*(Plus the transparent shorthand [`HasConnectedWitness`](RefutationOpenProblem2.lean#L8089) in `RefutationOpenProblem2.lean`.)*
+Plus the transparent shorthand [`HasConnectedWitness`](RefutationOpenProblem2.lean#L8089) in `RefutationOpenProblem2.lean`.
 
 ### Exported Theorems (all 17 in namespace `RegularK3Irregular`, audited by `#print axioms`)
 
@@ -78,15 +78,15 @@ def IsK3Irregular {V : Type*} [Fintype V] [DecidableEq V]
 | [`RefutationOpenProblem2.lean`](RefutationOpenProblem2.lean) | [`counterexample_24_9`](RefutationOpenProblem2.lean#L8097), [`not_always_triangles_gt_edges`](RefutationOpenProblem2.lean#L8109), [`not_always_triangles_ge_edges`](RefutationOpenProblem2.lean#L8119), [`strict_counterexamples_regularities_9_to_25`](RefutationOpenProblem2.lean#L8131), [`all_twentyfour_witnesses`](RefutationOpenProblem2.lean#L8158), [`exists_22_9_with_12_regular_complement`](RefutationOpenProblem2.lean#L8212), [`exists_highlighted_witnesses`](RefutationOpenProblem2.lean#L8244) | `75 s` | `propext, Classical.choice, Quot.sound` |
 | [`InfiniteFamily.lean`](InfiniteFamily.lean) | [`infinite_family_strict_ratio`](InfiniteFamily.lean#L2360), [`infinitely_many_odd_and_even_regularities`](InfiniteFamily.lean#L2388), [`infinitely_many_counterexamples`](InfiniteFamily.lean#L2405), [`unbounded_edge_triangle_deficit`](InfiniteFamily.lean#L2413) | `29 s` | `propext, Classical.choice, Quot.sound` |
 
-*(Auxiliary invariants in the table below — diameter, $\omega$, and bipartition cuts — are verified by `verify_k3.py`.)*
+Note: auxiliary invariants in the table below — diameter, $\omega$, and bipartition cuts — are verified by `verify_k3.py`.
 
 ---
 
 ## All 24 Verified Concrete Witnesses ([`witnesses.json`](witnesses.json))
 
-All $24$ graphs below are formally verified in Lean 4 ([`RefutationOpenProblem2.lean`](RefutationOpenProblem2.lean)) and independently verified by [`verify_k3.py`](verify_k3.py). **Bold** rows mark the graphs highlighted in Theorems 1.1 and 1.4; `*` marks consecutive $K_3$-degree intervals; $T_{\min} = \lceil n(n-1)/6 \rceil$; Cut reports a bipartition cut $(|L|, |R|)$ stored explicitly as `cut_L` in `witnesses.json` (part sizes attaining a given cut value are not always unique). All graphs are connected and labeled in strictly increasing $K_3$-degree order.
+All 24 graphs below are formally verified in Lean 4 ([`RefutationOpenProblem2.lean`](RefutationOpenProblem2.lean)) and independently verified by [`verify_k3.py`](verify_k3.py). **Bold** rows mark the graphs highlighted in Theorems 1.1 and 1.4; `*` marks consecutive $K_3$-degree intervals; $T_{\min} = \lceil n(n-1)/6 \rceil$; Cut reports a bipartition cut $(\vert L\vert, \vert R\vert)$ stored explicitly as `cut_L` in `witnesses.json` (part sizes attaining a given cut value are not always unique). All graphs are connected and labeled in strictly increasing $K_3$-degree order.
 
-| $(n, r)$ | $\|E\|$ | $T$ | $T - \|E\|$ | $T / \|E\|$ | $T_{\min}$ | $\mathrm{diam}$ | $\omega$ | Cut ($\%$) | $(|L|, |R|)$ | $K_3$-deg range |
+| $(n, r)$ | $\vert E\vert$ | $T$ | $T - \vert E\vert$ | $T / \vert E\vert$ | $T_{\min}$ | $\mathrm{diam}$ | $\omega$ | Cut (%) | $(\vert L\vert, \vert R\vert)$ | $K_3$-deg range |
 |---|---:|---:|---:|---|---:|---:|---:|---:|:---:|---|
 | **(22, 9)** | 99 | 99 | `0` | `1` (1.0000) | 77 | 3 | 6 | 77 (77.8%) | (11, 11) | `[3..24]*` |
 | **(24, 9)** | 108 | 100 | `-8` | `25/27` (0.9259) | 92 | 3 | 6 | 86 (79.6%) | (12, 12) | `[1..24]*` |
@@ -113,7 +113,7 @@ All $24$ graphs below are formally verified in Lean 4 ([`RefutationOpenProblem2.
 | (54, 24) | 648 | 584 | `-64` | `73/81` (0.9012) | 477 | 3 | 4 | 608 (93.8%) | (27, 27) | `[2..111]` |
 | (56, 25) | 700 | 639 | `-61` | `639/700` (0.9129) | 514 | 3 | 5 | 660 (94.3%) | (28, 28) | `[3..129]` |
 
-*(Four witnesses — $G_{38,16}$, $G_{40,17}$, $G_{48,20}$, and $G_{50,21}$ — contain a triangle-free vertex $t(0) = 0$; $G_{38,16}$ is only $5$ triangles above the distinctness floor $235$; $G_{22,9}$'s complement $\overline{G_{22,9}}$ is connected, $12$-regular, $|E| = 132$, $T = 253$, diameter $2$, $K_3$-degrees `[24..45]*`.)*
+Note: four witnesses — $G_{38,16}$, $G_{40,17}$, $G_{48,20}$, and $G_{50,21}$ — contain a triangle-free vertex $t(0) = 0$; $G_{38,16}$ is only 5 triangles above the distinctness floor 235; $G_{22,9}$'s complement $\overline{G_{22,9}}$ is connected, $12$-regular, $\vert E\vert = 132$, $T = 253$, diameter 2, $K_3$-degrees `[24..45]*`.
 
 <details>
 <summary><strong>Expand all 24 <code>graph6</code> encodings</strong></summary>
@@ -149,24 +149,24 @@ All $24$ graphs below are formally verified in Lean 4 ([`RefutationOpenProblem2.
 
 ## Balanced Infinite Family ([`infinite_family_cert.json`](infinite_family_cert.json), [`InfiniteFamily.lean`](InfiniteFamily.lean))
 
-A completely balanced zero-overlap bipartite-cut construction (`|L| = |R| = 25k`, no auxiliary vertex) using two-scale running-sum matrices and the parity-uniform centered coordinate $\varphi_Q$ (skipping $0$ when $Q$ is even), with parameters $m = 25 = 10 + 15$, $\delta = 6$, $e = 17$, $r_0 = 19$ (**odd**), $c_0 = 13$, $\sum d_L^2 = 92$, $\sum d_R^2 = 76$ ($\sum d^2 = 168$), $D = 205$, $W = 71$ ($h = 35$), **$DW = 14{,}555$**.
+A balanced zero-overlap bipartite-cut construction (`|L| = |R| = 25k`) using two-scale running-sum matrices and the parity-uniform centered coordinate $\varphi_Q$ (skipping $0$ when $Q$ is even), with parameters $m = 25 = 10 + 15$, $\delta = 6$, $e = 17$, $r_0 = 19$ (**odd**), $c_0 = 13$, $\sum d_L^2 = 92$, $\sum d_R^2 = 76$ ($\sum d^2 = 168$), $D = 205$, $W = 71$ ($h = 35$), **$DW = 14{,}555$**.
 
-For every integer $s \ge 0$, setting $t = s + 1$ and $k = 14{,}555\,t$:
-- $n = 50k$, $r = 19k = 276{,}545(s+1)$ (**odd** for even $s$, **even** for odd $s$)
-- $|E(\mathcal{G}_s)| = 475k^2$
+For every integer $s \ge 0$, setting $\tau = s + 1$ and $k = 14555\tau$:
+- $n = 50k$, $r = 19k = 276545(s+1)$ (**odd** for even $s$, **even** for odd $s$)
+- $\vert E(\mathcal{G}_s)\vert = 475k^2$
 - $T(\mathcal{G}_s) = 442k^2 - 168k$
-- $475\,T(\mathcal{G}_s) - 442\,|E(\mathcal{G}_s)| = -79{,}800\,k < 0$
-- $|E(\mathcal{G}_s)| - T(\mathcal{G}_s) = 33k^2 + 168k = \frac{33}{2500}\,n^2 + \frac{84}{25}\,n$
+- $475 T(\mathcal{G}_s) - 442 \vert E(\mathcal{G}_s)\vert = -79800 k < 0$
+- $\vert E(\mathcal{G}_s)\vert - T(\mathcal{G}_s) = 33k^2 + 168k = \frac{33}{2500} n^2 + \frac{84}{25} n$
 
 First two members:
-- $\mathcal{G}_0$ ($s = 0, k = 14{,}555$, **odd** $r = 276{,}545$): $n = 727{,}750$, $|E| = 100{,}627{,}811{,}875$, $T = 93{,}634{,}381{,}810$, $T/|E| \approx 0.93050202$;
-- $\mathcal{G}_1$ ($s = 1, k = 29{,}110$, **even** $r = 553{,}090$): $n = 1{,}455{,}500$, $|E| = 402{,}511{,}247{,}500$, $T = 374{,}542{,}417{,}720$, $T/|E| \approx 0.93051417$.
+- $\mathcal{G}_0$ ($s = 0, k = 14{,}555$, **odd** $r = 276{,}545$): $n = 727{,}750$, $\vert E\vert = 100{,}627{,}811{,}875$, $T = 93{,}634{,}381{,}810$, $T/\vert E\vert \approx 0.93050202$;
+- $\mathcal{G}_1$ ($s = 1, k = 29{,}110$, **even** $r = 553{,}090$): $n = 1{,}455{,}500$, $\vert E\vert = 402{,}511{,}247{,}500$, $T = 374{,}542{,}417{,}720$, $T/\vert E\vert \approx 0.93051417$.
 
 ---
 
 ## C++17 Solver ([`k3_vns_pro.cpp`](k3_vns_pro.cpp))
 
-Portable standard C++17 (compiles cleanly with GCC and Clang with `-Wall -Wextra -Werror`):
+Standard C++17 (compiles cleanly with GCC and Clang with `-Wall -Wextra -Werror`):
 
 ```bash
 g++ -O3 -std=c++17 -pthread k3_vns_pro.cpp -o k3_vns_pro
@@ -182,14 +182,14 @@ g++ -O3 -std=c++17 -pthread k3_vns_pro.cpp -o k3_vns_pro
 | File | Description |
 |---|---|
 | [`paper.pdf`](paper.pdf) / [`paper.tex`](paper.tex) | Complete preprint with full proofs, adjacency tables for $G_{24,9}$ and $G_{22,9}/\overline{G_{22,9}}$, all 24 `graph6` strings (Appendix A), and full balanced integer certificate (Appendix B). |
-| [`GeneralTheorems.lean`](GeneralTheorems.lean) | Lean 4 formalization of complementation and Theorem 1.3 ($6T \ge 4|E| + n$ for $n \ge 2$, $3T \ge 2|E|$, $2r \le n \le 3r+1$, connectivity). |
+| [`GeneralTheorems.lean`](GeneralTheorems.lean) | Lean 4 formalization of complementation and Theorem 1.3 ($6T \ge 4\vert E\vert + n$ for $n \ge 2$, $3T \ge 2\vert E\vert$, $2r \le n \le 3r+1$, connectivity). |
 | [`RefutationOpenProblem2.lean`](RefutationOpenProblem2.lean) | Lean 4 formalization of all 24 small-regularity witnesses ($9 \le r \le 25$), $\overline{G_{22,9}}$, and Theorems 1.1 and 1.4. |
-| [`InfiniteFamily.lean`](InfiniteFamily.lean) | Lean 4 formalization of Theorem 1.2 for all $s \in \mathbb{N}$ ($k = 14{,}555(s+1)$, odd and even regularities). |
+| [`InfiniteFamily.lean`](InfiniteFamily.lean) | Lean 4 formalization of Theorem 1.2 for all $s \in \mathbb{N}$ ($k = 14555(s+1)$, odd and even regularities). |
 | [`lakefile.toml`](lakefile.toml), [`lake-manifest.json`](lake-manifest.json), [`lean-toolchain`](lean-toolchain) | Reproducible Lake project pinned to `leanprover/lean4:v4.34.1` and Mathlib `v4.34.1`. |
 | [`witnesses.json`](witnesses.json) | All 24 verified connected witnesses (edge lists, `sorted_td`, `graph6`, ratios, diameters, clique numbers, explicit `cut_L` bipartitions, complements). |
 | [`infinite_family_cert.json`](infinite_family_cert.json) | Complete exact balanced integer certificate for $\mathcal{G}_s$. |
 | [`verify_k3.py`](verify_k3.py) | Standalone Python 3 (stdlib-only) verifier for `witnesses.json`, `infinite_family_cert.json`, $150\times 150$ & $200\times 200$ $(A^3)/2$ tests, and concrete $\mathcal{G}_0, \mathcal{G}_1$. |
-| [`k3_vns_pro.cpp`](k3_vns_pro.cpp) | Portable multithreaded C++17 steepest-descent + VNS solver. |
+| [`k3_vns_pro.cpp`](k3_vns_pro.cpp) | Multithreaded C++17 steepest-descent + VNS solver. |
 | [`.github/workflows/verify.yml`](.github/workflows/verify.yml) | Automated CI verifying Python checks, tokenized Lean hygiene, strict C++ build, `lake build --wfail`, and all 17 `#print axioms` signatures. |
 
 ---
@@ -207,11 +207,11 @@ g++ -O3 -std=c++17 -pthread k3_vns_pro.cpp -o k3_vns_pro
 
 ## AI-Assistance Disclosure & References
 
-During the preparation of this work, the author made substantial use of an AI research assistant (Antigravity / Gemini) to design and run computational search scripts, formulate and refine the balanced analytic infinite-family construction, author the Lean 4 formal proofs, and draft and polish the manuscript. All mathematical claims were independently verified by the Lean 4 proof kernel (`v4.34.1`, zero `sorry`, zero `native_decide`, standard axioms only) and by [`verify_k3.py`](verify_k3.py). See the dedicated disclosure section in [`paper.tex`](paper.tex).
+During the preparation of this work, the author made substantial use of an AI research assistant (Antigravity / Gemini) to design and run computational search scripts, formulate and refine the balanced analytic infinite-family construction, author the Lean 4 formal proofs, and draft and polish the manuscript. All four main theorems were independently verified by the Lean 4 proof kernel (`v4.34.1`, zero `sorry`, zero `native_decide`, standard axioms only) and by [`verify_k3.py`](verify_k3.py). See the dedicated disclosure section in [`paper.tex`](paper.tex).
 
-- A. Hak, S. Kozerenko, A. Serdiuk, *Regular $K_3$-irregular graphs*, [arXiv:2507.18776v2](https://arxiv.org/abs/2507.18776).
-- A. Hak, S. Kozerenko, A. Serdiuk, *There is no $8$-regular $K_3$-irregular graph*, [arXiv:2609.37978v3](https://arxiv.org/abs/2609.37978).
-- Z. Zhang, *Regular $K_3$-irregular graphs of every regularity at least nine*, [arXiv:2610.08478](https://arxiv.org/abs/2610.08478).
+- A. Hak, S. Kozerenko, A. Serdiuk, *Regular K₃-irregular graphs*, [arXiv:2507.18776v2](https://arxiv.org/abs/2507.18776).
+- A. Hak, S. Kozerenko, A. Serdiuk, *There is no 8-regular K₃-irregular graph*, [arXiv:2609.37978v3](https://arxiv.org/abs/2609.37978).
+- Z. Zhang, *Regular K₃-irregular graphs of every regularity at least nine*, [arXiv:2610.08478](https://arxiv.org/abs/2610.08478).
 - D. Stevanović et al., *On regular triangle-distinct graphs*, *Comput. Appl. Math.* **43** (2024), article no. 336.
 
 ## License
