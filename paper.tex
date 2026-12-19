@@ -9,6 +9,7 @@
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black,pdfencoding=auto]{hyperref}
 
 \newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
 \newtheorem{lemma}[theorem]{Lemma}
 \theoremstyle{remark}
 \newtheorem{remark}[theorem]{Remark}
@@ -23,171 +24,208 @@ and a $9$-regular example of order $22$}
 \small Independent Research\\
 \small \texttt{bernardo.quintero@gmail.com}}
 
-\date{December 16, 2026}
+\date{December 19, 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-A finite simple graph $G = (V,E)$ with $T(G)$ triangles is \emph{$K_3$-irregular} if its vertices belong to pairwise distinct numbers of triangles. We answer Question~2 of Hak, Kozerenko, and Serdiuk (arXiv:2507.18776v2) in the negative, establish universal lower bounds on $T(G)/|E(G)|$, and resolve the $n = 22$ case of their minimum-order problem (arXiv:2609.37978v3).
-
-First, via parallel variable neighborhood search, we construct $24$ connected regular $K_3$-irregular graphs with $T(G) \le |E(G)|$, including strict counterexamples for all $17$ consecutive regularities $9 \le r \le 25$: notably $G_{24,9}$ ($|E|=108$, $T=100$), $G_{38,16}$ ($T/|E| = 15/19 \approx 0.7895$), $G_{40,17}$ ($T/|E| = 4/5$), and $G_{50,21}$ ($T - |E| = -81$). Using a balanced zero-overlap bipartite-cut construction with parity-uniform centered running-sum matrices, we construct an explicit infinite family of connected $(19k)$-regular $K_3$-irregular graphs on $n = 50k$ vertices for every $k = 14{,}555(s + 1)$ ($s \ge 0$)---covering both odd and even regularities---with $|E| = 475k^2$ and $T = 442k^2 - 168k < \frac{442}{475}|E|$, showing $\liminf T(G)/|E(G)| \le 442/475 \approx 0.9305$ and $|E(G)| - T(G) = \Omega(n^2)$.
-
-Second, every finite regular $K_3$-irregular graph satisfies $3T(G) \ge 2|E(G)|$, and for $n \ge 2$ the stricter bound $6T(G) \ge 4|E(G)| + n$ holds; moreover, $n \ge 2$ and $T(G) \le |E(G)|$ imply $2r \le n \le 3r + 1$ and connectivity.
-
-Third, we exhibit a connected $9$-regular $K_3$-irregular graph $G_{22,9}$ on $22$ vertices ($|E| = T = 99$; connected $12$-regular complement with $T = 253$), leaving only $(n,r) = (20,9)$ open. All four main theorems---all $24$ witnesses, $\overline{G_{22,9}}$, and the infinite family for all $s \in \mathbb{N}$---are verified in Lean~4 + Mathlib (v4.34.1) with zero \texttt{sorry}, zero \texttt{native\_decide}, and standard axioms only.
+A graph is $K_3$-irregular if its vertices lie in pairwise distinct numbers of triangles. Hak, Kozerenko, and Serdiuk asked whether every regular $K_3$-irregular graph has more triangles than edges, and what the smallest order of a $9$-regular $K_3$-irregular graph is. We answer the first question in the negative: a computer search yields connected counterexamples of every regularity from $9$ to $25$, and their nearly bipartite structure leads to an explicit infinite family, with regularities of both parities, in which the number of triangles is smaller than the number of edges by a constant factor. Conversely, we prove that every regular $K_3$-irregular graph has at least two thirds as many triangles as edges, and that one with no more triangles than edges is connected and has order between twice and roughly three times its regularity. Toward the second question, we construct a $9$-regular example of order $22$, so the smallest order is either $20$ or $22$. All main results are formally verified in Lean~4.
 \end{abstract}
 
-\noindent\textbf{MSC 2020:} 05C07, 05C35.\\
+\noindent\textbf{MSC 2020:} 05C07, 05C35, 68V20.\\
 \textbf{Keywords:} regular graph, $K_3$-irregular graph, triangle-distinct graph, triangles versus edges, formal verification, Lean~4.
 
 \section{Introduction}
 
-By the pigeonhole principle, no simple graph on $n \ge 2$ vertices has pairwise distinct vertex degrees. Chartrand, Holbert, Oellermann, and Swart~\cite{Char:87} and Chartrand, Erd\H{o}s, and Oellermann~\cite{Char-Erd-Oell:88} introduced $F$-degrees as a natural generalization: for a fixed graph $F$ and a vertex $v$ of a finite simple graph $G = (V,E)$, the \emph{$F$-degree} of $v$ is the number of subgraphs of $G$ isomorphic to $F$ that contain $v$. When $F = K_3$, we denote by
+By the pigeonhole principle, no simple graph on two or more vertices has pairwise distinct vertex degrees. Chartrand, Holbert, Oellermann, and Swart~\cite{Char:87} and Chartrand, Erd\H{o}s, and Oellermann~\cite{Char-Erd-Oell:88} introduced $F$-degrees as a natural generalization: for a fixed graph $F$, the \emph{$F$-degree} of a vertex $v$ in a graph $G$ is the number of subgraphs of $G$ isomorphic to $F$ that contain $v$.
+
+Throughout this paper, all graphs are finite and simple. For a graph $G$ with vertex set $V(G)$ and edge set $E(G)$, we write $N_G(v)$ for the neighborhood of a vertex $v \in V(G)$. The \emph{$K_3$-degree} (or \emph{triangle-degree}) of $v$ is the number of triangles containing $v$,
 \[
-  t_G(v) \coloneqq |\{\{u,w\} \subseteq N_G(v) : uw \in E(G)\}|
+  t_G(v) \coloneqq \bigl|\bigl\{\{u,w\} \subseteq N_G(v) : uw \in E(G)\bigr\}\bigr|,
 \]
-the \emph{$K_3$-degree} (or \emph{triangle-degree}) of $v$, and by $T(G) \coloneqq \frac{1}{3}\sum_{v \in V(G)} t_G(v)$ the total number of triangles in $G$. A graph $G$ is \emph{$K_3$-irregular} (or \emph{triangle-distinct}) if $t_G(u) \ne t_G(v)$ for all distinct $u, v \in V(G)$; see also~\cite{dist-triangle:2024}.
+and the total number of triangles in $G$ is $T(G) \coloneqq \frac{1}{3}\sum_{v \in V(G)} t_G(v)$. A graph $G$ is \emph{$K_3$-irregular} (or \emph{triangle-distinct}) if $t_G(u) \ne t_G(v)$ for all distinct $u, v \in V(G)$; see also~\cite{dist-triangle:2024}. The one-vertex graph is trivially regular and $K_3$-irregular; we exclude it once and for all, so that a regular $K_3$-irregular graph always has at least two vertices.
 
-Chartrand, Erd\H{o}s, and Oellermann~\cite{Char-Erd-Oell:88} asked whether there exist nontrivial ($n \ge 2$) \emph{regular} $K_3$-irregular graphs. After foundational observations on triangles in complements by Nair and Vijayakumar~\cite{Nair:94}, Stevanovi\'c, Ghebleh, Caporossi, Vijayakumar, and Stevanovi\'c~\cite{reg-triangle:24} gave the first explicit examples via variable neighborhood search, including a $10$-regular example on $21$ vertices. Subsequently, Hak, Kozerenko, and Serdiuk~\cite{Hak:25} proved analytically that no nontrivial $r$-regular $K_3$-irregular graph exists for $r \le 7$, discovered the first $9$-regular example (on $n = 24$ vertices, with $|E| = 108$ and $T = 116$), found examples for every $9 \le r \le 30$, and posed four open questions in~\cite[Section~8]{Hak:25}. In September--October~2026, Hak, Kozerenko, and Serdiuk~\cite{Hak:26} eliminated $r = 8$ by ILP-assisted case analysis (Question~1), while Zhang~\cite{Zhang:26} constructed $r$-regular $K_3$-irregular graphs for every $r \ge 30$ (which, combined with the examples for $9 \le r \le 30$ in~\cite{Hak:25}, establishes existence for all $r \ge 9$, though not the inductive graph operation suggested in Question~3). Together, these establish the exact regularity threshold: a nontrivial $r$-regular $K_3$-irregular graph exists if and only if $r \ge 9$.
+Chartrand, Erd\H{o}s, and Oellermann~\cite{Char-Erd-Oell:88} asked whether regular $K_3$-irregular graphs exist. Nair and Vijayakumar~\cite{Nair:94} related the triangles of a graph to those of its complement. Stevanovi\'c, Ghebleh, Caporossi, Vijayakumar, and Stevanovi\'c~\cite{reg-triangle:24} found the first examples by variable neighborhood search, among them a $10$-regular graph on $21$ vertices. Hak, Kozerenko, and Serdiuk~\cite{Hak:25} subsequently proved analytically that no $r$-regular $K_3$-irregular graph exists for $r \le 7$, found the first $9$-regular example (on $24$ vertices, with $|E| = 108$ and $T = 116$), constructed examples for every $9 \le r \le 30$, and posed four open questions~\cite[Section~8]{Hak:25}. In follow-up work, Hak, Kozerenko, and Serdiuk~\cite{Hak:26} ruled out $r = 8$ via a case analysis assisted by integer linear programming, and Zhang~\cite{Zhang:26} constructed $r$-regular $K_3$-irregular graphs for every $r \ge 30$. Together, these results determine the regularity threshold: an $r$-regular $K_3$-irregular graph exists if and only if $r \ge 9$.
 
-Among the open questions remaining from~\cite{Hak:25,Hak:26} (which also include Question~4 and the graph-operation part of Question~3 in~\cite{Hak:25}), we address two:
+In this paper we address two of the remaining open questions from~\cite{Hak:25,Hak:26}:
 \begin{enumerate}[label=(\alph*)]
   \item \textbf{Question~2 of~\cite[Section~8]{Hak:25}:}
   \emph{``Is the number of triangles in a regular $K_3$-irregular graph always greater than the number of edges? All our found graphs satisfy this property.''}
   \item \textbf{Minimum order for $r = 9$ in~\cite[Section~5]{Hak:26}:}
-  Because regularity $1 \le r \le 8$ is impossible and regularity/$K_3$-irregularity is closed under complementation, every nontrivial regular $K_3$-irregular graph has $n \ge 20$ vertices (\cite[Theorem~5.1]{Hak:26}). Since $(n,r) = (21,10)$ exists~\cite{reg-triangle:24} and $(n,r) = (24,9)$ was the smallest known $9$-regular graph~\cite{Hak:25}, Hak, Kozerenko, and Serdiuk highlighted resolving the existence of $9$-regular $K_3$-irregular graphs on $n = 20$ and $n = 22$ vertices as the final step toward determining the smallest regular $K_3$-irregular graphs.
+  Because no regular $K_3$-irregular graph has $r \le 8$, and the complement of a regular $K_3$-irregular graph is again one, every regular $K_3$-irregular graph has order $n \ge 20$~\cite[Theorem~5.1]{Hak:26}. Since a $10$-regular example on $21$ vertices is known~\cite{reg-triangle:24} and $n = 24$ was the smallest known order for $r = 9$~\cite{Hak:25}, Hak, Kozerenko, and Serdiuk highlighted $n = 20$ and $n = 22$ as the two remaining cases for determining the smallest $9$-regular $K_3$-irregular graph.
 \end{enumerate}
 
 \subsection{Main results}
 
-In this note we answer~(a) in the negative (both across $17$ consecutive small regularities and asymptotically across both odd and even regularities via an explicit balanced infinite family), establish general lower bounds and structural constraints on $T(G)/|E(G)|$, and resolve the $n = 22$ case of~(b).
+We answer Question~(a) in the negative for small regularities and asymptotically across both regularity parities. First, computational search yields counterexamples with fewer triangles than edges throughout the range $9 \le r \le 25$.
 
-\begin{theorem}[Counterexamples to Question~2 for all $9 \le r \le 25$]\label{thm:concrete}
-There exist connected $r$-regular $K_3$-irregular graphs with $T(G) < |E(G)|$ for all $17$ consecutive regularities $9 \le r \le 25$. In particular:
-\begin{itemize}
-  \item For $(n,r) = (24,9)$, there is a connected graph $G_{24,9}$ with $|E| = 108$, $T = 100$ ($T - |E| = -8$, $T/|E| = 25/27 \approx 0.9259$), and consecutive $K_3$-degrees $1,2,\dots,24$.
-  \item For $(n,r) = (24,10)$, there is a connected graph $G_{24,10}$ with $|E| = 120$, $T = 108$ ($T/|E| = 9/10 = 0.9000$), and consecutive $K_3$-degrees $2,3,\dots,25$.
-  \item For $(n,r) = (38,16)$, there is a connected graph $G_{38,16}$ with $|E| = 304$, $T = 240$, achieving $T/|E| = 15/19 \approx 0.7895 < 0.79$ (only $5$ triangles above the universal distinctness floor $\ceil{38\cdot 37/6} = 235$) and containing a triangle-free vertex ($t(0) = 0$).
-  \item For $(n,r) = (40,17)$, there is a connected graph $G_{40,17}$ with $|E| = 340$, $T = 272$, achieving $T/|E| = 4/5 = 0.8000$ and containing a triangle-free vertex ($t(0) = 0$).
-  \item For $(n,r) = (50,21)$, there is a connected graph $G_{50,21}$ with $|E| = 525$, $T = 444$, achieving $T - |E| = -81$ and containing a triangle-free vertex ($t(0) = 0$).
-\end{itemize}
+\begin{theorem}\label{thm:concrete}
+For every integer $r$ with $9 \le r \le 25$, there exists a connected $r$-regular $K_3$-irregular graph $G$ satisfying $T(G) < |E(G)|$. Moreover, such a graph exists with order $38$, regularity $16$, a vertex in no triangle, and $T(G)/|E(G)| = 15/19$, and another with order $50$, regularity $21$, and $|E(G)| - T(G) = 81$.
 \end{theorem}
 
-\begin{theorem}[Explicit balanced infinite family with $T(G) < \frac{442}{475}|E(G)|$ across both parities]\label{thm:infinite}
-For every integer $s \ge 0$, set $\tau = s + 1$ and $k = 14{,}555\,\tau$ (where $14{,}555 = 205 \cdot 71$). There exists an explicitly constructed connected $(19k)$-regular $K_3$-irregular simple graph $\mathcal{G}_s$ of order $n = 50k$ (with balanced bipartition $|L| = |R| = 25k$) satisfying
+The counterexamples of Section~\ref{sec:concrete} are nearly bipartite: each has a bipartition whose cut contains most of its edges (more than $85\%$ of them when $r \ge 14$). Abstracting that structure yields an explicit infinite family, containing graphs of odd and of even regularity, in which the ratio $T(G)/|E(G)|$ stays below a constant smaller than $1$ and the deficit $|E(G)| - T(G)$ grows quadratically in the order.
+
+\begin{theorem}\label{thm:infinite}
+For every integer $s \ge 0$, let $k = 14{,}555(s + 1)$. Then there exists an explicit connected $(19k)$-regular $K_3$-irregular graph $\mathcal{G}_s$ of order $n = 50k$ satisfying
 \[
-  |E(\mathcal{G}_s)| = 475k^2, \qquad T(\mathcal{G}_s) = 442k^2 - 168k.
+  |E(\mathcal{G}_s)| = 475k^2 \qquad \text{and} \qquad T(\mathcal{G}_s) = 442k^2 - 168k.
 \]
-Consequently, for every $s \ge 0$,
+Consequently, every graph $\mathcal{G}_s$ satisfies
 \[
-  475\,T(\mathcal{G}_s) = 442\,|E(\mathcal{G}_s)| - 79{,}800\,k < 442\,|E(\mathcal{G}_s)|,
+  \frac{T(\mathcal{G}_s)}{|E(\mathcal{G}_s)|} < \frac{442}{475}
+  \qquad \text{and} \qquad
+  |E(\mathcal{G}_s)| - T(\mathcal{G}_s) = \frac{33}{2500}\,n^2 + \frac{84}{25}\,n = \Omega(n^2).
 \]
-so $T(\mathcal{G}_s)/|E(\mathcal{G}_s)| < 442/475 \approx 0.9305$, and
+Moreover, the regularity $r = 19k = 276{,}545(s + 1)$ has the parity of $s + 1$ (odd for even $s$ and even for odd $s$).
+\end{theorem}
+
+In the opposite direction, elementary counting forces a universal linear lower bound on $T(G)$ in terms of $|E(G)|$ and places structural constraints on any regular $K_3$-irregular graph with $T(G) \le |E(G)|$.
+
+\begin{theorem}\label{thm:lower-bound}
+Every $r$-regular $K_3$-irregular graph $G$ of order $n$ satisfies
 \[
-  |E(\mathcal{G}_s)| - T(\mathcal{G}_s) = 33k^2 + 168k = \frac{33}{2500}\,n^2 + \frac{84}{25}\,n = \Omega(n^2).
+  6T(G) \ge 4|E(G)| + n.
 \]
-Moreover, the regularity $r = 19k = 276{,}545(s + 1)$ is \textbf{odd} for every even $s$ and \textbf{even} for every odd $s$. In particular, $\liminf T(G)/|E(G)| \le 442/475 \approx 0.9305$ over connected regular $K_3$-irregular graphs of either regularity parity.
+In particular, $T(G) > \frac{2}{3}|E(G)|$.
 \end{theorem}
 
-The first two graphs in the family are:
-\begin{itemize}
-  \item $\mathcal{G}_0$ ($s = 0$, $k = 14{,}555$, \textbf{odd} regularity $r = 276{,}545$): $n = 727{,}750$, $|E| = 100{,}627{,}811{,}875$, $T = 93{,}634{,}381{,}810$ ($T/|E| \approx 0.93050202$);
-  \item $\mathcal{G}_1$ ($s = 1$, $k = 29{,}110$, \textbf{even} regularity $r = 553{,}090$): $n = 1{,}455{,}500$, $|E| = 402{,}511{,}247{,}500$, $T = 374{,}542{,}417{,}720$ ($T/|E| \approx 0.93051417$).
-\end{itemize}
+\begin{proposition}\label{prop:window}
+Every $r$-regular $K_3$-irregular graph $G$ of order $n$ with $T(G) \le |E(G)|$ satisfies $2r \le n \le 3r + 1$.
+\end{proposition}
 
-\begin{theorem}[Universal lower bounds, order window, and connectivity]\label{thm:bounds}
-Let $G$ be any finite $r$-regular $K_3$-irregular simple graph on $n$ vertices.
-\begin{enumerate}[label=(\roman*)]
-  \item \emph{(Universal lower bounds)} Unconditionally, $3T(G) \ge 2|E(G)|$ (i.e., $T(G) \ge \frac{2}{3}|E(G)|$). Moreover, whenever $n \ge 2$,
-  \[
-    6T(G) \;\ge\; 4|E(G)| + n \qquad \Bigl(\text{equivalently, } 3T(G) \ge 2|E(G)| + \tfrac{n}{2}\Bigr);
-  \]
-  in particular, $T(G) = \frac{2}{3}|E(G)|$ is never attained for $n \ge 2$.
-  \item \emph{(Order window)} If $n \ge 2$ and $T(G) \le |E(G)|$, then $2r \le n \le 3r + 1$.
-  \item \emph{(Automatic connectivity)} If $n \ge 1$ and $T(G) \le |E(G)|$, then $G$ is connected.
-\end{enumerate}
+\begin{proposition}\label{prop:connected}
+Every regular $K_3$-irregular graph $G$ with $T(G) \le |E(G)|$ is connected.
+\end{proposition}
+
+Together, Theorems~\ref{thm:concrete}--\ref{thm:lower-bound} give
+\[
+  \frac{2}{3} \le \inf_{G} \frac{T(G)}{|E(G)|} \le \frac{15}{19}
+  \qquad \text{and} \qquad
+  \frac{2}{3} \le \liminf_{|V(G)| \to \infty} \frac{T(G)}{|E(G)|} \le \frac{442}{475},
+\]
+where $G$ ranges over all regular $K_3$-irregular graphs.
+
+Finally, we settle the order-$22$ case of Question~(b).
+
+\begin{theorem}\label{thm:n22}
+There exists a connected $9$-regular $K_3$-irregular graph $G_{22,9}$ of order $22$ with $|E(G_{22,9})| = T(G_{22,9}) = 99$ and consecutive $K_3$-degrees $3, 4, \dots, 24$. Its complement $\overline{G_{22,9}}$ is a connected $12$-regular $K_3$-irregular graph of order $22$ with $|E(\overline{G_{22,9}})| = 132$, $T(\overline{G_{22,9}}) = 253$, and $K_3$-degrees $24, 25, \dots, 45$.
 \end{theorem}
 
-\begin{theorem}[A $9$-regular $K_3$-irregular graph of order $22$]\label{thm:n22}
-There exists a connected $9$-regular $K_3$-irregular graph $G_{22,9}$ on $n = 22$ vertices with $|E(G_{22,9})| = T(G_{22,9}) = 99$ and consecutive $K_3$-degrees $3,4,\dots,24$. Its complement $\overline{G_{22,9}}$ is a connected $12$-regular $K_3$-irregular graph on $22$ vertices with $|E| = 132$, $T = 253$, and $K_3$-degrees $24,25,\dots,45$.
-\end{theorem}
+\subsection{Organization of the paper}
 
-All four main theorems above---including all $24$ small-regularity witnesses of Table~\ref{tab:all-witnesses}, $\overline{G_{22,9}}$, the balanced infinite family for every $s \in \mathbb{N}$ (odd and even regularities), and all parts of Theorem~\ref{thm:bounds}---have been formally verified in Lean~4 + Mathlib~\cite{Mathlib,Lean4} (Section~\ref{sec:lean}), with zero \texttt{sorry} and zero \texttt{native\_decide}.
+Section~\ref{sec:bounds} develops the elementary structural bounds: we recall twin-freeness and its consequences, isolate the dense regime $n \le 2r - 1$ and the critical order $n = 2r + 1$, and prove Propositions~\ref{prop:window} and~\ref{prop:connected} together with Theorem~\ref{thm:lower-bound}. Section~\ref{sec:concrete} presents the $24$ small-regularity examples ($9 \le r \le 25$) establishing Theorem~\ref{thm:concrete} and highlights the near-bipartite structure shared by the larger graphs. Section~\ref{sec:infinite} constructs the balanced infinite family $\mathcal{G}_s$ and proves Theorem~\ref{thm:infinite}. Section~\ref{sec:n22} exhibits the order-$22$ graph $G_{22,9}$ of Theorem~\ref{thm:n22} and updates the minimum-order dichotomy for $r = 9$. Section~\ref{sec:comp} describes the variable neighborhood search solver, the certificate synthesis, the standalone Python verifier, and the formal verification of Theorems~\ref{thm:concrete}--\ref{thm:lower-bound} and~\ref{thm:n22} and of Propositions~\ref{prop:window} and~\ref{prop:connected} in Lean~4 with Mathlib~\cite{Mathlib,Lean4}. Section~\ref{sec:open} collects four open problems. Appendices~\ref{app:g6} and~\ref{app:cert} record the \texttt{graph6} encodings of all $24$ examples and the integer certificate for Theorem~\ref{thm:infinite}.
 
 \section{General bounds and structural properties}\label{sec:bounds}
 
-We first record three elementary facts for any finite $r$-regular $K_3$-irregular graph $G = (V,E)$, following~\cite{Hak:25,Nair:94}.
+In this section we prove Theorem~\ref{thm:lower-bound} and Propositions~\ref{prop:window} and~\ref{prop:connected}. All three arguments rely only on the injectivity of $t_G$ and the absence of twin vertices, without appealing to the elimination of $r = 7$ in~\cite{Hak:25} or $r = 8$ in~\cite{Hak:26}.
+
+We begin with three elementary facts following~\cite{Hak:25,Nair:94}. Two distinct vertices $u$ and $v$ in a graph $G$ are \emph{false twins} if $N_G(u) = N_G(v)$, and \emph{true twins} if $uv \in E(G)$ and $N_G(u) \setminus \{v\} = N_G(v) \setminus \{u\}$.
 
 \begin{lemma}[Preliminary bounds~\cite{Hak:25,Nair:94}]\label{lem:prelim}
-Let $G = (V,E)$ be a finite $r$-regular $K_3$-irregular graph of order $n$.
+Let $G$ be an $r$-regular $K_3$-irregular graph of order $n$.
 \begin{enumerate}[label=(\alph*)]
-  \item For every $v \in V$, $t_{\overline{G}}(v) = \binom{n-1}{2} - \frac{3}{2}r(n-r-1) - t_G(v)$; hence $\overline{G}$ is $(n-1-r)$-regular and $K_3$-irregular.
-  \item If $n \ge 2$, then $G$ contains neither false twins ($N(u) = N(v)$) nor true twins ($uv \in E$ and $N(u)\setminus\{v\} = N(v)\setminus\{u\}$). Consequently, for every $v \in V$,
+  \item For every $v \in V(G)$,
+  \[
+    t_{\overline{G}}(v) = \binom{n-1}{2} - \frac{3}{2}r(n - r - 1) - t_G(v).
+  \]
+  Consequently the complement $\overline{G}$, which is $(n - 1 - r)$-regular, is $K_3$-irregular.
+  \item The graph $G$ contains neither false twins nor true twins. Consequently, every vertex $v \in V(G)$ satisfies
   \begin{equation}\label{eq:td-bounds}
-    2r^2 - nr + (n - r - 1) \;\le\; 2t_G(v) \;\le\; r(r - 2).
+    2r^2 - nr + (n - r - 1) \le 2t_G(v) \le r(r - 2).
   \end{equation}
-  \item If $n \ge 2$, then $r \ge 5$ and $n \ge r + 3$.
+  \item The parameters satisfy $r \ge 5$ and $n \ge r + 3$.
 \end{enumerate}
 \end{lemma}
 
 \begin{proof}
-Part~(a) is~\cite{Nair:94}, Corollary~2.5. For~(b), if $u \ne v$ are false twins then $G[N(u)] = G[N(v)]$ so $t_G(u) = t_G(v)$; if they are true twins then swapping $u$ and $v$ is an isomorphism $G[N(u)] \cong G[N(v)]$, again giving $t_G(u) = t_G(v)$. Fix $v \in V$ and partition $V = \{v\} \sqcup A \sqcup B$ with $A = N_G(v)$ ($|A| = r$) and $B = V \setminus (\{v\} \cup A)$ ($|B| = n - r - 1$). Every $a \in A$ has $\deg_{G[A]}(a) \le r - 2$ (otherwise $a$ and $v$ are true twins), so $2t_G(v) = \sum_{a \in A} \deg_{G[A]}(a) \le r(r - 2)$. Similarly, no $b \in B$ is isolated in $G[B]$ (otherwise $N_G(b) = A$, making $b$ and $v$ false twins), so $2|E(G[B])| \ge |B| = n - r - 1$. Double-counting edges between $A$ and $B$ yields
+Part~(a) is~\cite[Corollary~2.5]{Nair:94}. For~(b), suppose that $u$ and $v$ are twins, false or true. Then the transposition exchanging $u$ and $v$ is an automorphism of $G$, so $t_G(u) = t_G(v)$, contradicting $K_3$-irregularity. Thus $G$ is twin-free.
+
+Fix a vertex $v \in V(G)$ and partition the vertex set as $V(G) = \{v\} \sqcup A \sqcup B$, where $A = N_G(v)$ has size $r$ and $B = V(G) \setminus (\{v\} \cup A)$ has size $n - r - 1$. Every vertex $a \in A$ has degree at most $r - 2$ inside $G[A]$, for otherwise $a$ and $v$ would be true twins; summing over $A$ yields $2t_G(v) = \sum_{a \in A} \deg_{G[A]}(a) \le r(r - 2)$. Similarly, no vertex $b \in B$ is isolated in $G[B]$, for otherwise $N_G(b) = A$ and $b$ and $v$ would be false twins; hence $2|E(G[B])| \ge |B| = n - r - 1$. Counting edges between $A$ and $B$ from both sides gives
 \[
   r(r - 1) - 2t_G(v) = |E(A,B)| = r(n - r - 1) - 2|E(G[B])|,
 \]
-and substituting $2|E(G[B])| \ge n - r - 1$ gives $2t_G(v) \ge 2r^2 - nr + (n - r - 1)$.
+and substituting $2|E(G[B])| \ge n - r - 1$ yields the lower bound in~\eqref{eq:td-bounds}.
 
-For~(c), since $n \ge 2$ and $G$ has no false twins, $r \ge 1$; since $G$ has no true twins, $G \ne K_{r+1}$, so $B \ne \emptyset$. Because $G[B]$ has no isolated vertices, $|B| \ge 2$, giving $n = r + 1 + |B| \ge r + 3$. Meanwhile, the $n$ distinct integers $t_G(v)$ lie in $[0, \floor{r(r-2)/2}]$, so $r + 3 \le n \le \floor{r(r-2)/2} + 1$, forcing $2(r + 2) \le r(r - 2)$, i.e., $r^2 - 4r - 4 \ge 0$, hence $r \ge 5$.
+For~(c), since $G$ has at least two vertices, twin-freeness rules out both $r = 0$ (two isolated vertices are false twins) and $G = K_{r+1}$ (any two vertices are true twins), so $r \ge 1$ and $B$ is nonempty. Because $G[B]$ has no isolated vertices, $|B| \ge 2$ and therefore $n = r + 1 + |B| \ge r + 3$. Finally, the $n$ distinct integers $t_G(v)$ all lie in $[0, \floor{r(r-2)/2}]$, so $r + 3 \le n \le \floor{r(r-2)/2} + 1$. Hence $2(r + 3) \le r(r - 2) + 2$, that is, $r^2 - 4r - 4 \ge 0$, which forces $r \ge 5$.
 \end{proof}
 
-Note that Lemma~\ref{lem:prelim}(c) is completely elementary and suffices for Theorem~\ref{thm:bounds} without appealing to the analytical elimination of $r = 7$ in~\cite{Hak:25} or the ILP-assisted elimination of $r = 8$ in~\cite{Hak:26}.
-
-\begin{proof}[Proof of Theorem~\ref{thm:bounds}]
-Since $t_G : V \to \mathbb{N}$ is injective, if $t_G(v) \ge m_0$ for all $v \in V$, then the shifted values $t_G(v) - m_0$ are $n$ distinct nonnegative integers, so
+Let $G$ be a $K_3$-irregular graph of order $n$, and let $m_0$ be an integer with $t_G(v) \ge m_0$ for every vertex $v$. Because $t_G$ is injective, the shifted values $t_G(v) - m_0$ are $n$ distinct nonnegative integers, so their sum is at least $\binom{n}{2}$. Multiplying by $2$ gives the recurring counting inequality
 \begin{equation}\label{eq:sum-inj}
-  6T(G) = 2\sum_{v \in V} t_G(v) \;\ge\; n\bigl(2m_0 + n - 1\bigr).
+  6T(G) = 2\sum_{v \in V(G)} t_G(v) \ge n(2m_0 + n - 1).
 \end{equation}
-First suppose $n \ge 2$ and $n \le 2r - 1$. By Lemma~\ref{lem:prelim}(b)--(c), $r \ge 5$ and every vertex satisfies $2t_G(v) \ge 2r^2 - nr + (n - r - 1) > 0$. Taking $m_0 = \min_v t_G(v)$ in~\eqref{eq:sum-inj} gives
+Combining~\eqref{eq:td-bounds} with~\eqref{eq:sum-inj} immediately shows that dense regular $K_3$-irregular graphs always have more triangles than edges.
+
+\begin{lemma}\label{lem:dense}
+If $G$ is an $r$-regular $K_3$-irregular graph of order $n \le 2r - 1$, then $T(G) > |E(G)|$.
+\end{lemma}
+
+\begin{proof}
+Let $m_0 = \min_{v \in V(G)} t_G(v)$. By Lemma~\ref{lem:prelim}(b), we have $2m_0 \ge 2r^2 - nr + (n - r - 1)$. Substituting this estimate and $6|E(G)| = 3nr$ into~\eqref{eq:sum-inj} gives
 \begin{align*}
   6\bigl(T(G) - |E(G)|\bigr)
     &\ge n\bigl(2r^2 - nr + (n - r - 1) + (n - 1) - 3r\bigr) \\
-    &= n\bigl((r - 2)(2r - 1 - n) + (r - 4)\bigr) \;\ge\; n(r - 4) \;>\; 0,
+    &= n\bigl((r - 2)(2r - 1 - n) + (r - 4)\bigr).
 \end{align*}
-because $r \ge 5$ and $2r - 1 - n \ge 0$. Thus $T(G) > |E(G)|$ whenever $2 \le n \le 2r - 1$.
+Since $r \ge 5$ by Lemma~\ref{lem:prelim}(c) and $2r - 1 - n \ge 0$ by hypothesis, the right-hand side is at least $n(r - 4) > 0$, so $T(G) > |E(G)|$.
+\end{proof}
 
-Now prove~(ii): if $n \ge 2$ and $T(G) \le |E(G)|$, then $n \ge 2r$ by what was just shown. Taking $m_0 = 0$ in~\eqref{eq:sum-inj} yields $n(n - 1) \le 6T(G) \le 6|E(G)| = 3nr$, so $n \le 3r + 1$.
+Propositions~\ref{prop:window} and~\ref{prop:connected} now follow directly from Lemma~\ref{lem:dense}.
 
-Next prove~(i). For $n \le 1$, we have $T(G) = |E(G)| = 0$, so $3T(G) \ge 2|E(G)|$. Now assume $n \ge 2$ (whence $r \ge 5$ by Lemma~\ref{lem:prelim}(c)); we show $6T(G) \ge 4|E(G)| + n = n(2r + 1)$, which also implies $3T(G) \ge 2|E(G)|$.
-\begin{itemize}
-  \item If $n \ge 2r + 2$, then~\eqref{eq:sum-inj} with $m_0 = 0$ gives $6T(G) \ge n(n - 1) \ge n(2r + 1) = 4|E(G)| + n$.
-  \item If $n = 2r + 1$, we claim that $t_G(v) \ge 1$ for every $v \in V$. Suppose for contradiction that $t_G(v) = 0$, and let $A = N_G(v)$ ($|A| = r$) and $B = V \setminus (\{v\} \cup A)$ ($|B| = r$). Since $t_G(v) = 0$, $A$ is independent, so every $a \in A$ has $|N_G(a) \cap B| = r - 1$ and hence $|E(A,B)| = r(r - 1)$. Every $w \in B$ satisfies $\deg_{G[B]}(w) \ge 1$ (no false twins) and therefore $|N_G(w) \cap A| \le r - 1$; summing over $w \in B$ forces $|N_G(w) \cap A| = r - 1$ and $\deg_{G[B]}(w) = 1$ for every $w \in B$ (so $G[B]$ is a perfect matching). Fix any $a \in A$, put $B' = N_G(a) \cap B$ ($|B'| = r - 1$), and let $b_a$ be the unique vertex in $B \setminus B'$. Since $N_G(a) = \{v\} \sqcup B'$ and $A$ is independent,
-  \[
-    2t_G(a) = \sum_{x \in B'} |N_G(x) \cap B'| = \sum_{x \in B'} \bigl(\deg_{G[B]}(x) - \mathbf{1}[b_a x \in E]\bigr) = (r - 1) - \deg_{G[B]}(b_a) = r - 2.
-  \]
-  Thus every $a \in A$ has the same $K_3$-degree $(r - 2)/2$, contradicting $K_3$-irregularity since $|A| = r \ge 5$. Hence $m_0 = 1$ in~\eqref{eq:sum-inj} gives $6T(G) \ge n(2 + 2r) > n(2r + 1) = 4|E(G)| + n$.
-  \item If $n = 2r$, then~\eqref{eq:td-bounds} gives $2t_G(v) \ge r - 1$ for all $v$, so $m_0 = \floor{r/2}$ satisfies $2m_0 \ge r - 1$, and~\eqref{eq:sum-inj} yields $6T(G) \ge n(r - 1 + 2r - 1) = n(3r - 2) \ge n(2r + 1) = 4|E(G)| + n$ (as $r \ge 5$).
-  \item If $2 \le n \le 2r - 1$, we already proved $6T(G) > 6|E(G)| = 3nr \ge n(2r + 1) = 4|E(G)| + n$ (as $r \ge 5$).
-\end{itemize}
-
-Finally prove~(iii): assume $n \ge 1$ and $T(G) \le |E(G)|$. If $n = 1$ (or $r = 0$, which forces $n = 1$ by $K_3$-irregularity), $G$ is connected. Otherwise $n \ge 2$ and $n \le 3r + 1$ by~(ii). Suppose for contradiction that $G$ has connected components $C_1, \dots, C_q$ with $q \ge 2$. Since triangles lie inside single components, each induced subgraph $G[C_i]$ is $r$-regular and $K_3$-irregular, and has $|C_i| \ge 2$ (as $r \ge 5$). By Lemma~\ref{lem:prelim}(c), $|C_i| \ge r + 3$ for every $i$. Since $q \ge 2$, every component satisfies
+\begin{proof}[Proof of Proposition~\ref{prop:window}]
+Let $G$ be an $r$-regular $K_3$-irregular graph of order $n$ with $T(G) \le |E(G)|$. Lemma~\ref{lem:dense} forces $n \ge 2r$. For the upper bound, applying~\eqref{eq:sum-inj} with $m_0 = 0$ gives
 \[
-  2 \;\le\; |C_i| \;\le\; n - (r + 3) \;\le\; (3r + 1) - (r + 3) \;=\; 2r - 2 \;<\; 2r.
+  n(n - 1) \le 6T(G) \le 6|E(G)| = 3nr,
 \]
-Hence $T(G[C_i]) > |E(G[C_i])|$ for each $i$. Summing over $i = 1, \dots, q$ gives $T(G) = \sum_{i=1}^q T(G[C_i]) > \sum_{i=1}^q |E(G[C_i])| = |E(G)|$, a contradiction.
+and dividing by $n$ yields $n \le 3r + 1$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:connected}]
+Let $G$ be an $r$-regular $K_3$-irregular graph of order $n$ with $T(G) \le |E(G)|$, and suppose for contradiction that $G$ has connected components $C_1, \dots, C_q$ with $q \ge 2$. Since every triangle lies inside a single component, each induced subgraph $G[C_i]$ is $r$-regular and $K_3$-irregular; because $r \ge 5$ by Lemma~\ref{lem:prelim}(c), each component has at least $r + 1 \ge 6$ vertices, so Lemma~\ref{lem:prelim}(c) applies to $G[C_i]$ and gives $|C_i| \ge r + 3$. By Proposition~\ref{prop:window}, we also have $n \le 3r + 1$. Since $q \ge 2$, every component therefore satisfies
+\[
+  |C_i| \le n - (r + 3) \le (3r + 1) - (r + 3) = 2r - 2.
+\]
+Lemma~\ref{lem:dense} implies that $T(G[C_i]) > |E(G[C_i])|$ for each $i$. Summing over $i = 1, \dots, q$ yields $T(G) > |E(G)|$, contradicting our assumption.
+\end{proof}
+
+To prove the universal lower bound $6T(G) \ge 4|E(G)| + n$ in Theorem~\ref{thm:lower-bound}, only one order requires a structural argument beyond~\eqref{eq:td-bounds} and~\eqref{eq:sum-inj}: at $n = 2r + 1$, the lower bound in~\eqref{eq:td-bounds} degenerates to $0$ and~\eqref{eq:sum-inj} with $m_0 = 0$ gives only $6T(G) \ge n(2r) = 4|E(G)|$. The next lemma supplies the missing additive term by showing that no vertex can be triangle-free at this order.
+
+\begin{lemma}\label{lem:no-tf}
+If $G$ is an $r$-regular $K_3$-irregular graph of order $n = 2r + 1$, then $t_G(v) \ge 1$ for every vertex $v \in V(G)$.
+\end{lemma}
+
+\begin{proof}
+Suppose for contradiction that some vertex $v$ satisfies $t_G(v) = 0$. Partition $V(G) = \{v\} \sqcup A \sqcup B$, where $A = N_G(v)$ and $B = V(G) \setminus (\{v\} \cup A)$ both have size $r$. Since $t_G(v) = 0$, the neighborhood $A$ is an independent set, so every $a \in A$ has $r - 1$ neighbors in $B$ and hence $|E(A,B)| = r(r - 1)$.
+
+On the other hand, twin-freeness (Lemma~\ref{lem:prelim}(b)) ensures that no vertex $w \in B$ is isolated in $G[B]$. Thus every $w \in B$ satisfies $\deg_{G[B]}(w) \ge 1$ and therefore $|N_G(w) \cap A| = r - \deg_{G[B]}(w) \le r - 1$. Summing over the $r$ vertices of $B$ gives $|E(A,B)| \le r(r - 1)$, with equality throughout. Consequently, every $w \in B$ has $\deg_{G[B]}(w) = 1$, so $G[B]$ is a perfect matching (and in particular $r$ is even).
+
+Now fix any vertex $a \in A$, put $B' = N_G(a) \cap B$ (of size $r - 1$), and let $b_a$ be the unique vertex in $B \setminus B'$. Because $A$ is independent, $N_G(a) = \{v\} \sqcup B'$, and $v$ has no neighbor in $B$, every triangle through $a$ consists of $a$ together with an edge of $G[B']$. Deleting the single vertex $b_a$ from the perfect matching $G[B]$ removes one edge, leaving $(r - 2)/2$ edges in $G[B']$. Hence $t_G(a) = (r - 2)/2$ for every $a \in A$. Since $|A| = r \ge 5$ by Lemma~\ref{lem:prelim}(c), this contradicts $K_3$-irregularity.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:lower-bound}]
+Let $G$ be an $r$-regular $K_3$-irregular graph of order $n$, so $4|E(G)| + n = n(2r + 1)$ and $r \ge 5$ by Lemma~\ref{lem:prelim}(c). We split into four ranges for $n$.
+\begin{itemize}
+  \item If $n \ge 2r + 2$, then~\eqref{eq:sum-inj} with $m_0 = 0$ gives $6T(G) \ge n(n - 1) \ge n(2r + 1)$.
+  \item If $n = 2r + 1$, then $t_G(v) \ge 1$ for all $v \in V(G)$ by Lemma~\ref{lem:no-tf}, so~\eqref{eq:sum-inj} with $m_0 = 1$ gives $6T(G) \ge n(2 + 2r) > n(2r + 1)$.
+  \item If $n = 2r$, then~\eqref{eq:td-bounds} gives $2t_G(v) \ge r - 1$ for all $v \in V(G)$, so $m_0 = \min_v t_G(v)$ satisfies $2m_0 \ge r - 1$. Inequality~\eqref{eq:sum-inj} then yields $6T(G) \ge n(3r - 2) \ge n(2r + 1)$ since $r \ge 5$.
+  \item If $n \le 2r - 1$, then Lemma~\ref{lem:dense} gives $6T(G) > 6|E(G)| = 3nr \ge n(2r + 1)$, again using $r \ge 5$.
+\end{itemize}
+In every case $6T(G) \ge 4|E(G)| + n$, and since $n > 0$, dividing by $6$ gives $T(G) > \frac{2}{3}|E(G)|$.
 \end{proof}
 
 \begin{remark}
-Although $T(G) = \frac{2}{3}|E(G)|$ is never attained for $n \ge 2$ by Theorem~\ref{thm:bounds}(i), the additive surplus $n/6$ contributes only $n/(6|E(G)|) = 1/(3r) \to 0$ to $T(G)/|E(G)|$, so $2/3$ remains the natural asymptotic lower barrier from the distinctness bound $3T \ge \binom{n}{2}$ near $n = 2r + 1$; whether $\liminf T(G)/|E(G)| = 2/3$ is open (Section~\ref{sec:open}). Note also that for strict inequality $T(G) < |E(G)|$, the bound $n(n - 1) \le 6T(G) \le 6|E(G)| - 6 = 3nr - 6$ slightly tightens the upper order endpoint to $n \le 3r$, while at $n = 2r$ our proof gives $T(G) \ge \frac{3r-2}{3r}|E(G)|$, limiting the deficit to $|E(G)| - T(G) \le \frac{2}{3}r$. None of our $24$ witnesses achieves the boundary orders $n = 2r$ or $n = 3r + 1$ (they all satisfy $2r + 3 \le n \le 2r + 8$).
+Although Theorem~\ref{thm:lower-bound} excludes the equality $T(G) = \frac{2}{3}|E(G)|$, the additive surplus $n/6$ contributes only $n/(6|E(G)|) = 1/(3r) \to 0$ to the ratio $T(G)/|E(G)|$. Thus $2/3$ remains the natural asymptotic lower barrier coming from $3T(G) \ge \binom{n}{2}$ near $n = 2r + 1$; whether $\liminf T(G)/|E(G)| = 2/3$ is open (Section~\ref{sec:open}). For strict inequality $T(G) < |E(G)|$, the bound $n(n - 1) \le 6T(G) \le 3nr - 6$ tightens the upper endpoint of Proposition~\ref{prop:window} to $n \le 3r$, while at the lower endpoint $n = 2r$ the proof above gives $T(G) \ge \frac{3r-2}{3r}|E(G)|$, limiting the deficit to $|E(G)| - T(G) \le \frac{2}{3}r$. None of the $24$ examples in Section~\ref{sec:concrete} reaches either endpoint: all of them satisfy $2r + 3 \le n \le 2r + 8$.
 \end{remark}
 
-\section{Explicit counterexamples for all \texorpdfstring{$9 \le r \le 25$}{9 <= r <= 25}}\label{sec:concrete}
+\section{Counterexamples for all \texorpdfstring{$9 \le r \le 25$}{9 <= r <= 25}}\label{sec:concrete}
 
-By Theorem~\ref{thm:bounds}(ii), for $r = 9$ any graph with $T(G) \le |E(G)|$ must have even order $n \in \{18, 20, 22, 24, 26, 28\}$ (and $n \ge 20$ by~\cite{Hak:26}). The first $9$-regular $K_3$-irregular graph, constructed by Hak et~al.~\cite[Table~1]{Hak:25}, has $n = 24$, $|E| = 108$, and $T = 116$ ($T - |E| = +8$).
+Proposition~\ref{prop:window} narrows the search for graphs with $T(G) \le |E(G)|$ to the window $2r \le n \le 3r + 1$. For $r = 9$, parity and the lower bound $n \ge 20$ of~\cite{Hak:26} restrict candidate orders to $n \in \{20, 22, 24, 26, 28\}$. The first $9$-regular $K_3$-irregular graph, constructed by Hak, Kozerenko, and Serdiuk~\cite[Table~1]{Hak:25}, has $n = 24$, $|E| = 108$, and $T = 116$.
 
-Our variable neighborhood search (Section~\ref{sec:comp}) produced a counterexample to $T(G) > |E(G)|$ at the exact same parameters $(n,r) = (24,9)$: the connected graph $G_{24,9}$ in Table~\ref{tab:ce24r9} with $|E| = 108$, $T = 100$ ($T - |E| = -8$, $T/|E| = 25/27 \approx 0.9259$), diameter~$3$, clique number $\omega(G_{24,9}) = 6$, and consecutive $K_3$-degrees $t(v) = v + 1 \in \{1,2,\dots,24\}$. Its \texttt{graph6} encoding is
+Here and below, $G_{n,r}$ denotes the graph of order $n$ and regularity $r$ in Table~\ref{tab:all-witnesses} (no two graphs in the table share both parameters), and an \emph{$(n,r)$-graph} is any $r$-regular $K_3$-irregular graph of order $n$. When the graph is clear from the context, we write $t(v)$, $T$, and $|E|$ for $t_G(v)$, $T(G)$, and $|E(G)|$.
+
+Our variable neighborhood search (Section~\ref{sec:comp}) found a counterexample to $T(G) > |E(G)|$ at the same parameters $(n,r) = (24,9)$. The connected graph $G_{24,9}$ displayed in Table~\ref{tab:ce24r9} has $|E| = 108$, $T = 100$ (so $T - |E| = -8$ and $T/|E| = 25/27 \approx 0.9259$), diameter $3$, clique number $\omega(G_{24,9}) = 6$, and consecutive $K_3$-degrees $t(v) = v + 1 \in \{1, 2, \dots, 24\}$. Its \texttt{graph6} encoding is
 \[\texttt{\footnotesize W\allowbreak{}l\allowbreak{}U\allowbreak{}l\allowbreak{}T\allowbreak{}P\allowbreak{}V\allowbreak{}P\allowbreak{}Q\allowbreak{}m\allowbreak{}I\allowbreak{}W\allowbreak{}i\allowbreak{}B\allowbreak{}i\allowbreak{}?\allowbreak{}T\allowbreak{}B\allowbreak{}q\allowbreak{}\_\allowbreak{}E\allowbreak{}O\allowbreak{}\textasciigrave{}\allowbreak{}U\allowbreak{}?\allowbreak{}o\allowbreak{}W\allowbreak{}h\allowbreak{}a\allowbreak{}G\allowbreak{}M\allowbreak{}\textbar{}\allowbreak{}?\allowbreak{}c\allowbreak{}@\allowbreak{}]\allowbreak{}A\allowbreak{}v\allowbreak{}g\allowbreak{}O\allowbreak{}@\allowbreak{}a\allowbreak{}\textbar{}\allowbreak{}A\allowbreak{}C\allowbreak{}J\allowbreak{}t}\]
-Notice that $T = 100$ is $8$ above the unconditional distinctness floor $\ceil{24\cdot 23/6} = 92$, and $16$ below the baseline of~\cite{Hak:25}.
+By~\eqref{eq:sum-inj} with $m_0 = 0$, every $K_3$-irregular graph of order $n$ has at least $T_{\min} \coloneqq \ceil{n(n-1)/6}$ triangles; we call $T_{\min}$ the \emph{distinctness floor}. The count $T = 100$ lies eight above the floor $\ceil{24 \cdot 23 / 6} = 92$ and sixteen below the count of the graph in~\cite{Hak:25}.
 
 \begin{table}[htbp]
 \centering
@@ -215,13 +253,13 @@ $v$ & $t(v)$ & Neighbors of $v$ & $v$ & $t(v)$ & Neighbors of $v$ \\
 \end{tabular}
 \end{table}
 
-Extending our search across $9 \le r \le 25$ inside the window $2r \le n \le 3r + 1$ produced $24$ verified connected regular $K_3$-irregular graphs with $T(G) \le |E(G)|$, including strict counterexamples ($T < |E|$) for all $17$ consecutive regularities $r = 9, 10, \dots, 25$ (Table~\ref{tab:all-witnesses}; full \texttt{graph6} strings in Appendix~\ref{app:g6}). All $24$ graphs are formally verified in Lean~4 (\texttt{RefutationOpenProblem2.lean}).
+Extending the search across $9 \le r \le 25$ within the window $2r \le n \le 3r + 1$ yielded $24$ connected regular $K_3$-irregular graphs with $T(G) \le |E(G)|$, including graphs with $T < |E|$ for all $17$ consecutive regularities $r = 9, 10, \dots, 25$. Table~\ref{tab:all-witnesses} summarizes these graphs, and Appendix~\ref{app:g6} lists their \texttt{graph6} strings. Theorem~\ref{thm:concrete} follows by inspection: regularity, connectivity, and the $K_3$-degrees of each graph are finite checks, which we carried out with an independent script and inside Lean~4 (Section~\ref{sec:comp}).
 
 \begin{table}[htbp]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3.3pt}
-\caption{All $24$ verified connected regular $K_3$-irregular graphs with $T(G) \le |E(G)|$ (all $24$ formally verified in Lean~4 in \texttt{RefutationOpenProblem2.lean}; bold rows mark the graphs highlighted in Theorems~\ref{thm:concrete} and~\ref{thm:n22}). Here $T_{\min} = \ceil{n(n-1)/6}$ is the distinctness floor, $\mathrm{diam}$ is the diameter, $\omega$ is the exact clique number, and ``Cut'' reports a large bipartition cut $(|L|,|R|)$ stored explicitly in \texttt{witnesses.json} (part sizes attaining a given cut value are not always unique). Superscript $^\star$ marks consecutive $K_3$-degree intervals.}
+\caption{All $24$ verified connected regular $K_3$-irregular graphs with $T(G) \le |E(G)|$ (bold rows mark the graphs discussed in the text and in Theorem~\ref{thm:n22}). Here $T_{\min} = \ceil{n(n-1)/6}$ is the distinctness floor, $\mathrm{diam}$ is the diameter, $\omega$ is the clique number, and ``Cut'' reports a large bipartition cut $(|L|,|R|)$ (part sizes attaining a given cut value need not be unique). Superscript $^\star$ marks consecutive $K_3$-degree intervals.}
 \label{tab:all-witnesses}
 \begin{tabular}{lrrrlrrrrcl}
 \toprule
@@ -255,68 +293,81 @@ $(n, r)$ & $|E|$ & $T$ & $T{-}|E|$ & $T/|E|$ & $T_{\min}$ & $\mathrm{diam}$ & $\
 \end{tabular}
 \end{table}
 
-Three empirical features of Table~\ref{tab:all-witnesses} are noteworthy:
+Three empirical features of Table~\ref{tab:all-witnesses} stand out:
 \begin{enumerate}[label=(\arabic*)]
-  \item \textbf{Ratios at or below $0.80$ near the distinctness floor:} $G_{38,16}$ achieves $T = 240$ ($T/|E| = 15/19 \approx 0.7895$), lying just $5$ triangles above the universal floor $T_{\min} = 235$ with its first $33$ vertices spanning every integer $0,1,\dots,32$ consecutively; $G_{40,17}$ achieves $T = 272$ ($T/|E| = 4/5 = 0.8000$ exact, $12$ above $T_{\min} = 260$); and $G_{50,21}$ reaches deficit $T - |E| = -81$.
-  \item \textbf{Triangle-free vertices and consecutive spectra:} Four witnesses---$G_{38,16}$, $G_{40,17}$, $G_{48,20}$, and $G_{50,21}$---contain a triangle-free vertex $t(0) = 0$ (an independent neighborhood $N(v)$), while $G_{22,9}$, $G_{24,9}$, $G_{23,10}$, and $G_{24,10}$ all realize consecutive $K_3$-degree intervals.
-  \item \textbf{Near-bipartite anatomy:} For $r \ge 14$, every low-ratio counterexample sits near $n \approx 2.3\,r$ and admits a bipartition $V = L \sqcup R$ capturing $85.7\%$--$94.3\%$ of all edges (e.g., $276/304 = 90.8\%$ for $G_{38,16}$, $309/340 = 90.9\%$ for $G_{40,17}$, $487/525 = 92.8\%$ for $G_{50,21}$, and $660/700 = 94.3\%$ for $G_{56,25}$). Across all $16$ witnesses with $r \ge 14$, between $93.6\%$ and $100\%$ of all triangles contain exactly one internal edge (and $G[L], G[R]$ are triangle-free in $G_{42,18}$ and $G_{54,24}$), directly motivating our balanced zero-overlap construction in Section~\ref{sec:infinite}.
+  \item \emph{Ratios at most $4/5$ near the distinctness floor.} The graph $G_{38,16}$ has $T = 240$ and $T/|E| = 15/19 \approx 0.7895$, lying just five triangles above the floor $T_{\min} = 235$, and its $33$ smallest $K_3$-degrees are $0, 1, \dots, 32$; the graph $G_{40,17}$ attains $T/|E| = 4/5$ ($T = 272$, twelve above $T_{\min} = 260$); and $G_{50,21}$ reaches the deficit $T - |E| = -81$. At smaller orders, $G_{24,10}$ achieves $T/|E| = 9/10$ with consecutive $K_3$-degrees $2, 3, \dots, 25$.
+  \item \emph{Triangle-free vertices and consecutive $K_3$-degrees.} Four examples---$G_{38,16}$, $G_{40,17}$, $G_{48,20}$, and $G_{50,21}$---contain a triangle-free vertex ($t(0) = 0$), whereas $G_{22,9}$, $G_{24,9}$, $G_{23,10}$, and $G_{24,10}$ realize consecutive intervals of $K_3$-degrees.
+  \item \emph{Near-bipartite structure.} For $r \ge 14$, every graph in the table sits near $n \approx 2.3\,r$ and admits a bipartition $V = L \sqcup R$ capturing between $85.7\%$ and $94.3\%$ of all edges. Across all $16$ graphs with $r \ge 14$, between $93.6\%$ and $100\%$ of the triangles use one edge inside $L$ or inside $R$ and two edges crossing between $L$ and $R$ (and $G[L]$ and $G[R]$ are triangle-free in $G_{42,18}$ and $G_{54,24}$).
 \end{enumerate}
+
+This near-bipartite structure suggests a systematic analytic mechanism: start from a dense bipartite graph on $L \sqcup R$ and place sparse triangle-free internal graphs on $L$ and $R$ so that every triangle uses one internal edge and two cross edges. We develop this idea into an infinite family in the next section.
 
 \section{A balanced infinite family with \texorpdfstring{$T(G) < \frac{442}{475}|E(G)|$}{T(G) < (442/475)|E(G)|}}\label{sec:infinite}
 
-We now prove Theorem~\ref{thm:infinite} by combining three elementary ingredients: (i) a \emph{zero-overlap bipartite-cut reduction} that linearizes all $K_3$-degrees, (ii) a \emph{running-sum matrix lemma} giving exact prescribed row sums and constant column sums, and (iii) a \emph{parity-uniform centered coordinate} $\varphi_Q$ that yields a balanced construction ($|L| = |R| = 25k$) covering both odd and even regularities simultaneously.
+To prove Theorem~\ref{thm:infinite}, we turn the near-bipartite structure of Section~\ref{sec:concrete} into a blow-up construction on a balanced bipartition $|L| = |R| = 25k$. Before stating the formal lemmas, we outline the three ideas behind the construction:
+\begin{enumerate}[label=(\roman*)]
+  \item \emph{Linearizing $K_3$-degrees via zero overlap.} Place $k$ disjoint copies of $25$-vertex bipartite base graphs $H_L^{(0)}$ and $H_R^{(0)}$ inside $L$ and $R$, and specify the cross edges between $L$ and $R$ by a $0$-$1$ matrix $M$ of cross \emph{non-edges}. In general, computing $t_G(v)$ produces quadratic products $M_{u,v} M_{u',v}$ and $M_{u,v} M_{u,v'}$. Fix proper $2$-colorings of $H_L$ and $H_R$, and allow a cross non-edge only between two vertices of the \emph{same} color (Lemma~\ref{lem:zero-overlap}). Then adjacent vertices of $H_L$ or of $H_R$ have disjoint sets of cross non-neighbors, every quadratic term vanishes, and $t_G(u)$ becomes an affine function of the entries of $M$: it depends only on the numbers of cross non-neighbors of $u$ and of its internal neighbors and on the degree-weighted count $\sum_{v} M_{u,v} \deg_{H_R}(v)$.
+  \item \emph{Separating the $50$ classes.} The $k$ copies of a base vertex form a \emph{class}; there are $50$ classes. Every vertex receives the same number of cross non-neighbors, plus one for each of its internal edges, which makes the graph regular. Subject to this, we choose the densities of non-edges between pairs of classes so that the average $K_3$-degrees of the $50$ classes are pairwise more than $k$ apart.
+  \item \emph{Breaking ties inside each class.} For the $x$-th copy in a class, we shift cross non-edges from one class of the other side to another. Such a shift leaves the total number of cross non-neighbors unchanged, preserving regularity, while varying the degree-weighted count; we arrange the net shift to be $\psi(x)$, where $\psi$ takes $k$ distinct values of absolute value at most about $k/2$. The function $\psi = W a + b$ combines a coarse and a fine coordinate (Lemma~\ref{lem:phi}): a single integer tilt of amplitude $k/2$ would fit only between pairs of classes whose non-edge density is almost $1/2$. The coarse coordinate skips $0$ when its range is even, so that both parities of $k$ are treated alike. Lemma~\ref{lem:rs} provides $0$-$1$ matrices with the required row and column sums.
+\end{enumerate}
 
 \subsection{Three elementary lemmas}
 
+We begin with the zero-overlap reduction, which yields linear formulas for both vertex degrees and $K_3$-degrees.
+
 \begin{lemma}[Zero-overlap linear reduction]\label{lem:zero-overlap}
-Let $H_L = (L, E_L)$ and $H_R = (R, E_R)$ be finite bipartite simple graphs with proper $2$-colorings $\sigma_L : L \to \{1,2\}$ and $\sigma_R : R \to \{1,2\}$, and let $M \in \{0,1\}^{L \times R}$ be a cross non-edge matrix satisfying the \emph{zero-overlap condition}
+Let $H_L = (L, E_L)$ and $H_R = (R, E_R)$ be bipartite graphs with proper $2$-colorings $\sigma_L : L \to \{1,2\}$ and $\sigma_R : R \to \{1,2\}$, and let $M \in \{0,1\}^{L \times R}$ satisfy the \emph{zero-overlap condition}
 \begin{equation}\label{eq:zero-overlap}
   M_{u,v} = 1 \implies \sigma_L(u) = \sigma_R(v).
 \end{equation}
-Form the simple graph $G$ on $L \sqcup R$ with internal graphs $H_L, H_R$ and cross adjacency $uv \in E(G) \iff M_{u,v} = 0$. Write $d_L(u) = \deg_{H_L}(u)$, $d_R(v) = \deg_{H_R}(v)$, $c_L(u) = \sum_{v \in R} M_{u,v}$, and $c_R(v) = \sum_{u \in L} M_{u,v}$. Then:
+Form the graph $G$ on $L \sqcup R$ with internal graphs $H_L$ and $H_R$ and cross adjacency given by $uv \in E(G)$ if and only if $M_{u,v} = 0$. For $u \in L$ and $v \in R$, let $d_L(u)$ and $d_R(v)$ be their degrees in $H_L$ and $H_R$, let $c_L(u) = \sum_{v' \in R} M_{u,v'}$ and $c_R(v) = \sum_{u' \in L} M_{u',v}$ be their numbers of cross non-neighbors, and let $(M d_R)_u = \sum_{v' \in R} M_{u,v'}\, d_R(v')$ and $(M^\top d_L)_v = \sum_{u' \in L} M_{u',v}\, d_L(u')$ be the corresponding degree-weighted counts. Then:
 \begin{enumerate}[label=(\roman*)]
-  \item $\deg_G(u) = d_L(u) + |R| - c_L(u)$ for $u \in L$, and $\deg_G(v) = d_R(v) + |L| - c_R(v)$ for $v \in R$.
-  \item For every $u \in L$ and every $v \in R$,
+  \item Every $u \in L$ has $\deg_G(u) = d_L(u) + |R| - c_L(u)$, and every $v \in R$ has $\deg_G(v) = d_R(v) + |L| - c_R(v)$.
+  \item Every $u \in L$ and every $v \in R$ satisfy
   \begin{align}
     t_G(u) &= |E_R| + d_L(u)\bigl(|R| - c_L(u)\bigr) - \sum_{u' \in N_{H_L}(u)} c_L(u') - (M d_R)_u, \label{eq:td-L}\\
     t_G(v) &= |E_L| + d_R(v)\bigl(|L| - c_R(v)\bigr) - \sum_{v' \in N_{H_R}(v)} c_R(v') - (M^\top d_L)_v. \label{eq:td-R}
   \end{align}
-  \item If both color classes of $L$ and $R$ are nonempty and there exist $u_1 \in \sigma_L^{-1}(1)$, $v_1 \in \sigma_R^{-1}(1)$ with $M_{u_1,v_1} = 0$, then $G$ is connected.
+  \item If all four color classes $\sigma_L^{-1}(1), \sigma_L^{-1}(2), \sigma_R^{-1}(1), \sigma_R^{-1}(2)$ are nonempty and there exist $u_1 \in \sigma_L^{-1}(1)$ and $v_1 \in \sigma_R^{-1}(1)$ with $M_{u_1,v_1} = 0$, then $G$ is connected.
 \end{enumerate}
 \end{lemma}
 
 \begin{proof}
-Part~(i) is immediate. For~(ii), let $u \in L$. Since $H_L$ is triangle-free, every triangle through $u$ has either one other vertex in $L$ and one in $R$ (type~LLR), or two vertices in $R$ (type~LRR).
+Part~(i) is immediate from the definition of $G$. For~(ii), fix $u \in L$. Because $H_L$ is bipartite (hence triangle-free), every triangle through $u$ has either one additional vertex in $L$ and one in $R$ (type~LLR), or two vertices in $R$ (type~LRR).
 \begin{itemize}
-  \item \emph{Type~LLR:} For each edge $uu' \in E_L$, we have $\sigma_L(u) \ne \sigma_L(u')$, so by~\eqref{eq:zero-overlap} no $v \in R$ can satisfy $M_{u,v} = M_{u',v} = 1$. Hence the number of $v \in R$ adjacent to both $u$ and $u'$ is exactly $|R| - c_L(u) - c_L(u')$. Summing over $u' \in N_{H_L}(u)$ gives $d_L(u)(|R| - c_L(u)) - \sum_{u' \in N_{H_L}(u)} c_L(u')$.
-  \item \emph{Type~LRR:} For each edge $vv' \in E_R$, we have $\sigma_R(v) \ne \sigma_R(v')$, so by~\eqref{eq:zero-overlap} at most one of $M_{u,v}, M_{u,v'}$ equals~$1$. Thus $(1 - M_{u,v})(1 - M_{u,v'}) = 1 - M_{u,v} - M_{u,v'}$. Summing over $vv' \in E_R$ gives $|E_R| - \sum_{v \in R} M_{u,v} d_R(v) = |E_R| - (M d_R)_u$.
+  \item \emph{Type~LLR.} For each edge $uu' \in E_L$, the endpoints satisfy $\sigma_L(u) \ne \sigma_L(u')$, so~\eqref{eq:zero-overlap} implies that no vertex $v \in R$ can satisfy $M_{u,v} = M_{u',v} = 1$. Hence the number of $v \in R$ adjacent to both $u$ and $u'$ is $|R| - c_L(u) - c_L(u')$. Summing over $u' \in N_{H_L}(u)$ gives $d_L(u)(|R| - c_L(u)) - \sum_{u' \in N_{H_L}(u)} c_L(u')$.
+  \item \emph{Type~LRR.} An edge $vv' \in E_R$ forms a triangle with $u$ if and only if $(1 - M_{u,v})(1 - M_{u,v'}) = 1$. Since $\sigma_R(v) \ne \sigma_R(v')$, condition~\eqref{eq:zero-overlap} forces at most one of $M_{u,v}$ and $M_{u,v'}$ to equal $1$, so $(1 - M_{u,v})(1 - M_{u,v'}) = 1 - M_{u,v} - M_{u,v'}$. Summing over $vv' \in E_R$ yields $|E_R| - \sum_{v \in R} M_{u,v}\, d_R(v) = |E_R| - (M d_R)_u$.
 \end{itemize}
-Adding the two types yields~\eqref{eq:td-L}, and~\eqref{eq:td-R} follows by swapping $(L, H_L, M)$ with $(R, H_R, M^\top)$.
+Adding the two counts establishes~\eqref{eq:td-L}, and~\eqref{eq:td-R} follows by exchanging $(L, H_L, M)$ with $(R, H_R, M^\top)$.
 
-For~(iii), write $L_\alpha = \sigma_L^{-1}(\alpha)$ and $R_\alpha = \sigma_R^{-1}(\alpha)$ ($\alpha \in \{1,2\}$). By~\eqref{eq:zero-overlap}, the pairs $(L_1, R_2)$ and $(L_2, R_1)$ are complete bipartite in $G$. Using the cross edge $u_1 v_1 \in E(G)$ and fixing any $u_2 \in L_2$, $v_2 \in R_2$, every vertex reaches $v_2$ by a walk in $G$: $x \to v_2$ ($x \in L_1$), $y \to u_1 \to v_2$ ($y \in R_2$), $x \to v_1 \to u_1 \to v_2$ ($x \in L_2$), and $y \to u_2 \to v_1 \to u_1 \to v_2$ ($y \in R_1$). Thus $G$ is connected.
+For~(iii), write $L_\alpha = \sigma_L^{-1}(\alpha)$ and $R_\alpha = \sigma_R^{-1}(\alpha)$ for $\alpha \in \{1,2\}$. By~\eqref{eq:zero-overlap}, there is no cross non-edge between $L_1$ and $R_2$ or between $L_2$ and $R_1$, so $G$ contains the complete bipartite graphs on $L_1 \sqcup R_2$ and on $L_2 \sqcup R_1$. Both are connected because the four classes are nonempty, together they cover all vertices, and the edge $u_1 v_1$ joins them. Thus $G$ is connected.
 \end{proof}
 
-Note how~\eqref{eq:zero-overlap} completely eliminates all quadratic entries $M_{u,v} M_{u',v}$ and $M_{u,v} M_{u,v'}$. In the balanced case $|L| = |R| = mk$, $r = r_0 k$ with $r_0 = m - \delta$, $c_0 = m - 2\delta > 0$, $|E_L| = |E_R| = ek$, $c_L(u) = \delta k + d_L(u)$, and $c_R(v) = \delta k + d_R(v)$, equations~\eqref{eq:td-L}--\eqref{eq:td-R} simplify symmetrically to
+In our construction both sides have $mk$ vertices and $ek$ internal edges, and every vertex has $\delta k$ cross non-neighbors plus one for each of its internal edges; that is, $c_L(u) = \delta k + d_L(u)$ and $c_R(v) = \delta k + d_R(v)$. Here $m$, $e$, $\delta$, and $k$ are positive integers with $c_0 \coloneqq m - 2\delta > 0$. By Lemma~\ref{lem:zero-overlap}(i), the extra non-neighbors cancel the internal degrees, so $G$ is $(m - \delta)k$-regular. Substituting into~\eqref{eq:td-L} and~\eqref{eq:td-R} yields the symmetric formulas
 \begin{align}
   t_G(u) &= ek + d_L(u)\bigl(c_0 k - d_L(u)\bigr) - \Sigma_L(u) - (M d_R)_u, \label{eq:lin-L}\\
   t_G(v) &= ek + d_R(v)\bigl(c_0 k - d_R(v)\bigr) - \Sigma_R(v) - (M^\top d_L)_v, \label{eq:lin-R}
 \end{align}
 where $\Sigma_L(u) \coloneqq \sum_{u' \in N_{H_L}(u)} d_L(u')$ and $\Sigma_R(v) \coloneqq \sum_{v' \in N_{H_R}(v)} d_R(v')$.
 
+To assemble the cross non-edge matrix $M$ out of $k \times k$ cells with prescribed row sums and constant column sums (or vice versa via transposition), we use a cyclic interval construction.
+
 \begin{lemma}[Running-sum matrix]\label{lem:rs}
-Let $k \ge 1$ and let $\rho_0, \rho_1, \dots, \rho_{k-1} \in \{0, 1, \dots, k\}$ satisfy $\sum_{x=0}^{k-1} \rho_x = c k$ for an integer $c \in \{0,\dots,k\}$. Set $P_x = \sum_{u=0}^{x-1} \rho_u$ and define $\mathcal{R}(k; \rho) \in \{0,1\}^{k \times k}$ by
+Let $k \ge 1$ be an integer, and let $\rho_0, \rho_1, \dots, \rho_{k-1} \in \{0, 1, \dots, k\}$ satisfy $\sum_{x=0}^{k-1} \rho_x = c k$ for some integer $c \in \{0, \dots, k\}$. Set $P_x = \sum_{j=0}^{x-1} \rho_j$ and define $\mathcal{R}(k; \rho) = (A_{x,y}) \in \{0,1\}^{k \times k}$ by
 \[
   A_{x,y} = \mathbf{1}\bigl[(y - P_x) \bmod k < \rho_x\bigr] \qquad (0 \le x, y < k).
 \]
-Then every row $x$ has sum exactly $\rho_x$, and every column $y$ has sum exactly $c$.
+Then every row $x$ of $\mathcal{R}(k; \rho)$ has sum $\rho_x$, and every column $y$ has sum $c$.
 \end{lemma}
 
 \begin{proof}
-For each $x$, as $z$ runs over $\{P_x, P_x + 1, \dots, P_x + \rho_x - 1\}$, the residues $z \bmod k$ are pairwise distinct and give precisely the $y \in \{0,\dots,k-1\}$ with $(y - P_x) \bmod k < \rho_x$, so row $x$ has sum $\rho_x$. For any fixed $y \in \{0,\dots,k-1\}$ and integer $N \ge 0$, the number of $z \in \{0,\dots,N-1\}$ with $z \equiv y \pmod k$ is $\chi_y(N) \coloneqq \floor{(N + k - 1 - y)/k}$. Because $[P_x, P_x + \rho_x)$ has length $\rho_x \le k$, it contains $A_{x,y} = \chi_y(P_x + \rho_x) - \chi_y(P_x)$ integers congruent to $y \pmod k$. Summing over $x = 0, \dots, k - 1$ with $P_0 = 0$ and $P_k = ck$ telescopes to $\chi_y(ck) - \chi_y(0) = c$.
+Because $P_{x+1} = P_x + \rho_x$, the integer intervals $I_x = [P_x, P_x + \rho_x)$ with $0 \le x < k$ are consecutive and partition $[0, ck)$. By definition, $A_{x,y} = 1$ precisely when $I_x$ contains an integer congruent to $y$ modulo $k$, and $I_x$ contains at most one such integer because its length $\rho_x$ is at most $k$. Hence the sum of row $x$ is the number of residues modulo $k$ met by $I_x$, namely $\rho_x$, and the sum of column $y$ is the number of integers in $[0, ck)$ congruent to $y$ modulo $k$, namely $c$.
 \end{proof}
 
-\begin{lemma}[Parity-uniform centered coordinates]\label{lem:phi}
-Let $Q \ge 1$ be any integer (odd or even), let $W = 2h + 1$ be an odd integer, and set $k = WQ$. Define $\varphi_Q : \{0,\dots,Q-1\} \to \mathbb{Z}$ by
+Finally, to perturb the row sums within each class of size $k = W Q$, for odd and for even $Q$ alike, we introduce a centered two-scale coordinate that reverses sign under $x \mapsto k - 1 - x$ (guaranteeing zero mean) while remaining injective.
+
+\begin{lemma}[Centered two-scale coordinates]\label{lem:phi}
+Let $Q \ge 1$ be an integer, let $W = 2h + 1$ be an odd positive integer, and set $k = WQ$. Define $\varphi_Q : \{0, \dots, Q - 1\} \to \mathbb{Z}$ by
 \[
   \varphi_Q(q) \coloneqq
   \begin{cases}
@@ -324,126 +375,179 @@ Let $Q \ge 1$ be any integer (odd or even), let $W = 2h + 1$ be an odd integer, 
     q - \floor{Q/2} + 1, & \text{if } Q \text{ is even and } q \ge Q/2.
   \end{cases}
 \]
-For $x \in \{0,\dots,k-1\}$, set $a(x) \coloneqq \varphi_Q(\floor{x/W})$, $b(x) \coloneqq (x \bmod W) - h$, and $\psi(x) \coloneqq W a(x) + b(x)$. Then:
+For $x \in \{0, \dots, k - 1\}$, set $a(x) \coloneqq \varphi_Q(\floor{x/W})$, $b(x) \coloneqq (x \bmod W) - h$, and $\psi(x) \coloneqq W a(x) + b(x)$. Then:
 \begin{enumerate}[label=(\roman*)]
-  \item \emph{(Zero-sum reversal)} For every $x \in \{0,\dots,k-1\}$, $a(k - 1 - x) = -a(x)$ and $b(k - 1 - x) = -b(x)$; hence $\sum_{x=0}^{k-1} a(x) = \sum_{x=0}^{k-1} b(x) = \sum_{x=0}^{k-1} \psi(x) = 0$.
-  \item \emph{(Injectivity)} The map $x \mapsto \psi(x)$ is injective on $\{0,\dots,k-1\}$.
-  \item \emph{(Uniform magnitude bounds)} For every $x \in \{0,\dots,k-1\}$,
+  \item Every $x \in \{0, \dots, k - 1\}$ satisfies $a(k - 1 - x) = -a(x)$ and $b(k - 1 - x) = -b(x)$; in particular, $\sum_{x=0}^{k-1} a(x) = \sum_{x=0}^{k-1} b(x) = \sum_{x=0}^{k-1} \psi(x) = 0$.
+  \item The map $x \mapsto \psi(x)$ is injective on $\{0, \dots, k - 1\}$.
+  \item Every $x \in \{0, \dots, k - 1\}$ satisfies
   \[
-    |2a(x)| \le Q, \qquad |b(x)| \le h, \qquad |2\psi(x)| \le k + 2h.
+    |a(x)| \le \frac{Q}{2}, \qquad |b(x)| \le h, \qquad |\psi(x)| \le \frac{k}{2} + h.
   \]
 \end{enumerate}
 \end{lemma}
 
 \begin{proof}
-Direct check on the two parities of $Q$ shows $\varphi_Q(Q - 1 - q) = -\varphi_Q(q)$, $|2\varphi_Q(q)| \le Q$, and injectivity of $\varphi_Q$ on $\{0,\dots,Q-1\}$ (for odd $Q$, $\varphi_Q$ maps bijectively onto $[-\frac{Q-1}{2}, \frac{Q-1}{2}]$; for even $Q$, onto $[-\frac{Q}{2}, \frac{Q}{2}] \setminus \{0\}$). Writing $x = Wq + r$ with $0 \le q < Q$ and $0 \le r \le 2h$, we have $k - 1 - x = W(Q - 1 - q) + (2h - r)$, giving~(i). If $\psi(x_1) = \psi(x_2)$, then $W(a(x_1) - a(x_2)) = b(x_2) - b(x_1) \in [-2h, 2h]$; since $W = 2h + 1$, this forces $a(x_1) = a(x_2)$ and $b(x_1) = b(x_2)$, hence $x_1 = x_2$ by injectivity of $\varphi_Q$, proving~(ii). Finally, $|2\psi(x)| = |W\cdot 2a(x) + 2b(x)| \le WQ + 2h = k + 2h$, giving~(iii).
+Checking the two parities directly shows that $\varphi_Q$ maps $\{0, \dots, Q - 1\}$ bijectively onto $[-(Q-1)/2, (Q-1)/2]$ when $Q$ is odd and onto $[-Q/2, Q/2] \setminus \{0\}$ when $Q$ is even. In both cases $\varphi_Q$ is injective and satisfies $\varphi_Q(Q - 1 - q) = -\varphi_Q(q)$ and $|\varphi_Q(q)| \le Q/2$. Writing $x = Wq + z$ with $0 \le q < Q$ and $0 \le z \le 2h$, we have $k - 1 - x = W(Q - 1 - q) + (2h - z)$, which proves~(i).
+
+If $\psi(x_1) = \psi(x_2)$, then $W(a(x_1) - a(x_2)) = b(x_2) - b(x_1) \in [-2h, 2h]$. Since $W = 2h + 1$, this forces $a(x_1) = a(x_2)$ and $b(x_1) = b(x_2)$, hence $x_1 = x_2$ by the injectivity of $\varphi_Q$, proving~(ii). Finally, $|\psi(x)| = |W a(x) + b(x)| \le W Q / 2 + h = k/2 + h$, giving~(iii).
 \end{proof}
 
-\subsection{Construction of the family \texorpdfstring{$\mathcal{G}_s$}{G\_s} and proof of Theorem~\ref{thm:infinite}}
+\subsection{Construction of the family \texorpdfstring{$\mathcal{G}_s$}{G\_s} and proof of \texorpdfstring{Theorem~\ref{thm:infinite}}{Theorem 1.2}}
 
-Fix the balanced macro-parameters
+With the three ingredients in place, we can describe $\mathcal{G}_s$. Each side consists of $k$ copies of a bipartite base graph with $m = 25$ vertices and $e = 17$ edges, and every vertex receives $\delta k$ cross non-neighbors, where $\delta = 6$, plus one for each of its internal edges. Hence $\mathcal{G}_s$ is regular of degree $(m - \delta)k = 19k$, each internal edge lies in about $c_0 k$ triangles, where $c_0 = m - 2\delta = 13$, and the ratio of triangles to edges tends to
 \[
-  m = 25,\quad m_1 = 10,\quad m_2 = 15,\quad \delta = 6,\quad e = 17,\quad r_0 = 19,\quad c_0 = 13,
+  \frac{2 c_0 e}{m(m - \delta)} = \frac{2 \cdot 13 \cdot 17}{25 \cdot 19} = \frac{442}{475} \approx 0.9305.
 \]
-and the scaling constants
+The construction also involves two scaling constants,
 \[
-  D = 205,\qquad W = 71 \;\;(h = 35),\qquad DW = 14{,}555.
+  D = 205 \qquad \text{and} \qquad W = 2h + 1 = 71 \quad (h = 35),
 \]
-Note that $m_1 + m_2 = m = 25$, $r_0 = m - \delta = 19$ is \textbf{odd}, $c_0 = m - 2\delta = 13$, and
-\[
-  \frac{2c_0 e}{m r_0} = \frac{2\cdot 13\cdot 17}{25\cdot 19} = \frac{442}{475} \approx 0.930526.
-\]
+and it works for every $k$ divisible by $DW = 14{,}555$.
 
-Let $H_L^{(0)}$ and $H_R^{(0)}$ be the simple bipartite graphs on $[10] \sqcup [15]$ (writing $[p] = \{0,\dots,p-1\}$) with edge sets listed in Appendix~\ref{app:cert}, having $|E(H_L^{(0)})| = |E(H_R^{(0)})| = e = 17$ and vertex degree sequences
+Write $[p] \coloneqq \{0, \dots, p - 1\}$, and put $p_1 = 10$ and $p_2 = 15$. Let $H_L^{(0)}$ and $H_R^{(0)}$ be the bipartite graphs with parts $[p_1]$ and $[p_2]$ listed in Appendix~\ref{app:cert}; each has $e = 17$ edges. For $\beta \in \{1,2\}$ and $i \in [p_\beta]$, let $d_{X_\beta}(i)$ and $d_{Y_\beta}(i)$ be the degrees of the vertex $i$ of the part $[p_\beta]$ in $H_L^{(0)}$ and in $H_R^{(0)}$, respectively, so that
 \begin{align*}
   d_{X_1} &= (0,0,0,0,1,2,3,3,4,4), & d_{X_2} &= (0,0,0,0,1,1,1,1,1,1,1,1,2,3,4),\\
-  d_{Y_1} &= (0,0,1,1,2,2,2,3,3,3), & d_{Y_2} &= (0,0,0,0,0,0,1,1,2,2,2,2,2,2,3),
+  d_{Y_1} &= (0,0,1,1,2,2,2,3,3,3), & d_{Y_2} &= (0,0,0,0,0,0,1,1,2,2,2,2,2,2,3).
 \end{align*}
-with $\sum d_L^2 = 92$ and $\sum d_R^2 = 76$, so $\sum d_L^2 + \sum d_R^2 = 168$. Denote their neighbor-degree sums by $\Sigma_{X_\beta}(i) \coloneqq \Sigma_L(i)$ on part $\beta$ of $H_L^{(0)}$ and $\Sigma_{Y_\beta}(j) \coloneqq \Sigma_R(j)$ on part $\beta$ of $H_R^{(0)}$ (listed explicitly in Appendix~\ref{app:cert}).
+The squares of these degrees sum to $92$ in $H_L^{(0)}$ and to $76$ in $H_R^{(0)}$. Let $\Sigma_{X_\beta}(i)$ and $\Sigma_{Y_\beta}(i)$ be the sums of the degrees of the neighbors of the same vertices; they are also listed in Appendix~\ref{app:cert}.
 
-For each block $\beta \in \{1,2\}$ (with $p_1 = 10$, $p_2 = 15$), let $[p_\beta] \times [p_\beta] = S_{\mathrm{row}}^{(\beta)} \sqcup S_{\mathrm{col}}^{(\beta)}$ be the explicit row/column control partition in Appendix~\ref{app:cert} ($|S_{\mathrm{row}}^{(1)}| = 50$, $|S_{\mathrm{row}}^{(2)}| = 118$), and let $N_\beta, V_\beta, U_\beta, E_\beta, F_\beta, \Delta_\beta \in \mathbb{Z}^{p_\beta \times p_\beta}$ be the explicit integer matrices recorded there ($V_\beta, E_\beta$ supported on $S_{\mathrm{row}}^{(\beta)}$; $U_\beta, F_\beta$ supported on $S_{\mathrm{col}}^{(\beta)}$; $\max|V_\beta,U_\beta| = 69$, $E_\beta, F_\beta, \Delta_\beta \in \{-1,0,1\}$). The following five finite arithmetic properties are verified directly by pure-kernel reduction (\texttt{rfl}) in \texttt{InfiniteFamily.lean} and independently by \texttt{verify\_k3.py}:
+Fix an integer $s \ge 0$, and put $\tau = s + 1$, $Q = D\tau$, and $k = WQ = 14{,}555\,\tau$. Let $a(x)$, $b(x)$, and $\psi(x)$, for $x \in [k]$, be the coordinates of Lemma~\ref{lem:phi} for these values of $Q$, $W$, and $h$. The graph $\mathcal{G}_s$ has vertex set $L \sqcup R$, where
+\[
+  L = X_1 \sqcup X_2, \qquad R = Y_1 \sqcup Y_2,
+\]
+and $X_\beta$ and $Y_\beta$ are disjoint copies of $[p_\beta] \times [k]$. We write $X_\beta(i,x)$ and $Y_\beta(j,y)$ for the vertices $(i,x)$ of $X_\beta$ and $(j,y)$ of $Y_\beta$. The $k$ vertices $X_\beta(i,x)$ with $x \in [k]$ form the \emph{class} $X_\beta(i)$, and similarly for $Y_\beta(j)$; there are $50$ classes of size $k$, so $|L| = |R| = 25k$. The internal graph $H_L$ consists of $k$ disjoint copies of $H_L^{(0)}$, the $x$-th copy living on the $25$ vertices $X_1(i,x)$ and $X_2(j,x)$ with $i \in [p_1]$ and $j \in [p_2]$, and $H_R$ is defined in the same way from $H_R^{(0)}$; thus $|E_L| = |E_R| = 17k$. Coloring $X_1$ and $Y_1$ with color $1$ and $X_2$ and $Y_2$ with color $2$ gives proper $2$-colorings of $H_L$ and $H_R$.
+
+It remains to choose the cross non-edge matrix $M$. To satisfy~\eqref{eq:zero-overlap}, we let $M$ vanish outside the two \emph{blocks} $X_1 \times Y_1$ and $X_2 \times Y_2$. Block $\beta$ splits into $p_\beta^2$ \emph{cells} of size $k \times k$, the cell $(i,j)$ having its rows in the class $X_\beta(i)$ and its columns in the class $Y_\beta(j)$; there are $325$ cells in all. The number of ones that a row or a column has in each cell is prescribed by six integer $p_\beta \times p_\beta$ matrices, all listed in Appendix~\ref{app:cert} (the letters $N$, $V$, $U$, $E$, $F$ follow the certificate file and are unrelated to neighborhoods, vertex sets, edge sets, and the graph $F$ of Section~1):
+\begin{itemize}
+  \item the \emph{base matrix} $N_\beta$, with entries between $1$ and $204$: the average density of ones in the cell $(i,j)$ is $N_{\beta;ij}/D$, up to the next correction;
+  \item the \emph{offset matrix} $\Delta_\beta$, with entries $0$ and $1$, which gives each vertex one additional cross non-neighbor for each of its internal edges and thereby makes $\mathcal{G}_s$ regular;
+  \item the \emph{coarse-slope matrices} $V_\beta$ and $U_\beta$, with entries of absolute value at most $69$, and the \emph{fine-slope matrices} $E_\beta$ and $F_\beta$, with entries in $\{-1, 0, 1\}$, which make the cell counts depend linearly on the coordinates $a(x)$ and $b(x)$ of Lemma~\ref{lem:phi}.
+\end{itemize}
+Lemma~\ref{lem:rs} lets the row sums of a cell vary only if its column sums are constant, and conversely after transposition. The cells of block $\beta$ are therefore partitioned into a set $S_{\mathrm{row}}^{(\beta)}$ of \emph{row-controlled} cells, where the slopes $V_\beta$ and $E_\beta$ act on the vertices of $L$, and a set $S_{\mathrm{col}}^{(\beta)}$ of \emph{column-controlled} cells, where $U_\beta$ and $F_\beta$ act on the vertices of $R$; the matrices $V_\beta$ and $E_\beta$ vanish outside $S_{\mathrm{row}}^{(\beta)}$, and $U_\beta$ and $F_\beta$ vanish outside $S_{\mathrm{col}}^{(\beta)}$. The partition is part of the certificate: Appendix~\ref{app:cert} lists it and, accordingly, prints $V_\beta$ and $U_\beta$ in a single array, and likewise $E_\beta$ and $F_\beta$. Here $|S_{\mathrm{row}}^{(1)}| = 50$ and $|S_{\mathrm{row}}^{(2)}| = 118$. Precisely, for $x \in [k]$ we set
+\[
+  \rho^{(\beta)}_{ij}(x) \coloneqq N_{\beta;ij} W\tau + \Delta_{\beta;ij} + a(x)\,\nu + b(x)\,\eta,
+\]
+where $(\nu, \eta) = (V_{\beta;ij}, E_{\beta;ij})$ if the cell is row-controlled and $(\nu, \eta) = (U_{\beta;ij}, F_{\beta;ij})$ if it is column-controlled; a row-controlled cell is the matrix $\mathcal{R}(k; \rho^{(\beta)}_{ij})$ of Lemma~\ref{lem:rs}, and a column-controlled cell is its transpose. The roles of the constants are now visible: $D$ is the common denominator of the cell densities, $W$ is the number of values of the fine coordinate $b$, and $k$ is a multiple of $DW$ so that $N_{\beta;ij} W\tau = (N_{\beta;ij}/D)k$ is an integer.
+
+For each class $\gamma$, we associate an integer center $T_\gamma$ and constant shift $c_\gamma$: for $\gamma = X_\beta(i)$ and $\gamma = Y_\beta(j)$ we define
+\begin{align*}
+  T_{X_\beta(i)} &= D\bigl(e + c_0 d_{X_\beta}(i)\bigr) - \sum_j N_{\beta;ij} d_{Y_\beta}(j),\\
+  c_{X_\beta(i)} &= -d_{X_\beta}(i)^2 - \Sigma_{X_\beta}(i) - \sum_j \Delta_{\beta;ij} d_{Y_\beta}(j),\\
+  T_{Y_\beta(j)} &= D\bigl(e + c_0 d_{Y_\beta}(j)\bigr) - \sum_i N_{\beta;ij} d_{X_\beta}(i),\\
+  c_{Y_\beta(j)} &= -d_{Y_\beta}(j)^2 - \Sigma_{Y_\beta}(j) - \sum_i \Delta_{\beta;ij} d_{X_\beta}(i).
+\end{align*}
+We will see in the proof below that the average $K_3$-degree of class $\gamma$ is $T_\gamma W\tau + c_\gamma$.
+
+\begin{lemma}[Certificate]\label{lem:cert}
+The matrices and base graphs of Appendix~\ref{app:cert} satisfy the following five conditions for each block $\beta \in \{1,2\}$:
 \begin{enumerate}[label=(C\arabic*)]
-  \item \emph{Doubly constant base:} Every row and column of $N_\beta$ sums to $\delta D = 1230$.
-  \item \emph{Unit two-scale slopes:} For every row $i$ of block $\beta$, $\sum_j V_{\beta;ij} = \sum_j E_{\beta;ij} = 0$, $\sum_j d_{Y_\beta}(j) V_{\beta;ij} = W = 71$, and $\sum_j d_{Y_\beta}(j) E_{\beta;ij} = 1$. Symmetrically, for every column $j$, $\sum_i U_{\beta;ij} = \sum_i F_{\beta;ij} = 0$, $\sum_i d_{X_\beta}(i) U_{\beta;ij} = 71$, and $\sum_i d_{X_\beta}(i) F_{\beta;ij} = 1$.
-  \item \emph{Exact degree offsets:} For each block $\beta$, $\Delta_\beta$ has row sums $d_{X_\beta}(i)$ and column sums $d_{Y_\beta}(j)$.
-  \item \emph{Parity-uniform cell validity for all $\tau = s + 1 \ge 1$:} For every $(i,j)$ in block $\beta$, writing $(\nu,\eta) = (V_{\beta;ij}, E_{\beta;ij})$ on $S_{\mathrm{row}}^{(\beta)}$ and $(U_{\beta;ij}, F_{\beta;ij})$ on $S_{\mathrm{col}}^{(\beta)}$,
+  \item \emph{Doubly constant base.} Every row and every column of $N_\beta$ sums to $\delta D = 1230$.
+  \item \emph{Unit two-scale slopes.} For every row $i$ of block $\beta$,
+  \[
+    \sum_j V_{\beta;ij} = \sum_j E_{\beta;ij} = 0, \qquad
+    \sum_j d_{Y_\beta}(j) V_{\beta;ij} = W = 71, \qquad
+    \sum_j d_{Y_\beta}(j) E_{\beta;ij} = 1,
+  \]
+  and symmetrically, for every column $j$ of block $\beta$,
+  \[
+    \sum_i U_{\beta;ij} = \sum_i F_{\beta;ij} = 0, \qquad
+    \sum_i d_{X_\beta}(i) U_{\beta;ij} = W = 71, \qquad
+    \sum_i d_{X_\beta}(i) F_{\beta;ij} = 1.
+  \]
+  \item \emph{Degree offsets.} Every row $i$ of $\Delta_\beta$ sums to $d_{X_\beta}(i)$, and every column $j$ sums to $d_{Y_\beta}(j)$.
+  \item \emph{Cell validity.} Every cell $(i,j)$ of block $\beta$, with $(\nu,\eta)$ defined as above, satisfies
   \begin{gather*}
     2N_{\beta;ij} W - D|\nu| \ge 1, \qquad 2(D - N_{\beta;ij})W - D|\nu| \ge 1,\\
     2(N_{\beta;ij} W + \Delta_{\beta;ij}) - D|\nu| - 2h|\eta| \ge 0,\\
     2(N_{\beta;ij} W + \Delta_{\beta;ij}) + D|\nu| + 2h|\eta| \le 2DW
   \end{gather*}
-  (in fact, \texttt{verify\_k3.py} checks that the last two inequalities hold with positive slacks $1$ and $4$).
-  \item \emph{Parity-uniform strict separation of all $50$ blocks for all $\tau = s + 1 \ge 1$:} Define integer centers and constant shifts for all $50$ vertex classes by
-  \begin{align*}
-    T_{X_\beta}(i) &= D(e + c_0 d_{X_\beta}(i)) - \sum_j N_{\beta;ij} d_{Y_\beta}(j),\\
-    c_{X_\beta}(i) &= -d_{X_\beta}(i)^2 - \Sigma_{X_\beta}(i) - \sum_j \Delta_{\beta;ij} d_{Y_\beta}(j),\\
-    T_{Y_\beta}(j) &= D(e + c_0 d_{Y_\beta}(j)) - \sum_i N_{\beta;ij} d_{X_\beta}(i),\\
-    c_{Y_\beta}(j) &= -d_{Y_\beta}(j)^2 - \Sigma_{Y_\beta}(j) - \sum_i \Delta_{\beta;ij} d_{X_\beta}(i).
-  \end{align*}
-  Ordering the $50$ blocks by strictly increasing $T_u$ as $u_0, u_1, \dots, u_{49}$, every consecutive pair $(u, w) = (u_\ell, u_{\ell+1})$ satisfies
+  (in fact, the last two inequalities hold with positive slacks $1$ and $4$).
+  \item \emph{Strict separation of the $50$ classes.} Ordering all $50$ classes by strictly increasing $T_\gamma$ as $\gamma_0, \gamma_1, \dots, \gamma_{49}$, every consecutive pair $(\gamma, \gamma') = (\gamma_\ell, \gamma_{\ell+1})$ satisfies
   \begin{gather*}
-    T_w - T_u - D \ge 1,\\
-    (T_w - T_u)W + (c_w - c_u) - (DW + 2h) \ge 1.
+    T_{\gamma'} - T_\gamma - D \ge 1,\\
+    (T_{\gamma'} - T_\gamma)W + (c_{\gamma'} - c_\gamma) - (DW + 2h) \ge 1.
   \end{gather*}
 \end{enumerate}
+\end{lemma}
+
+\begin{proof}
+The five conditions amount to $1{,}698$ integer equalities and inequalities among the entries listed in Appendix~\ref{app:cert}. We checked them by computer in two independent ways (Section~\ref{sec:comp}).
+\end{proof}
+
+Each condition has one task in the proof of Theorem~\ref{thm:infinite}. Conditions~(C1) and~(C3), together with the vanishing sums in~(C2), give every vertex $\delta k$ cross non-neighbors plus one for each of its internal edges, which makes $\mathcal{G}_s$ regular. The weighted sums in~(C2) turn the $K_3$-degree of the $x$-th vertex of class $\gamma$ into $T_\gamma W\tau + c_\gamma - \psi(x)$. Condition~(C4) guarantees $0 \le \rho^{(\beta)}_{ij}(x) \le k$, as Lemma~\ref{lem:rs} requires, and~(C5) places the $50$ classes in pairwise disjoint intervals of $K_3$-degrees. In both~(C4) and~(C5), the first line controls the growth in $\tau$, and the remaining lines settle the base case $\tau = 1$.
 
 \begin{proof}[Proof of Theorem~\ref{thm:infinite}]
-Fix $s \ge 0$, and put $\tau = s + 1 \ge 1$, $Q = D\tau = 205\tau$, and $k = WQ = DW\tau = 14{,}555\,\tau$. Let $a(x), b(x), \psi(x)$ ($x \in [k]$) be the parity-uniform coordinates of Lemma~\ref{lem:phi} for $(Q, W, h)$.
-
-Define the balanced vertex sets
-\[
-  L = X_1 \sqcup X_2 = ([10]\times [k]) \sqcup ([15]\times [k]), \qquad
-  R = Y_1 \sqcup Y_2 = ([10]\times [k]) \sqcup ([15]\times [k]),
-\]
-so $|L| = |R| = 25k$ and $n = |L| + |R| = 50k$. Let $H_L$ (resp.\ $H_R$) be $k$ vertex-disjoint copies of $H_L^{(0)}$ (resp.\ $H_R^{(0)}$), with copy $x \in [k]$ placed on $([10]\times\{x\}) \sqcup ([15]\times\{x\})$; thus $|E_L| = |E_R| = 17k$. Color $X_1, Y_1$ by~$1$ and $X_2, Y_2$ by~$2$.
-
-Build the block-diagonal cross non-edge matrix $M = \operatorname{diag}(M_1, M_2)$ (which trivially satisfies~\eqref{eq:zero-overlap}): for each cell $(i,j)$ of block $\beta \in \{1,2\}$, define the integer sequence
-\[
-  \rho^{(\beta)}_{ij}(x) \coloneqq N_{\beta;ij} W\tau + \Delta_{\beta;ij} + a(x)\,\nu + b(x)\,\eta \qquad (x \in [k]),
-\]
-where $(\nu,\eta) = (V_{\beta;ij}, E_{\beta;ij})$ on $S_{\mathrm{row}}^{(\beta)}$ and $(U_{\beta;ij}, F_{\beta;ij})$ on $S_{\mathrm{col}}^{(\beta)}$. By Lemma~\ref{lem:phi}(iii), $|2a(x)| \le Q = D(s+1)$ and $|b(x)| \le h$; multiplying $\rho^{(\beta)}_{ij}(x)$ by $2$ and applying~(C4) gives
+We first check that every cell sequence $\rho^{(\beta)}_{ij}$ satisfies the hypotheses of Lemma~\ref{lem:rs}. By Lemma~\ref{lem:phi}(iii), we have $|2a(x)| \le Q = D(s + 1)$ and $|b(x)| \le h$ for every $x \in [k]$. Multiplying $\rho^{(\beta)}_{ij}(x)$ by $2$ and applying~(C4) gives
 \begin{align*}
-  2\rho^{(\beta)}_{ij}(x) &\ge \bigl(2(N_{\beta;ij}W + \Delta_{\beta;ij}) - D|\nu| - 2h|\eta|\bigr) + s\bigl(2N_{\beta;ij}W - D|\nu|\bigr) \ge 0,\\
-  2k - 2\rho^{(\beta)}_{ij}(x) &\ge \bigl(2DW - 2(N_{\beta;ij}W + \Delta_{\beta;ij}) - D|\nu| - 2h|\eta|\bigr) + s\bigl(2(D - N_{\beta;ij})W - D|\nu|\bigr) \ge 0,
+  2\rho^{(\beta)}_{ij}(x)
+    &\ge \bigl(2(N_{\beta;ij}W + \Delta_{\beta;ij}) - D|\nu| - 2h|\eta|\bigr) + s\bigl(2N_{\beta;ij}W - D|\nu|\bigr) \ge 0,\\
+  2k - 2\rho^{(\beta)}_{ij}(x)
+    &\ge \bigl(2DW - 2(N_{\beta;ij}W + \Delta_{\beta;ij}) - D|\nu| - 2h|\eta|\bigr) + s\bigl(2(D - N_{\beta;ij})W - D|\nu|\bigr) \ge 0,
 \end{align*}
-so $0 \le \rho^{(\beta)}_{ij}(x) \le k$ for every $s \ge 0$ and every $x \in [k]$. By Lemma~\ref{lem:phi}(i), $\sum_{x=0}^{k-1} \rho^{(\beta)}_{ij}(x) = (N_{\beta;ij} W\tau + \Delta_{\beta;ij})k$. Place $\mathcal{R}(k; \rho^{(\beta)}_{ij})$ in cell $(i,j) \in S_{\mathrm{row}}^{(\beta)}$ and its transpose $\mathcal{R}(k; \rho^{(\beta)}_{ij})^\top$ in cell $(i,j) \in S_{\mathrm{col}}^{(\beta)}$. Let $\mathcal{G}_s$ be the graph of Lemma~\ref{lem:zero-overlap} for $(H_L, H_R, M)$.
+so $0 \le \rho^{(\beta)}_{ij}(x) \le k$. By Lemma~\ref{lem:phi}(i), the sum $\sum_{x=0}^{k-1} \rho^{(\beta)}_{ij}(x)$ equals $(N_{\beta;ij} W\tau + \Delta_{\beta;ij})k$. Thus every cell matrix $\mathcal{R}(k; \rho^{(\beta)}_{ij})$ (or its transpose) is well defined, and the graph $\mathcal{G}_s$ of Lemma~\ref{lem:zero-overlap} is well defined.
 
-\emph{Regularity and connectivity.} By Lemma~\ref{lem:rs} and~(C1)--(C3), every $u \in L$ has $c_L(u) = \delta k + d_L(u)$ and every $v \in R$ has $c_R(v) = \delta k + d_R(v)$. By Lemma~\ref{lem:zero-overlap}(i), $\mathcal{G}_s$ is $(m - \delta)k = 19k$-regular. Since $19 \cdot 14{,}555 = 276{,}545$ is odd, $r = 276{,}545(s + 1)$ is odd for every even $s$ and even for every odd $s$. For $u_1 = (0,0) \in X_1$, $c_L(u_1) = 6k < 10k = |Y_1|$, so some $v_1 \in Y_1$ has $M_{u_1,v_1} = 0$; hence $\mathcal{G}_s$ is connected by Lemma~\ref{lem:zero-overlap}(iii) (and in fact has diameter~$3$, since every vertex of $X_1$ has at least $4k - 4 > 0$ neighbors in $Y_1$ and every vertex of $Y_1$ has at least $4k - 3 > 0$ neighbors in $X_1$, while $(X_1, Y_2)$ and $(X_2, Y_1)$ are complete bipartite).
-
-\emph{Exact $K_3$-degrees and $K_3$-irregularity.} By~(C2) and $\psi(x) = Wa(x) + b(x)$, the weighted row and column sums of $M$ are
-\begin{align*}
-  (Md_R)_{X_\beta(i,x)} &= \Bigl(\sum_j N_{\beta;ij} d_{Y_\beta}(j)\Bigr)W\tau + \sum_j \Delta_{\beta;ij} d_{Y_\beta}(j) + \psi(x),\\
-  (M^\top d_L)_{Y_\beta(j,y)} &= \Bigl(\sum_i N_{\beta;ij} d_{X_\beta}(i)\Bigr)W\tau + \sum_i \Delta_{\beta;ij} d_{X_\beta}(i) + \psi(y).
-\end{align*}
-Substituting into~\eqref{eq:lin-L}--\eqref{eq:lin-R} gives, for every block $u$ and coordinate $x \in [k]$,
+\emph{Regularity and connectivity.} Let $u = X_\beta(i,x) \in L$. By Lemma~\ref{lem:rs}, the row of $u$ has $\rho^{(\beta)}_{ij}(x)$ ones in a row-controlled cell $(i,j)$ and $N_{\beta;ij} W\tau + \Delta_{\beta;ij}$ ones in a column-controlled cell. Since $V_\beta$ and $E_\beta$ vanish on column-controlled cells and have zero row sums by~(C2), conditions~(C1) and~(C3) give
 \[
-  t_{\mathcal{G}_s}(u, x) = T_u W\tau + c_u - \psi(x).
+  c_L(u) = \sum_j \bigl(N_{\beta;ij} W\tau + \Delta_{\beta;ij}\bigr) + a(x) \sum_j V_{\beta;ij} + b(x) \sum_j E_{\beta;ij} = \delta D W\tau + d_{X_\beta}(i) = \delta k + d_L(u),
 \]
-By Lemma~\ref{lem:phi}(iii), $2t_{\mathcal{G}_s}(u, x)$ lies in the interval $[2(T_u W\tau + c_u) - (k + 2h),\; 2(T_u W\tau + c_u) + (k + 2h)]$. For every consecutive pair $(u, w) = (u_\ell, u_{\ell+1})$, condition~(C5) yields
+and symmetrically $c_R(v) = \delta k + d_R(v)$ for every $v \in R$. Lemma~\ref{lem:zero-overlap}(i) therefore implies that $\mathcal{G}_s$ is regular of degree $(m - \delta)k = 19k$. Since $19 \cdot 14{,}555 = 276{,}545$ is odd, the regularity $r = 276{,}545(s + 1)$ has the parity of $s + 1$. For $u_1 = X_1(0,0) \in X_1$, we have $c_L(u_1) = 6k < 10k = |Y_1|$, so some $v_1 \in Y_1$ satisfies $M_{u_1,v_1} = 0$, and Lemma~\ref{lem:zero-overlap}(iii) ensures that $\mathcal{G}_s$ is connected. (In fact $\mathrm{diam}(\mathcal{G}_s) = 3$: every vertex of $X_1$ has at least $4k - 4 > 0$ neighbors in $Y_1$ and every vertex of $Y_1$ has at least $4k - 3 > 0$ neighbors in $X_1$, which together with the complete bipartite pairs $(X_1, Y_2)$ and $(X_2, Y_1)$ gives diameter at most $3$; conversely, $X_1(0,0)$ and any of its non-neighbors in $Y_1(0)$ both have internal degree $0$, hence no common neighbor.)
+
+\emph{$K_3$-degrees and $K_3$-irregularity.} Combining condition~(C2) with $\psi(x) = W a(x) + b(x)$ gives the weighted row and column sums
+\begin{align*}
+  (M d_R)_{X_\beta(i,x)} &= \Bigl(\sum_j N_{\beta;ij} d_{Y_\beta}(j)\Bigr) W\tau + \sum_j \Delta_{\beta;ij} d_{Y_\beta}(j) + \psi(x),\\
+  (M^\top d_L)_{Y_\beta(j,y)} &= \Bigl(\sum_i N_{\beta;ij} d_{X_\beta}(i)\Bigr) W\tau + \sum_i \Delta_{\beta;ij} d_{X_\beta}(i) + \psi(y).
+\end{align*}
+Substituting these identities into~\eqref{eq:lin-L} and~\eqref{eq:lin-R} yields, for every class $\gamma$ and copy $x \in [k]$ (writing $t_{\mathcal{G}_s}(\gamma, x)$ for the $K_3$-degree of the $x$-th vertex in class $\gamma$),
+\[
+  t_{\mathcal{G}_s}(\gamma, x) = T_\gamma W\tau + c_\gamma - \psi(x).
+\]
+By Lemma~\ref{lem:phi}(iii), the integer $2t_{\mathcal{G}_s}(\gamma, x)$ lies in the interval
+\[
+  \bigl[2(T_\gamma W\tau + c_\gamma) - (k + 2h),\; 2(T_\gamma W\tau + c_\gamma) + (k + 2h)\bigr].
+\]
+For every consecutive pair $(\gamma, \gamma') = (\gamma_\ell, \gamma_{\ell+1})$, condition~(C5) gives
 \begin{multline*}
-  \bigl(2(T_w W\tau + c_w) - (k + 2h)\bigr) - \bigl(2(T_u W\tau + c_u) + (k + 2h)\bigr)\\
-    = 2\bigl((T_w - T_u)W + (c_w - c_u) - (DW + 2h)\bigr) + 2sW(T_w - T_u - D) \ge 2 > 0,
+  \bigl(2(T_{\gamma'} W\tau + c_{\gamma'}) - (k + 2h)\bigr) - \bigl(2(T_\gamma W\tau + c_\gamma) + (k + 2h)\bigr)\\
+    = 2\bigl((T_{\gamma'} - T_\gamma)W + (c_{\gamma'} - c_\gamma) - (DW + 2h)\bigr) + 2sW(T_{\gamma'} - T_\gamma - D) \ge 2 > 0,
 \end{multline*}
-so the $50$ block intervals are pairwise strictly disjoint. Within each block $u$, $x \mapsto t_{\mathcal{G}_s}(u, x)$ is injective by Lemma~\ref{lem:phi}(ii). Hence all $50k$ vertices of $\mathcal{G}_s$ have pairwise distinct $K_3$-degrees.
+so the $50$ class intervals are pairwise disjoint. Within each class $\gamma$, the map $x \mapsto t_{\mathcal{G}_s}(\gamma, x)$ is injective by Lemma~\ref{lem:phi}(ii). Consequently, all $50k$ vertices of $\mathcal{G}_s$ have pairwise distinct $K_3$-degrees.
 
-\emph{Exact edge and triangle counts.} We have $|E(\mathcal{G}_s)| = \frac{1}{2}(50k)(19k) = 475k^2$. Because $H_L$ and $H_R$ are bipartite, every triangle in $\mathcal{G}_s$ contains a unique edge of $H_L$ or $H_R$. By the zero-overlap count in the proof of Lemma~\ref{lem:zero-overlap}(ii), each edge $uu' \in E_L$ lies in $|R| - c_L(u) - c_L(u') = c_0 k - d_L(u) - d_L(u')$ triangles, and each edge $vv' \in E_R$ lies in $c_0 k - d_R(v) - d_R(v')$ triangles. Summing over the $17k$ edges of $H_L$ and $17k$ edges of $H_R$ yields
+\emph{Edge and triangle counts.} The edge count is $|E(\mathcal{G}_s)| = \frac{1}{2}(50k)(19k) = 475k^2$. Because $H_L$ and $H_R$ are bipartite, every triangle in $\mathcal{G}_s$ contains a unique edge of $H_L$ or $H_R$. By the type-LLR count in the proof of Lemma~\ref{lem:zero-overlap}(ii), each edge $uu' \in E_L$ belongs to $|R| - c_L(u) - c_L(u') = c_0 k - d_L(u) - d_L(u')$ triangles, and symmetrically each edge $vv' \in E_R$ belongs to $c_0 k - d_R(v) - d_R(v')$ triangles. Summing over the $17k$ edges of $H_L$ and the $17k$ edges of $H_R$ gives
 \[
   T(\mathcal{G}_s) = 2c_0 e\,k^2 - \Bigl(\sum_{u \in V(H_L^{(0)})} d_L(u)^2 + \sum_{v \in V(H_R^{(0)})} d_R(v)^2\Bigr)k = 442k^2 - 168k.
 \]
-(Equivalently, summing $t_{\mathcal{G}_s}(u,x)$ with $\sum_x \psi(x) = 0$, $\sum_u T_u = 271{,}830 = 3\cdot 442\cdot 205$, and $\sum_u c_u = -504 = -3\cdot 168$ directly gives $3T(\mathcal{G}_s) = 3(442k^2 - 168k)$.) Therefore $475\,T(\mathcal{G}_s) - 442\,|E(\mathcal{G}_s)| = -79{,}800\,k < 0$, and $|E(\mathcal{G}_s)| - T(\mathcal{G}_s) = 33k^2 + 168k$.
+Therefore
+\[
+  475\,T(\mathcal{G}_s) = 442\,|E(\mathcal{G}_s)| - 79{,}800\,k < 442\,|E(\mathcal{G}_s)|
+\]
+and
+\[
+  |E(\mathcal{G}_s)| - T(\mathcal{G}_s) = 33k^2 + 168k = \frac{33}{2500}\,n^2 + \frac{84}{25}\,n. \qedhere
+\]
 \end{proof}
 
+For concreteness, the first two graphs in the family have the following parameters:
+\begin{itemize}
+  \item $\mathcal{G}_0$ ($s = 0$, $k = 14{,}555$): odd regularity $r = 276{,}545$, order $n = 727{,}750$, $|E| = 100{,}627{,}811{,}875$, $T = 93{,}634{,}381{,}810$, and $T/|E| \approx 0.930502$;
+  \item $\mathcal{G}_1$ ($s = 1$, $k = 29{,}110$): even regularity $r = 553{,}090$, order $n = 1{,}455{,}500$, $|E| = 402{,}511{,}247{,}500$, $T = 374{,}542{,}417{,}720$, and $T/|E| \approx 0.930514$.
+\end{itemize}
+Both graphs were also generated and checked vertex by vertex (Section~\ref{sec:comp}).
+
 \begin{remark}
-Within any balanced zero-overlap constant-copy construction ($|L| = |R| = mk$, $|E_L| = |E_R| = ek$, $c_0 = m - 2\delta$), separating all $2m$ macro-blocks along the $K_3$-degree line constrains the low-degree tail of $H_L^{(0)}, H_R^{(0)}$ and keeps $T/|E|$ bounded strictly away from $2/3$. Pushing the asymptotic infimum $\alpha_\infty \coloneqq \liminf_{n\to\infty} T(G)/|E(G)|$ (Section~\ref{sec:open}) substantially closer to $2/3$ therefore appears to require relaxing either the zero-overlap condition or the constant-copy structure (for example, allowing non-bipartite internal graphs or multi-level cuts).
+Within any balanced zero-overlap blow-up of this form ($|L| = |R| = mk$, $|E_L| = |E_R| = ek$, $c_0 = m - 2\delta$), keeping all $2m$ classes separated along the $K_3$-degree line constrains the vertices of low degree in $H_L^{(0)}$ and $H_R^{(0)}$, and we expect, but have not proved, that it keeps $T/|E|$ bounded away from $2/3$. Pushing $\liminf T(G)/|E(G)|$ substantially closer to $2/3$ (Section~\ref{sec:open}) may therefore require relaxing either the zero-overlap condition or the blow-up structure, for instance by allowing nonbipartite internal graphs or multi-level cuts.
 \end{remark}
 
 \section{A \texorpdfstring{$9$-regular $K_3$-irregular}{9-regular K3-irregular} graph of order \texorpdfstring{$22$}{22}}\label{sec:n22}
 
-We now resolve the $n = 22$ case of the open challenge in Hak, Kozerenko, and Serdiuk~\cite{Hak:26}, Section~5. Table~\ref{tab:n22r9} gives the complete adjacency lists of a connected $9$-regular $K_3$-irregular graph $G_{22,9}$ on $n = 22$ vertices (diameter~$3$, $\omega(G_{22,9}) = 6$, with a bipartition cut of $77$ of its $99$ edges, which exhaustive search confirms is its exact maximum cut), whose \texttt{graph6} encoding is
+We now turn to the minimum-order problem for $r = 9$ posed in~\cite[Section~5]{Hak:26} and prove Theorem~\ref{thm:n22}. Table~\ref{tab:n22r9} lists the adjacencies of a connected $9$-regular $K_3$-irregular graph $G_{22,9}$ on $22$ vertices. This graph has diameter $3$ and clique number $\omega(G_{22,9}) = 6$, and its maximum cut contains $77$ of its $99$ edges, as an exhaustive search over all $2^{21}$ bipartitions shows (this search is not part of the shipped verifier). The \texttt{graph6} encoding of $G_{22,9}$ is
 \[\texttt{\footnotesize U\allowbreak{}s\allowbreak{}]\allowbreak{}J\allowbreak{}j\allowbreak{}i\allowbreak{}J\allowbreak{}W\allowbreak{}J\allowbreak{}h\allowbreak{}O\allowbreak{}J\allowbreak{}\textbackslash{}\allowbreak{}?\allowbreak{}E\allowbreak{}P\allowbreak{}M\allowbreak{}D\allowbreak{}k\allowbreak{}S\allowbreak{}c\allowbreak{}\_\allowbreak{}c\allowbreak{}s\allowbreak{}S\allowbreak{}R\allowbreak{}[\allowbreak{}R\allowbreak{}Z\allowbreak{}?\allowbreak{}K\allowbreak{}k\allowbreak{}w\allowbreak{}h\allowbreak{}l\allowbreak{}a\allowbreak{}P\allowbreak{}c\allowbreak{}f\allowbreak{}O}\]
-Its vertices have the consecutive $K_3$-degrees $t(v) = v + 3 \in \{3,4,\dots,24\}$, summing to $297 = 3\cdot 99$. Thus $G_{22,9}$ also gives exact equality $T(G_{22,9}) = |E(G_{22,9})| = 99$, already answering Question~2 of~\cite{Hak:25} in the negative.
+The vertices have consecutive $K_3$-degrees $t(v) = v + 3 \in \{3, 4, \dots, 24\}$, summing to $297 = 3 \cdot 99$. In particular, $G_{22,9}$ attains equality $T(G_{22,9}) = |E(G_{22,9})| = 99$, which already refutes the strict inequality $T(G) > |E(G)|$ of Question~2 in~\cite{Hak:25}.
 
-By Lemma~\ref{lem:prelim}(a), its complement $\overline{G_{22,9}}$ is $12$-regular on $22$ vertices ($|E| = 132$) with $K_3$-degrees $t_{\overline{G_{22,9}}}(v) = \binom{21}{2} - \frac{3}{2}\cdot 9\cdot 12 - (v + 3) = 45 - v \in \{24,25,\dots,45\}$, hence $T(\overline{G_{22,9}}) = 253$, and it is likewise connected (diameter~$2$).
+By Lemma~\ref{lem:prelim}(a), the complement $\overline{G_{22,9}}$ is $12$-regular on $22$ vertices with $|E(\overline{G_{22,9}})| = 132$ and $K_3$-degrees
+\[
+  t_{\overline{G_{22,9}}}(v) = \binom{21}{2} - \frac{3}{2} \cdot 9 \cdot 12 - (v + 3) = 45 - v \in \{24, 25, \dots, 45\},
+\]
+giving $T(\overline{G_{22,9}}) = 253$; it is also connected, of diameter $2$. Section~\ref{sec:comp} describes the formal verification of both graphs.
 
 \begin{table}[htbp]
 \centering
@@ -471,63 +575,72 @@ $v$ & $t(v)/\bar{t}(v)$ & Neighbors of $v$ & $v$ & $t(v)/\bar{t}(v)$ & Neighbors
 \end{table}
 
 \paragraph{Updated dichotomy for the smallest regular $K_3$-irregular graph.}
-Combining Theorem~\ref{thm:n22} with~\cite{Hak:26,reg-triangle:24}, the minimum order of a $9$-regular $K_3$-irregular graph is now known to be either $20$ or $22$; this determines the second branch of the dichotomy in~\cite{Hak:26}, leaving only $(n,r) = (20,9)$ open:
+Combining Theorem~\ref{thm:n22} with~\cite{Hak:26,reg-triangle:24} narrows the minimum order of a $9$-regular $K_3$-irregular graph to $20$ or $22$, settling the second branch of the dichotomy in~\cite{Hak:26} and leaving only $(n,r) = (20,9)$ open:
 \begin{itemize}
-  \item If a $9$-regular $K_3$-irregular graph of order $20$ exists, then it (together with its $10$-regular complement) minimizes order ($n = 20$) while itself achieving the minimum regularity ($r = 9$).
-  \item Otherwise, the minimum order of any regular $K_3$-irregular graph is $n = 21$ (attained by the $10$-regular graph of~\cite{reg-triangle:24}), while the minimum order at the minimum regularity $r = 9$ is $n = 22$ (attained by $G_{22,9}$).
+  \item If a $9$-regular $K_3$-irregular graph of order $20$ exists, then it (together with its $10$-regular complement) minimizes order at $n = 20$ while achieving the minimum regularity $r = 9$.
+  \item Otherwise, the minimum order of any regular $K_3$-irregular graph is $n = 21$ (attained by the $10$-regular graph of~\cite{reg-triangle:24}), and the minimum order at the minimum regularity $r = 9$ is $n = 22$ (attained by $G_{22,9}$).
 \end{itemize}
-In exploratory local-search runs on $(n,r) = (20,9)$ (using our $32$-core VNS solver \texttt{k3\_vns\_pro.cpp} and an auxiliary simulated-annealing experiment of $2.36\times 10^9$ moves), the search repeatedly reached a single colliding pair of $K_3$-degrees ($19$ distinct values among $20$ vertices) without finding a collision-free graph. For reference, at $(20,9)$ Lemma~\ref{lem:prelim}(b) (and~\cite[Lemma~3.5]{Hak:25}) restricts $t_G(v) \in \{0,\dots,31\}$ (equivalently, its $10$-regular complement satisfies $t_{\overline{G}}(v) = 36 - t_G(v) \in \{5,\dots,36\}$, matching~\cite[Lemma~3.7]{Hak:25}), and because $|B| = 10$ with $|E(G[B])| = 9 + t_G(v)$, low $K_3$-degrees are substantially more constrained than at $n = 22$; we leave the existence of $(20,9)$ open.
+In exploratory local-search runs on $(n,r) = (20,9)$---using the solver of Section~\ref{sec:comp} and an auxiliary simulated-annealing run of $2.36 \times 10^9$ moves---the search repeatedly reached a single colliding pair of $K_3$-degrees ($19$ distinct values among $20$ vertices) without finding a collision-free graph. By Lemma~\ref{lem:prelim}(b) (see also~\cite[Lemma~3.5]{Hak:25}), every vertex $v$ of a $(20,9)$-graph $G$ satisfies $0 \le t_G(v) \le 31$; equivalently, $5 \le t_{\overline{G}}(v) = 36 - t_G(v) \le 36$ in its $10$-regular complement, in agreement with~\cite[Lemma~3.7]{Hak:25}. Moreover, the double count in the proof of Lemma~\ref{lem:prelim} shows that the ten non-neighbors of $v$ span $9 + t_G(v)$ edges and no isolated vertex. Whether a $(20,9)$-graph exists remains open.
 
-\section{Computational search and Lean~4 formal verification}\label{sec:comp}\label{sec:lean}
+\section{Computational search and Lean~4 formal verification}\label{sec:comp}
+
+Because the proofs of Theorems~\ref{thm:concrete}, \ref{thm:infinite}, and~\ref{thm:n22} rely on finite graphs and an integer certificate, we separate the heuristics used to discover them from the deterministic, machine-checked verification of their correctness.
 
 \subsection{Variable neighborhood search and certificate synthesis}
 
-All $24$ graphs in Table~\ref{tab:all-witnesses} were found by a multithreaded C++17 solver (\texttt{k3\_vns\_pro.cpp}) maintaining an $r$-regular simple graph via $64$-bit adjacency bitmasks and exploring degree-preserving $2$-switches (replacing two vertex-disjoint edges $ab, cd$ with non-edges $ac, bd$). Because a single $2$-switch affects only triangles touching $\{a,b,c,d\}$, all vertex $K_3$-degrees are updated incrementally in $O(r)$ bit operations via hardware \texttt{popcount}.
+All $24$ graphs in Table~\ref{tab:all-witnesses} were found with a multithreaded C++17 solver (\texttt{k3\_vns\_pro.cpp}) that represents an $r$-regular graph by $64$-bit adjacency bitmasks and explores degree-preserving $2$-switches (replacing two vertex-disjoint edges $ab$ and $cd$ by $ac$ and $bd$, which must be non-edges). Because a single $2$-switch alters only triangles incident to $\{a,b,c,d\}$, all vertex $K_3$-degrees update incrementally in $O(r)$ bit operations via hardware \texttt{popcount}.
 
-To eliminate $K_3$-degree collisions while driving $T(G)$ below $|E(G)|$, the solver combines:
+To eliminate $K_3$-degree collisions while pushing $T(G)$ below $|E(G)|$, the solver combines three components:
 \begin{itemize}
-  \item \emph{Initialization:} Balanced bipartite-circulant graphs (when $n$ is even and $n \ge 2r$), anti-circulant graphs, and randomly mixed circulant graphs, followed by triangle-reducing $2$-switches when $T(G)$ exceeds the current target cap $T_{\mathrm{cap}}$, plus pool restarts from previously discovered low-$T$ valid graphs.
-  \item \emph{Objective function:} Across a $4$-strategy thread portfolio, a weighted combination of the colliding-pair count $f_0 = \sum_t \binom{c_t}{2}$ (where $c_t = |\{v : t(v) = t\}|$), local proximity counts ($\sum_t c_t c_{t+j}$ for $j \in \{1,2,3\}$), a duplicate-crowding penalty, Stevanovi\'c et~al.'s~\cite{reg-triangle:24} spread objective and a variance/low-$T$ tie-breaker on selected threads, and a soft excess penalty $\max(0, 3T(G) - 3T_{\mathrm{cap}})$ with adaptive ratcheting of $T_{\mathrm{cap}}$ below $|E(G)|$.
-  \item \emph{Search dynamics:} Steepest-descent hill climbing (exact full $2$-switch neighborhood scan for $|E| \le 260$ or $f_0 \le 2$, and sampled $2$-switch scan otherwise) alternated with variable neighborhood $k$-switch shaking ($1 \le k \le 12$, strictly non-worsening acceptance with random tie-breaking) across parallel threads sharing a pool of best valid graphs.
+  \item \emph{Initialization.} Runs start from balanced bipartite-circulant graphs (for even $n \ge 2r$), anti-circulant graphs, randomly mixed circulant graphs, or pool restarts from previously found low-$T$ valid graphs; whenever $T(G)$ exceeds the target cap $T_{\mathrm{cap}}$, greedy triangle-reducing $2$-switches lower $T(G)$ first.
+  \item \emph{Objective function.} Across a four-strategy thread portfolio, the solver minimizes a weighted sum of the colliding-pair count $f_0 = \sum_j \binom{c_j}{2}$ (where $c_j = |\{v : t(v) = j\}|$), local proximity counts ($\sum_j c_j c_{j+i}$ for $i \in \{1,2,3\}$), a duplicate-crowding penalty, the spread objective of Stevanovi\'c et~al.~\cite{reg-triangle:24} with a variance/low-$T$ tie-breaker on selected threads, and a soft excess penalty $\max(0, 3T(G) - 3T_{\mathrm{cap}})$ with adaptive ratcheting of $T_{\mathrm{cap}}$ below $|E(G)|$.
+  \item \emph{Search dynamics.} Steepest-descent hill climbing (a full $2$-switch neighborhood scan for $|E| \le 260$ or $f_0 \le 2$, and a sampled scan otherwise) alternates with variable neighborhood $k$-switch shaking ($1 \le k \le 12$, accepting non-worsening moves with random tie-breaking) across threads sharing a pool of best valid graphs.
 \end{itemize}
 
-For the balanced infinite family (Section~\ref{sec:infinite}), auxiliary Python synthesis scripts filtered candidate degree sequences via Hall interval-packing hill climbing and solved for non-overlapping macro-block orderings with CP-SAT (OR-Tools~\cite{ORTools}) using \texttt{AddNoOverlap} constraints. Continuous margin optimization via HiGHS~\cite{HiGHS} (\texttt{scipy.optimize}) maximized interior cell margin subject to strict block separation, followed by decoupled $W$-first integer rounding: fixing integer $(V_\beta, U_\beta)$ at $W = 71$, re-optimizing the continuous base matrix $B_\beta \in [0,1]^{p_\beta \times p_\beta}$ to maximize block-separation slack, and solving pure integer feasibility for $N_\beta$ at $D = 205$, yielding $DW = 14{,}555$ with uniform validity from $\tau = 1$ onward. Because the resulting certificate (\texttt{infinite\_family\_cert.json}) is completely self-contained and verified directly in Lean~4 and Python, only the verified certificate and verifiers are required to check Theorem~\ref{thm:infinite}.
+For the infinite family of Section~\ref{sec:infinite}, auxiliary Python scripts filtered candidate degree sequences via hill climbing against a Hall-type interval-packing condition and found orderings of the classes with pairwise disjoint intervals using CP-SAT (OR-Tools~\cite{ORTools}, \texttt{AddNoOverlap} constraints). Continuous margin optimization via HiGHS~\cite{HiGHS} (\texttt{scipy.optimize}) maximized interior cell margin subject to strict class separation, followed by a two-stage integer rounding procedure: we first fixed integer slope matrices $(V_\beta, U_\beta)$ at $W = 71$, re-optimized the continuous base densities in $[0,1]^{p_\beta \times p_\beta}$ to maximize separation slack, and then solved integer feasibility for $N_\beta$ at $D = 205$, yielding $DW = 14{,}555$ with validity from $\tau = 1$ onward. Because the resulting certificate (\texttt{infinite\_family\_cert.json}) is self-contained and verified directly in Lean~4 and Python, checking Theorem~\ref{thm:infinite} does not depend on any of these discovery scripts.
 
 \subsection{Independent verification and Lean~4 formalization}
 
-Every graph in Table~\ref{tab:all-witnesses} is independently verified by the shipped stdlib-only Python script \texttt{verify\_k3.py}, which checks: strict McKay \texttt{graph6} decoding, simplicity and regularity, vertex $K_3$-degrees via both $O(n^3)$ triple enumeration and $(A^3)_{uu}/2$, BFS connectivity and all-pairs diameter, exact Tomita-pivoted Bron--Kerbosch clique number $\omega$, deterministic bipartition cut verification using the stored partition \texttt{cut\_L}, and explicit construction of every complement graph $\overline{G}$. For the infinite family, \texttt{verify\_k3.py} checks all symbolic certificate conditions~(C1)--(C5) (including the exact slacks $1$ and $4$ in~(C4)) and stored metadata fields, runs exact full-matrix $(A^3)_{uu}/2$ checks of Lemmas~\ref{lem:zero-overlap} and~\ref{lem:rs} at both odd $k = 3$ ($150\times 150$) and even $k = 4$ ($200\times 200$), and performs full running-sum verification of all $325$ cells (computing every cell's column sums explicitly via $O(k)$ cyclic interval difference arrays, plus direct entry-level $0/1$ cross-adjacency triangle-degree spot checks) and every vertex $K_3$-degree of both $\mathcal{G}_0$ ($727{,}750$ distinct values in $[1{,}882,\,892{,}895]$, odd $r = 276{,}545$) and $\mathcal{G}_1$ ($1{,}455{,}500$ distinct values in $[3{,}728,\,1{,}785{,}862]$, even $r = 553{,}090$), completing in $\approx 3$\,s locally.
+The standard-library Python script \texttt{verify\_k3.py} checks all finite witnesses and the infinite-family certificate in roughly three seconds locally:
+\begin{itemize}
+  \item \emph{Small-regularity graphs (Table~\ref{tab:all-witnesses}).} For every graph, the script checks strict McKay \texttt{graph6} decoding, simplicity and regularity, vertex $K_3$-degrees via both $O(n^3)$ triple enumeration and $(A^3)_{uu}/2$ (where $A$ is the adjacency matrix), BFS connectivity and all-pairs diameter, Tomita-pivoted Bron--Kerbosch clique number $\omega$, bipartition cut size via the stored partition \texttt{cut\_L}, and the constructed complement $\overline{G}$.
+  \item \emph{Infinite-family certificate and concrete instances.} The script checks all $1{,}698$ conditions of Lemma~\ref{lem:cert} (including the slacks $1$ and $4$ in~(C4)), runs full-matrix $(A^3)_{uu}/2$ tests of Lemmas~\ref{lem:zero-overlap} and~\ref{lem:rs} at odd $k = 3$ ($150 \times 150$) and even $k = 4$ ($200 \times 200$), and checks all $325$ cells and every vertex $K_3$-degree of both $\mathcal{G}_0$ ($727{,}750$ distinct values in $[1{,}882,\,892{,}895]$) and $\mathcal{G}_1$ ($1{,}455{,}500$ distinct values in $[3{,}728,\,1{,}785{,}862]$).
+\end{itemize}
 
-In addition, all four main theorems of this paper---including all $24$ graphs of Table~\ref{tab:all-witnesses}, $\overline{G_{22,9}}$, the balanced infinite family for all $s \in \mathbb{N}$ (odd and even regularities), and all parts of Theorem~\ref{thm:bounds}---have been formally verified in \textbf{Lean~4} with \textbf{Mathlib}~\cite{Mathlib,Lean4} (\texttt{leanprover/lean4:v4.34.1}). Every file compiles with \texttt{lake build -{}-wfail} (zero errors, zero warnings), zero \texttt{sorry}, zero \texttt{admit}, and zero \texttt{native\_decide} (all finite checks are reduced purely inside the Lean kernel via \texttt{rfl}); \texttt{\#print axioms} confirms that all $17$ exported theorems depend solely on the three standard Lean axioms \texttt{[propext, Classical.choice, Quot.sound]} (Table~\ref{tab:lean}). Auxiliary invariants in Table~\ref{tab:all-witnesses} (diameter, $\omega$, and bipartition cuts) are verified by \texttt{verify\_k3.py}.
+In addition, all main results of this paper---Theorems~\ref{thm:concrete}, \ref{thm:infinite}, \ref{thm:lower-bound}, and~\ref{thm:n22}, Propositions~\ref{prop:window} and~\ref{prop:connected}, and Lemma~\ref{lem:no-tf}, including all $24$ graphs of Table~\ref{tab:all-witnesses}, $\overline{G_{22,9}}$, and the infinite family for all $s \ge 0$---are formally verified in Lean~4 with Mathlib~\cite{Mathlib,Lean4} (\texttt{leanprover/lean4:v4.34.1}). Every file compiles under \texttt{lake build -{}-wfail} with zero errors, zero warnings, zero \texttt{sorry}, zero \texttt{admit}, and zero \texttt{native\_decide} (all finite checks reduce inside the Lean kernel via \texttt{rfl}), and \texttt{\#print axioms} confirms that all $17$ exported theorems depend solely on the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]} (Table~\ref{tab:lean}). To match Mathlib's unrestricted \texttt{Fintype} interface, \texttt{GeneralTheorems.lean} also states the degenerate $n \le 1$ edge cases (including $3T(G) \ge 2|E(G)|$ for all finite graphs and connectivity for $n \ge 1$). Auxiliary invariants in Table~\ref{tab:all-witnesses} (diameter, $\omega$, and bipartition cuts) are verified by \texttt{verify\_k3.py}.
 
 \begin{table}[htbp]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{3.5pt}
-\caption{Summary of Lean~4 + Mathlib (\texttt{v4.34.1}) formalization files (all in namespace \texttt{RegularK3Irregular}). All three build with \texttt{lake build -{}-wfail} ($0$ errors, $0$ warnings, zero \texttt{sorry}, zero \texttt{native\_decide}, standard axioms only; wall-clock times with cached Mathlib).}
+\setlength{\tabcolsep}{4pt}
+\caption{Summary of Lean~4 + Mathlib (\texttt{v4.34.1}) formalization files (all in namespace \texttt{RegularK3Irregular}) and their correspondence to the statements in this paper. All three files build with \texttt{lake build -{}-wfail} (zero errors, zero warnings, zero \texttt{sorry}, zero \texttt{native\_decide}, standard axioms \texttt{[propext, Classical.choice, Quot.sound]} only; wall-clock times with cached Mathlib).}
 \label{tab:lean}
-\begin{tabular}{llrl}
+\begin{tabular}{ll}
 \toprule
-File & Exported theorems (all audited by \texttt{\#print axioms}) & Time & Axioms \\
+Exported theorem (audited by \texttt{\#print axioms}) & Corresponding statement \\
 \midrule
-\texttt{GeneralTheorems.lean} & \texttt{isRegular\_and\_isK3Irregular\_compl}, & 12\,s & \texttt{propext,} \\
-  & \texttt{order\_window\_of\_triangles\_le\_edges}, & & \texttt{Classical.choice,} \\
-  & \texttt{no\_triangle\_free\_vertex\_of\_card\_eq\_two\_mul\_add\_one}, & & \texttt{Quot.sound} \\
-  & \texttt{six\_mul\_triangles\_ge\_four\_mul\_edges\_add\_card}, & & \\
-  & \texttt{three\_mul\_triangles\_ge\_two\_mul\_edges}, & & \\
-  & \texttt{connected\_of\_triangles\_le\_edges} & & \\
+\multicolumn{2}{l}{\texttt{GeneralTheorems.lean} (build time 12\,s)} \\
+\quad\texttt{isRegular\_and\_isK3Irregular\_compl} & Lemma~\ref{lem:prelim}(a), complement \\
+\quad\texttt{order\_window\_of\_triangles\_le\_edges} & Proposition~\ref{prop:window} \\
+\quad\texttt{no\_triangle\_free\_vertex\_of\_card\_eq\_two\_mul\_add\_one} & Lemma~\ref{lem:no-tf} \\
+\quad\texttt{six\_mul\_triangles\_ge\_four\_mul\_edges\_add\_card} & Theorem~\ref{thm:lower-bound} \\
+\quad\texttt{three\_mul\_triangles\_ge\_two\_mul\_edges} & Weak form of Theorem~\ref{thm:lower-bound} ($n \ge 0$) \\
+\quad\texttt{connected\_of\_triangles\_le\_edges} & Proposition~\ref{prop:connected} ($n \ge 1$) \\
 \midrule
-\texttt{RefutationOpenProblem2.lean} & \texttt{counterexample\_24\_9}, & 75\,s & \texttt{propext,} \\
-  & \texttt{not\_always\_triangles\_gt\_edges}, & & \texttt{Classical.choice,} \\
-  & \texttt{not\_always\_triangles\_ge\_edges}, & & \texttt{Quot.sound} \\
-  & \texttt{strict\_counterexamples\_regularities\_9\_to\_25}, & & \\
-  & \texttt{all\_twentyfour\_witnesses}, & & \\
-  & \texttt{exists\_22\_9\_with\_12\_regular\_complement}, & & \\
-  & \texttt{exists\_highlighted\_witnesses} & & \\
+\multicolumn{2}{l}{\texttt{RefutationOpenProblem2.lean} (build time 75\,s)} \\
+\quad\texttt{counterexample\_24\_9} & Graph $G_{24,9}$ (Table~\ref{tab:ce24r9}) \\
+\quad\texttt{not\_always\_triangles\_gt\_edges} & Negative answer to Question~(a) ($T > |E|$) \\
+\quad\texttt{not\_always\_triangles\_ge\_edges} & Negative answer to Question~(a) ($T \ge |E|$) \\
+\quad\texttt{strict\_counterexamples\_regularities\_9\_to\_25} & Theorem~\ref{thm:concrete}, first sentence \\
+\quad\texttt{exists\_highlighted\_witnesses} & Theorem~\ref{thm:concrete} (2nd sent.) \& Section~\ref{sec:concrete} \\
+\quad\texttt{all\_twentyfour\_witnesses} & Table~\ref{tab:all-witnesses} ($n, r, |E|, T$, connected) \\
+\quad\texttt{exists\_22\_9\_with\_12\_regular\_complement} & Theorem~\ref{thm:n22} \\
 \midrule
-\texttt{InfiniteFamily.lean} & \texttt{infinite\_family\_strict\_ratio} ($\forall s \in \mathbb{N}$), & 29\,s & \texttt{propext,} \\
-  & \texttt{infinitely\_many\_odd\_and\_even\_regularities}, & & \texttt{Classical.choice,} \\
-  & \texttt{infinitely\_many\_counterexamples}, & & \texttt{Quot.sound} \\
-  & \texttt{unbounded\_edge\_triangle\_deficit} & & \\
+\multicolumn{2}{l}{\texttt{InfiniteFamily.lean} (build time 29\,s)} \\
+\quad\texttt{infinite\_family\_strict\_ratio} (for all $s \ge 0$) & Theorem~\ref{thm:infinite} \\
+\quad\texttt{infinitely\_many\_odd\_and\_even\_regularities} & Theorem~\ref{thm:infinite}, parity statement \\
+\quad\texttt{infinitely\_many\_counterexamples} & Corollary of Theorem~\ref{thm:infinite} \\
+\quad\texttt{unbounded\_edge\_triangle\_deficit} & Corollary of Theorem~\ref{thm:infinite} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -536,17 +649,18 @@ As a sanity check on the proof-checking pipeline (not on the tightness of the bo
 
 \section{Open problems}\label{sec:open}
 
-Our results suggest several natural open problems:
+Our results suggest four natural open problems:
 \begin{enumerate}[label=\textbf{Problem~\arabic*.},leftmargin=*]
-  \item \emph{Triangle-to-edge infimum.} Over all regular $K_3$-irregular graphs $G$ of order $n = |V(G)| \ge 2$, set $\alpha^* \coloneqq \inf \bigl(T(G)/|E(G)|\bigr)$ and $\alpha_\infty \coloneqq \liminf_{n\to\infty} \bigl(T(G)/|E(G)|\bigr)$. By Theorems~\ref{thm:concrete}--\ref{thm:bounds},
+  \item \emph{Triangle-to-edge infimum.} Over all regular $K_3$-irregular graphs $G$, define $\alpha^* \coloneqq \inf_G \bigl(T(G)/|E(G)|\bigr)$ and $\alpha_\infty \coloneqq \liminf_{|V(G)| \to \infty} \bigl(T(G)/|E(G)|\bigr)$. By Theorems~\ref{thm:concrete}--\ref{thm:lower-bound},
   \[
-    \frac{2}{3} \;\le\; \alpha^* \;\le\; \frac{15}{19} \approx 0.7895, \qquad
-    \frac{2}{3} \;\le\; \alpha_\infty \;\le\; \frac{442}{475} \approx 0.9305.
+    \frac{2}{3} \le \alpha^* \le \frac{15}{19} \approx 0.7895
+    \qquad \text{and} \qquad
+    \frac{2}{3} \le \alpha_\infty \le \frac{442}{475} \approx 0.9305.
   \]
-  What are the exact values of $\alpha^*$ and $\alpha_\infty$? In particular, is $\alpha_\infty = 2/3$?
-  \item \emph{All regularities $r \ge 9$.} Does there exist an $r$-regular $K_3$-irregular graph with $T(G) < |E(G)|$ for \emph{every} integer $r \ge 9$? (We have verified all $17$ consecutive regularities $9 \le r \le 25$, as well as all $r = 276{,}545(s + 1)$ of both parities; any such graph is automatically connected by Theorem~\ref{thm:bounds}(iii).)
-  \item \emph{Minimum triangle counts at small parameters.} What is the exact minimum of $T(G)$ among $9$-regular $K_3$-irregular graphs of order $24$ (currently in $[92, 100]$) and of order $22$ (currently in $[77, 99]$), and among $(38,16)$ graphs (currently in $[235, 240]$)? In particular, is $T(G) < 99$ possible for $(n,r) = (22,9)$?
-  \item \emph{The single remaining smallest case~\cite{Hak:26}.} Does there exist a $9$-regular $K_3$-irregular graph on $n = 20$ vertices?
+  Because Theorem~\ref{thm:lower-bound} bounds $T(G)/|E(G)|$ below by $\frac{2}{3} + \frac{1}{3r}$ and $n \ge r + 3$, we have $\alpha^* = 2/3$ if and only if $\alpha_\infty = 2/3$. What are the values of $\alpha^*$ and $\alpha_\infty$? In particular, is $\alpha_\infty = 2/3$?
+  \item \emph{All regularities $r \ge 9$.} Does there exist an $r$-regular $K_3$-irregular graph with $T(G) < |E(G)|$ for \emph{every} integer $r \ge 9$? (We have verified all $17$ consecutive regularities $9 \le r \le 25$, as well as all $r = 276{,}545(s + 1)$ of both parities; any such graph is automatically connected by Proposition~\ref{prop:connected}.)
+  \item \emph{Minimum triangle counts at small parameters.} What is the minimum of $T(G)$ among $(24,9)$-graphs (currently in $[92, 100]$), among $(22,9)$-graphs (currently in $[77, 99]$), and among $(38,16)$-graphs (currently in $[235, 240]$)? In particular, is $T(G) < 99$ possible for a $(22,9)$-graph?
+  \item \emph{The single remaining smallest case~\cite{Hak:26}.} Does there exist a $9$-regular $K_3$-irregular graph on $20$ vertices?
 \end{enumerate}
 
 \section*{Data availability and reproducibility}
@@ -560,7 +674,7 @@ All $24$ verified graphs (\texttt{witnesses.json}), the complete balanced infini
 
 \section*{Declaration of generative AI and AI-assisted technologies}
 
-During the preparation of this work, the author made substantial use of an AI research assistant (Antigravity / Gemini) to design and run computational search scripts, formulate and refine the balanced analytic infinite-family construction (including the parity-uniform centered running-sum reduction), author the Lean~4 formal proofs, and draft and polish the manuscript. All four main theorems were independently verified by the Lean~4 proof kernel (with zero \texttt{sorry}, zero \texttt{native\_decide}, and standard axioms only) and by the standalone Python verifier \texttt{verify\_k3.py}. The author reviewed the complete work and takes full responsibility for the content of the publication.
+During the preparation of this work, the author made substantial use of an AI research assistant (Antigravity / Gemini) to design and run computational search scripts, formulate and refine the balanced analytic infinite-family construction (including the centered two-scale running-sum reduction), author the Lean~4 formal proofs, and draft and polish the manuscript. All main theorems were verified by the Lean~4 proof kernel (with zero \texttt{sorry}, zero \texttt{native\_decide}, and standard axioms only). The explicit graphs and the integer certificate behind Theorems~\ref{thm:concrete}, \ref{thm:infinite}, and~\ref{thm:n22} were, in addition, checked independently by the standalone Python verifier \texttt{verify\_k3.py}. The author reviewed the complete work and takes full responsibility for the content of the publication.
 
 \begin{thebibliography}{12}
 \footnotesize\itemsep=2pt
@@ -638,7 +752,7 @@ preprint, 2026,
 
 \appendix
 
-\section{Graph6 encodings of all \texorpdfstring{$24$}{24} verified witnesses}\label{app:g6}
+\section{Graph6 encodings of all \texorpdfstring{$24$}{24} verified examples}\label{app:g6}
 
 All graphs are labeled by strictly increasing $K_3$-degree ($t(0) < t(1) < \dots < t(n-1)$). Full edge lists, bipartition cuts, and $K_3$-degree sequences are also provided in machine-readable form in \texttt{witnesses.json}.
 
@@ -670,19 +784,19 @@ All graphs are labeled by strictly increasing $K_3$-degree ($t(0) < t(1) < \dots
 \item[\textbf{(56,25)}] ($|E|=700$, $T=639$): \texttt{\scriptsize w\allowbreak{}?\allowbreak{}?\allowbreak{}?\allowbreak{}F\allowbreak{}\textasciitilde{}\allowbreak{}\}\allowbreak{}\textasciitilde{}\allowbreak{}f\allowbreak{}\{\allowbreak{}\textasciicircum{}\allowbreak{}o\allowbreak{}\textasciitilde{}\allowbreak{}\_\allowbreak{}?\allowbreak{}\textasciicircum{}\allowbreak{}\textasciitilde{}\allowbreak{}o\allowbreak{}N\allowbreak{}w\allowbreak{}A\allowbreak{}?\allowbreak{}\textasciicircum{}\allowbreak{}j\allowbreak{}y\allowbreak{}?\allowbreak{}F\allowbreak{}\{\allowbreak{}A\allowbreak{}V\allowbreak{}\{\allowbreak{}A\allowbreak{}R\allowbreak{}\}\allowbreak{}@\allowbreak{}G\allowbreak{}\textasciitilde{}\allowbreak{}?\allowbreak{}Q\allowbreak{}F\allowbreak{}\{\allowbreak{}A\allowbreak{}O\allowbreak{}?\allowbreak{}J\allowbreak{}u\allowbreak{}\textasciitilde{}\allowbreak{}\textasciitilde{}\allowbreak{}\_\allowbreak{}Q\allowbreak{}?\allowbreak{}?\allowbreak{}\textasciicircum{}\allowbreak{}D\allowbreak{}\}\allowbreak{}?\allowbreak{}N\allowbreak{}q\allowbreak{}\}\allowbreak{}V\allowbreak{}\{\allowbreak{}A\allowbreak{}O\allowbreak{}J\allowbreak{}\textasciitilde{}\allowbreak{}\_\allowbreak{}Q\allowbreak{}@\allowbreak{}W\allowbreak{}@\allowbreak{}\}\allowbreak{}T\allowbreak{}y\allowbreak{}G\allowbreak{}B\allowbreak{}\textbar{}\allowbreak{}m\allowbreak{}s\allowbreak{}f\allowbreak{}s\allowbreak{}A\allowbreak{}?\allowbreak{}J\allowbreak{}K\allowbreak{}?\allowbreak{}\}\allowbreak{}v\allowbreak{}i\allowbreak{}P\allowbreak{}?\allowbreak{}\textasciicircum{}\allowbreak{}l\allowbreak{}\}\allowbreak{}e\allowbreak{}O\allowbreak{}B\allowbreak{}x\allowbreak{}n\allowbreak{}\textasciigrave{}\allowbreak{}q\allowbreak{}]\allowbreak{}o\allowbreak{}H\allowbreak{}?\allowbreak{}k\allowbreak{}f\allowbreak{}\textasciitilde{}\allowbreak{}\_\allowbreak{}Q\allowbreak{}@\allowbreak{}X\allowbreak{}i\allowbreak{}\textasciitilde{}\allowbreak{}\_\allowbreak{}A\allowbreak{}@\allowbreak{}P\allowbreak{}M\allowbreak{}]\allowbreak{}o\allowbreak{}H\allowbreak{}?\allowbreak{}k\allowbreak{}u\allowbreak{}D\allowbreak{}\{\allowbreak{}?\allowbreak{}O\allowbreak{}B\allowbreak{}L\allowbreak{}p\allowbreak{}?\allowbreak{}]\allowbreak{}h\allowbreak{}u\allowbreak{}a\allowbreak{}X\allowbreak{}\{\allowbreak{}@\allowbreak{}\}\allowbreak{}u\allowbreak{}q\allowbreak{}G\allowbreak{}F\allowbreak{}O\allowbreak{}B\allowbreak{}t\allowbreak{}m\allowbreak{}s\allowbreak{}a\allowbreak{}K\allowbreak{}f\allowbreak{}[\allowbreak{}A\allowbreak{}O\allowbreak{}J\allowbreak{}L\allowbreak{}O\allowbreak{}\textbackslash{}\allowbreak{}]\allowbreak{}@\allowbreak{}G\allowbreak{}D\allowbreak{}e\allowbreak{}h\allowbreak{}N\allowbreak{}?\allowbreak{}\textasciicircum{}\allowbreak{}l\allowbreak{}m\allowbreak{}e\allowbreak{}D\allowbreak{}[\allowbreak{}W\allowbreak{}B\allowbreak{}D\allowbreak{}h\allowbreak{}s\allowbreak{}u\allowbreak{}N\allowbreak{}b\allowbreak{}X\allowbreak{}o\allowbreak{}H\allowbreak{}?\allowbreak{}k\allowbreak{}p\allowbreak{}P\allowbreak{}x\allowbreak{}?\allowbreak{}\textasciicircum{}\allowbreak{}l\allowbreak{}u\allowbreak{}e\allowbreak{}O\allowbreak{}K\allowbreak{}L\allowbreak{}?\allowbreak{}X\allowbreak{}L\allowbreak{}y\allowbreak{}e\allowbreak{}P\allowbreak{}w\allowbreak{}P\allowbreak{}\_\allowbreak{}M\allowbreak{}u\allowbreak{}n\allowbreak{}H\allowbreak{}G\allowbreak{}M\allowbreak{}K\allowbreak{}g\allowbreak{}?\allowbreak{}\textbar{}\allowbreak{}j\allowbreak{}s\allowbreak{}a\allowbreak{}N\allowbreak{}\textbar{}\allowbreak{}I\allowbreak{}?\allowbreak{}Z\allowbreak{}l\allowbreak{}g\allowbreak{}f\allowbreak{}O\allowbreak{}w\allowbreak{}Z\allowbreak{}G\allowbreak{}\}\allowbreak{}@\allowbreak{}G\allowbreak{}D\allowbreak{}z\allowbreak{}\{\allowbreak{}M\allowbreak{}H\allowbreak{}g\allowbreak{}?\allowbreak{}\textbar{}\allowbreak{}n\allowbreak{}\{\allowbreak{}q\allowbreak{}I\allowbreak{}k\allowbreak{}K\allowbreak{}O\allowbreak{}?\allowbreak{}A\allowbreak{}V\allowbreak{}s\allowbreak{}L\allowbreak{}\textasciitilde{}\allowbreak{}k\allowbreak{}v\allowbreak{}?}
 \end{description}}
 
-\section{Complete balanced integer certificate for Theorem~\ref{thm:infinite}}\label{app:cert}
+\section{Complete balanced integer certificate for \texorpdfstring{Theorem~\ref{thm:infinite}}{Theorem 1.2}}\label{app:cert}
 
 For full self-containedness, we record the exact base graphs, cell control partitions, and integer matrices used in Section~\ref{sec:infinite} (also stored in \texttt{infinite\_family\_cert.json} and verified by \texttt{rfl} in \texttt{InfiniteFamily.lean}).
 
 \medskip
-\noindent\textbf{Base bipartite graphs} on $[10] \sqcup [15]$:
+\noindent\textbf{Base bipartite graphs} on $[10] \sqcup [15]$ (each pair $(i,j)$ joins vertex $i \in [10]$ to vertex $j \in [15]$):
 \begin{itemize}[itemsep=2pt]
   \item \raggedright{\small $E(H_L^{(0)}) = \{(4,14),\allowbreak (5,12),\allowbreak (5,13),\allowbreak (6,7),\allowbreak (6,8),\allowbreak (6,14),\allowbreak (7,9),\allowbreak (7,10),\allowbreak (7,11),\allowbreak (8,4),\allowbreak (8,12),\allowbreak (8,13),\allowbreak (8,14),\allowbreak (9,5),\allowbreak (9,6),\allowbreak (9,13),\allowbreak (9,14)\}$ ($17$ edges; $\Sigma_{X_1} = (0,\allowbreak 0,\allowbreak 0,\allowbreak 0,\allowbreak 4,\allowbreak 5,\allowbreak 6,\allowbreak 3,\allowbreak 10,\allowbreak 9)$, $\Sigma_{X_2} = (0,\allowbreak 0,\allowbreak 0,\allowbreak 0,\allowbreak 4,\allowbreak 4,\allowbreak 4,\allowbreak 3,\allowbreak 3,\allowbreak 3,\allowbreak 3,\allowbreak 3,\allowbreak 6,\allowbreak 10,\allowbreak 12)$).}
   \item \raggedright{\small $E(H_R^{(0)}) = \{(2,13),\allowbreak (3,14),\allowbreak (4,7),\allowbreak (4,8),\allowbreak (5,9),\allowbreak (5,10),\allowbreak (6,11),\allowbreak (6,12),\allowbreak (7,8),\allowbreak (7,9),\allowbreak (7,14),\allowbreak (8,10),\allowbreak (8,11),\allowbreak (8,12),\allowbreak (9,6),\allowbreak (9,13),\allowbreak (9,14)\}$ ($17$ edges; $\Sigma_{Y_1} = (0,\allowbreak 0,\allowbreak 2,\allowbreak 3,\allowbreak 3,\allowbreak 4,\allowbreak 4,\allowbreak 7,\allowbreak 6,\allowbreak 6)$, $\Sigma_{Y_2} = (0,\allowbreak 0,\allowbreak 0,\allowbreak 0,\allowbreak 0,\allowbreak 0,\allowbreak 3,\allowbreak 2,\allowbreak 5,\allowbreak 5,\allowbreak 5,\allowbreak 5,\allowbreak 5,\allowbreak 4,\allowbreak 7)$).}
 \end{itemize}
 
 \medskip
-\noindent\textbf{All $50$ sorted block centers $T_u$ (and constant shift $c_u$):}\\
+\noindent\textbf{The $50$ class centers $T_\gamma$ in increasing order (with the constant shifts $c_\gamma$):}\\
 {\scriptsize $Y_1[0]$: 129 (0); $Y_1[1]$: 335 (0); $X_1[0]$: 541 (0); $X_1[1]$: 747 (0); $X_2[0]$: 953 (0); $X_1[2]$: 1159 (0); $X_2[1]$: 1365 (0); $X_1[3]$: 1571 (0); $Y_2[0]$: 1779 (0); $Y_2[1]$: 1985 (0); $Y_2[2]$: 2191 (0); $Y_2[3]$: 2397 (0); $Y_2[4]$: 2603 (0); $Y_2[5]$: 2809 (0); $X_2[2]$: 3015 (0); $X_2[3]$: 3221 (0); $Y_1[2]$: 3443 (-7); $X_2[4]$: 3650 (-8); $X_2[5]$: 3856 (-7); $X_2[6]$: 4062 (-7); $X_2[7]$: 4268 (-6); $X_1[4]$: 4475 (-8); $Y_1[3]$: 4776 (-8); $Y_2[6]$: 4982 (-6); $Y_2[7]$: 5188 (-5); $X_2[8]$: 5395 (-6); $X_2[9]$: 5601 (-6); $X_2[10]$: 5807 (-6); $X_2[11]$: 6014 (-7); $Y_1[4]$: 6221 (-14); $X_1[5]$: 6428 (-15); $Y_2[8]$: 6634 (-13); $Y_2[9]$: 6840 (-13); $Y_2[10]$: 7046 (-13); $Y_2[11]$: 7253 (-14); $Y_2[12]$: 7459 (-14); $Y_2[13]$: 7665 (-13); $Y_1[5]$: 7872 (-15); $Y_1[6]$: 8078 (-15); $X_2[12]$: 8284 (-12); $Y_1[7]$: 8807 (-24); $X_2[13]$: 9126 (-25); $Y_1[8]$: 9332 (-24); $X_1[6]$: 9538 (-21); $Y_2[14]$: 9839 (-22); $X_1[7]$: 10045 (-21); $Y_1[9]$: 10252 (-24); $X_2[14]$: 12053 (-37); $X_1[8]$: 12267 (-32); $X_1[9]$: 12474 (-36).}
 
 \medskip
