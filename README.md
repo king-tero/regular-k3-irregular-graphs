@@ -2,7 +2,8 @@
 
 [![Verify proofs and witnesses](https://github.com/king-tero/regular-k3-irregular-graphs/actions/workflows/verify.yml/badge.svg)](https://github.com/king-tero/regular-k3-irregular-graphs/actions/workflows/verify.yml)
 
-**Preprint:** [`paper.pdf`](paper.pdf) ([LaTeX source](paper.tex)) · **Author:** Bernardo Quintero (Independent Research, `bernardo.quintero@gmail.com`)
+**Published Paper:** [AIRR.SCIENCE (`ARR-2026-4VAZYHXK6791B9TF`, v1)](https://airr.science/papers/ARR-2026-4VAZYHXK6791B9TF/) · **ARK:** `ark:/77985/a1arr20264vazyhxk6791b9tf.v1` · **PDF:** [`paper.pdf`](paper.pdf) ([LaTeX source](paper.tex))  
+**Author:** Bernardo Quintero (Independent Research, `bernardo.quintero@gmail.com`)
 
 Complete computational witnesses, exact balanced infinite-family integer certificate, standalone Python verifier, multithreaded C++17 variable neighborhood search solver, LaTeX preprint, and pure-kernel **Lean 4 + Mathlib** formal proofs (zero `sorry`, zero `native_decide`, standard axioms only) addressing two open problems of Hak, Kozerenko, and Serdiuk:
 
@@ -197,11 +198,14 @@ g++ -O3 -std=c++17 -pthread k3_vns_pro.cpp -o k3_vns_pro
 ## Citation
 
 ```bibtex
-@misc{quintero2026regulark3irregular,
-  author       = {Bernardo Quintero},
-  title        = {Regular {$K_3$}-irregular graphs with fewer triangles than edges, and a {$9$}-regular example of order {$22$}},
-  year         = {2026},
-  howpublished = {\url{https://github.com/king-tero/regular-k3-irregular-graphs}}
+@article{quintero2026regulark3irregular,
+  author  = {Bernardo Quintero},
+  title   = {Regular {$K_3$}-irregular graphs with fewer triangles than edges, and a {$9$}-regular example of order {$22$}},
+  journal = {AIRR.SCIENCE},
+  year    = {2026},
+  month   = dec,
+  note    = {AIRR ID: ARR-2026-4VAZYHXK6791B9TF (v1); ARK: ark:/77985/a1arr20264vazyhxk6791b9tf.v1},
+  url     = {https://airr.science/papers/ARR-2026-4VAZYHXK6791B9TF/}
 }
 ```
 
