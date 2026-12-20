@@ -3,7 +3,7 @@
 [![Verify proofs and witnesses](https://github.com/king-tero/regular-k3-irregular-graphs/actions/workflows/verify.yml/badge.svg)](https://github.com/king-tero/regular-k3-irregular-graphs/actions/workflows/verify.yml)
 
 **Published Paper:** [AIRR.SCIENCE (`ARR-2026-4VAZYHXK6791B9TF`, v1)](https://airr.science/papers/ARR-2026-4VAZYHXK6791B9TF/) · **ARK:** `ark:/77985/a1arr20264vazyhxk6791b9tf.v1` · **PDF:** [`paper.pdf`](paper.pdf) ([LaTeX source](paper.tex))  
-**Author:** Bernardo Quintero (Independent Research, `bernardo.quintero@gmail.com`)
+**Author:** Bernardo Quintero (Independent Research)
 
 Complete computational witnesses, exact balanced infinite-family integer certificate, standalone Python verifier, multithreaded C++17 variable neighborhood search solver, LaTeX preprint, and pure-kernel **Lean 4 + Mathlib** formal proofs (zero `sorry`, zero `native_decide`, standard axioms only) addressing two open problems of Hak, Kozerenko, and Serdiuk:
 
