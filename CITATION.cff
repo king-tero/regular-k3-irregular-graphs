@@ -6,8 +6,10 @@ authors:
   - family-names: "Quintero"
     given-names: "Bernardo"
     affiliation: "Independent Researcher"
+    orcid: "https://orcid.org/0009-0001-4667-150X"
 repository-code: "https://github.com/king-tero/regular-k3-irregular-graphs"
 url: "https://airr.science/papers/ARR-2026-4VAZYHXK6791B9TF/"
+doi: "10.5281/zenodo.25502748"
 license: "MIT"
 date-released: "2026-12-17"
 preferred-citation:
@@ -16,12 +18,20 @@ preferred-citation:
     - family-names: "Quintero"
       given-names: "Bernardo"
       affiliation: "Independent Researcher"
+      orcid: "https://orcid.org/0009-0001-4667-150X"
   title: "Regular K_3-irregular graphs with fewer triangles than edges, and a 9-regular example of order 22"
   journal: "AIRR.SCIENCE"
   year: 2026
   month: 12
+  doi: "10.5281/zenodo.25502748"
   url: "https://airr.science/papers/ARR-2026-4VAZYHXK6791B9TF/"
   identifiers:
+    - type: doi
+      value: "10.5281/zenodo.25502748"
+      description: "DataCite / Zenodo archival DOI"
     - type: other
       value: "ark:/77985/a1arr20264vazyhxk6791b9tf.v1"
       description: "AIRR.SCIENCE ARK identifier"
+    - type: other
+      value: "certxiv:2612.00155"
+      description: "certXiv publication (https://certxiv.org/abs/certxiv:2612.00155)"

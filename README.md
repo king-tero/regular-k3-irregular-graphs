@@ -1,9 +1,10 @@
 # Regular K₃-Irregular Graphs with Fewer Triangles than Edges
 
 [![Verify proofs and witnesses](https://github.com/king-tero/regular-k3-irregular-graphs/actions/workflows/verify.yml/badge.svg)](https://github.com/king-tero/regular-k3-irregular-graphs/actions/workflows/verify.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25502748.svg)](https://doi.org/10.5281/zenodo.25502748)
 
-**Published Paper:** [AIRR.SCIENCE (`ARR-2026-4VAZYHXK6791B9TF`, v1)](https://airr.science/papers/ARR-2026-4VAZYHXK6791B9TF/) · **ARK:** `ark:/77985/a1arr20264vazyhxk6791b9tf.v1` · **PDF:** [`paper.pdf`](paper.pdf) ([LaTeX source](paper.tex))  
-**Author:** Bernardo Quintero (Independent Research)
+**Published Paper:** [AIRR.SCIENCE (`ARR-2026-4VAZYHXK6791B9TF`, v1)](https://airr.science/papers/ARR-2026-4VAZYHXK6791B9TF/) · **ARK:** `ark:/77985/a1arr20264vazyhxk6791b9tf.v1` · **PDF:** [`paper.pdf`](paper.pdf) ([LaTeX source](paper.tex)) · **DOI:** [`10.5281/zenodo.25502748`](https://doi.org/10.5281/zenodo.25502748) · **certXiv:** [certxiv:2612.00155](https://certxiv.org/abs/certxiv:2612.00155)  
+**Author:** Bernardo Quintero (Independent Research · [ORCID: 0009-0001-4667-150X](https://orcid.org/0009-0001-4667-150X))
 
 Complete computational witnesses, exact balanced infinite-family integer certificate, standalone Python verifier, multithreaded C++17 variable neighborhood search solver, LaTeX preprint, and pure-kernel **Lean 4 + Mathlib** formal proofs (zero `sorry`, zero `native_decide`, standard axioms only) addressing two open problems of Hak, Kozerenko, and Serdiuk:
 
