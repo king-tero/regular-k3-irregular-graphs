@@ -12,7 +12,10 @@ Standalone Python 3 (stdlib-only) independent verifier for:
      - Exact BFS connectivity and all-pairs shortest-path diameter;
      - Exact clique number omega via Tomita-pivoted Bron-Kerbosch;
      - Deterministic bipartition cut verification via stored `cut_L`, checking
-       both `approx_max_cut` and `cut_split`;
+       `approx_max_cut`, `cut_split`, and exact crossing vs. monochromatic
+       triangle counts (confirming the Section 3 range 189/202 ≈ 93.56% (93.6%)
+       to 100% across the 16 graphs with r >= 14, and triangle-free parts in
+       G_{42,18} and G_{54,24});
      - All stored metadata fields (`floor_T`, `gap`, `ratio`, `connected`);
      - Explicit construction of every complement graph G^c (not formula-only),
        verifying regularity, |E|, T, sorted K_3-degrees, connectivity, and
@@ -28,9 +31,12 @@ Standalone Python 3 (stdlib-only) independent verifier for:
      of BOTH the first odd-regular member G_0 (s = 0, k = 14,555, n = 727,750, r = 276,545)
      AND the first even-regular member G_1 (s = 1, k = 29,110, n = 1,455,500, r = 553,090),
      computing every cell's column sums explicitly via O(k) cyclic interval difference arrays,
-     spot-checking entry-level 0/1 cross-adjacency triangle degrees directly from the
-     running-sum bit formula (without invoking Lemma 4.1), and confirming pairwise
-     distinctness of all 727,750 and 1,455,500 K_3-degrees respectively.
+     evaluating all 50*k vertex K_3-degrees via the linear zero-overlap formula
+     (Lemma 4.1) from the verified cell row/column sums, running two direct
+     entry-level 0/1 cross-adjacency triangle-degree comparisons per instance
+     (on X1[9, k//3] and Y2[14, k//3], without invoking Lemma 4.1 or 4.2), and
+     confirming pairwise distinctness of all 727,750 and 1,455,500 K_3-degrees
+     respectively.
 """
 from collections import deque
 from fractions import Fraction
@@ -38,6 +44,12 @@ import json
 import pathlib
 import random
 import time
+
+
+def check(cond: bool, msg: str = "Verification failed") -> None:
+    """Assertion-like check that remains active under `python3 -O` / `-BO`."""
+    if not cond:
+        raise RuntimeError(msg)
 
 EXPECTED_NR = [
     (22, 9), (24, 9), (23, 10), (24, 10), (26, 10),
@@ -173,7 +185,7 @@ def triangle_degrees_triple_and_cube(n: int, adj_masks):
                 td_triple[j] += 1
                 td_triple[k] += 1
                 tri_count += 1
-    assert sum(td_triple) == 3 * tri_count
+    check(sum(td_triple) == 3 * tri_count, 'sum(td_triple) == 3 * tri_count')
 
     td_cube = [0] * n
     for u in range(n):
@@ -182,47 +194,80 @@ def triangle_degrees_triple_and_cube(n: int, adj_masks):
         for v in range(n):
             if (au >> v) & 1:
                 s += (au & adj_masks[v]).bit_count()
-        assert s % 2 == 0
+        check(s % 2 == 0, 's % 2 == 0')
         td_cube[u] = s // 2
 
-    assert td_triple == td_cube, f"Triple vs A^3/2 mismatch: {td_triple} vs {td_cube}"
+    check(td_triple == td_cube, f"Triple vs A^3/2 mismatch: {td_triple} vs {td_cube}")
     return td_triple, tri_count
+
+
+def cut_triangle_counts(n: int, adj_masks, Lset):
+    r"""Return (crossing, mono_L, mono_R) triangle counts for bipartition (Lset, V \ Lset)."""
+    cross = 0
+    mono_L = 0
+    mono_R = 0
+    for i in range(n):
+        in_i = i in Lset
+        mi = adj_masks[i] >> (i + 1)
+        j_off = i + 1
+        while mi:
+            lbj = mi & -mi
+            j = j_off + lbj.bit_length() - 1
+            mi ^= lbj
+            in_j = j in Lset
+            common = (adj_masks[i] & adj_masks[j]) >> (j + 1)
+            k_off = j + 1
+            while common:
+                lbk = common & -common
+                k = k_off + lbk.bit_length() - 1
+                common ^= lbk
+                cnt = in_i + in_j + (k in Lset)
+                if cnt == 3:
+                    mono_L += 1
+                elif cnt == 0:
+                    mono_R += 1
+                else:
+                    cross += 1
+    return cross, mono_L, mono_R
 
 
 def verify_witnesses(path: pathlib.Path):
     ws = json.loads(path.read_text())
-    assert isinstance(ws, list) and len(ws) == len(EXPECTED_NR), (
+    check(isinstance(ws, list) and len(ws) == len(EXPECTED_NR), (
         f"Expected {len(EXPECTED_NR)} witnesses, got {len(ws)}"
-    )
+    ))
     print(f"=== Verifying {len(ws)} witnesses in {path.name} ===")
     ws_sorted = sorted(ws, key=lambda x: (x["r"], x["n"]))
     got_nr = [(w["n"], w["r"]) for w in ws_sorted]
-    assert got_nr == EXPECTED_NR, f"Witness (n, r) list mismatch: {got_nr} vs {EXPECTED_NR}"
+    check(got_nr == EXPECTED_NR, f"Witness (n, r) list mismatch: {got_nr} vs {EXPECTED_NR}")
 
     strict_rs = set()
+    r14_edge_fracs = []
+    r14_tri_fracs = []
+    r14_mono_free = []
     for w in ws_sorted:
         n, r, E, T = w["n"], w["r"], w["E"], w["T"]
-        assert isinstance(n, int) and isinstance(r, int) and n >= 2 and 1 <= r < n
-        assert E == n * r // 2 and (n * r) % 2 == 0
-        assert 2 * r <= n <= 3 * r + 1, f"Outside window for {(n, r)}"
+        check(isinstance(n, int) and isinstance(r, int) and n >= 2 and 1 <= r < n, 'isinstance(n, int) and isinstance(r, int) and n >= 2 and 1 <= r < n')
+        check(E == n * r // 2 and (n * r) % 2 == 0, 'E == n * r // 2 and (n * r) % 2 == 0')
+        check(2 * r <= n <= 3 * r + 1, f"Outside window for {(n, r)}")
 
         raw_edges = w["edges_sorted_by_td"]
-        assert len(raw_edges) == E
+        check(len(raw_edges) == E, 'len(raw_edges) == E')
         edges = []
         seen_e = set()
         for pair in raw_edges:
-            assert len(pair) == 2
+            check(len(pair) == 2, 'len(pair) == 2')
             u, v = pair
-            assert isinstance(u, int) and isinstance(v, int)
-            assert 0 <= u < n and 0 <= v < n and u != v
+            check(isinstance(u, int) and isinstance(v, int), 'isinstance(u, int) and isinstance(v, int)')
+            check(0 <= u < n and 0 <= v < n and u != v, '0 <= u < n and 0 <= v < n and u != v')
             e = (u, v) if u < v else (v, u)
-            assert e not in seen_e, f"Duplicate edge {e} in {(n, r)}"
+            check(e not in seen_e, f"Duplicate edge {e} in {(n, r)}")
             seen_e.add(e)
             edges.append(e)
         edges.sort()
 
         gn, gedges = decode_graph6_strict(w["graph6"])
-        assert gn == n and gedges == edges, f"graph6 mismatch for {(n, r)}"
+        check(gn == n and gedges == edges, f"graph6 mismatch for {(n, r)}")
 
         adj_masks = [0] * n
         adj_lists = [[] for _ in range(n)]
@@ -231,71 +276,99 @@ def verify_witnesses(path: pathlib.Path):
             adj_masks[v] |= 1 << u
             adj_lists[u].append(v)
             adj_lists[v].append(u)
-        assert all(m.bit_count() == r for m in adj_masks), f"Not {r}-regular for {(n, r)}"
+        check(all(m.bit_count() == r for m in adj_masks), f"Not {r}-regular for {(n, r)}")
 
         td, tri_count = triangle_degrees_triple_and_cube(n, adj_masks)
-        assert tri_count == T, f"T mismatch for {(n, r)}: {tri_count} vs {T}"
-        assert td == w["sorted_td"], f"sorted_td mismatch for {(n, r)}"
-        assert all(td[i] < td[i + 1] for i in range(n - 1)), f"Not strictly increasing td for {(n, r)}"
-        assert T <= E and 4 * E + n <= 6 * T
+        check(tri_count == T, f"T mismatch for {(n, r)}: {tri_count} vs {T}")
+        check(td == w["sorted_td"], f"sorted_td mismatch for {(n, r)}")
+        check(all(td[i] < td[i + 1] for i in range(n - 1)), f"Not strictly increasing td for {(n, r)}")
+        check(T <= E and 4 * E + n <= 6 * T, 'T <= E and 4 * E + n <= 6 * T')
         if T < E:
             strict_rs.add(r)
 
         floor_T = (n * (n - 1) + 5) // 6
-        assert w["floor_T"] == floor_T, f"floor_T mismatch for {(n, r)}"
-        assert w["gap"] == T - E, f"gap mismatch for {(n, r)}"
-        assert isinstance(w["ratio"], (int, float)) and abs(w["ratio"] - T / E) < 1e-6, (
+        check(w["floor_T"] == floor_T, f"floor_T mismatch for {(n, r)}")
+        check(w["gap"] == T - E, f"gap mismatch for {(n, r)}")
+        check(isinstance(w["ratio"], (int, float)) and abs(w["ratio"] - T / E) < 1e-6, (
             f"ratio mismatch for {(n, r)}: {w['ratio']} vs {T / E}"
-        )
+        ))
 
         conn, diam = bfs_connected_diameter(n, adj_lists)
-        assert conn is True and w["connected"] is True
-        assert diam == w["diameter"], f"diameter mismatch for {(n, r)}: {diam} vs {w['diameter']}"
+        check(conn is True and w["connected"] is True, 'conn is True and w["connected"] is True')
+        check(diam == w["diameter"], f"diameter mismatch for {(n, r)}: {diam} vs {w['diameter']}")
 
         om = exact_clique_number(n, adj_masks)
-        assert om == w["omega"], f"omega mismatch for {(n, r)}: {om} vs {w['omega']}"
+        check(om == w["omega"], f"omega mismatch for {(n, r)}: {om} vs {w['omega']}")
 
-        assert "cut_L" in w, f"Missing cut_L partition for {(n, r)}"
+        check("cut_L" in w, f"Missing cut_L partition for {(n, r)}")
         cut_L = w["cut_L"]
-        assert isinstance(cut_L, list) and all(isinstance(u, int) and 0 <= u < n for u in cut_L)
+        check(isinstance(cut_L, list) and all(isinstance(u, int) and 0 <= u < n for u in cut_L), 'isinstance(cut_L, list) and all(isinstance(u, int) and 0 <= u < n for u in cut_L)')
         Lset = set(cut_L)
-        assert len(Lset) == len(cut_L), f"Duplicate vertex in cut_L for {(n, r)}"
+        check(len(Lset) == len(cut_L), f"Duplicate vertex in cut_L for {(n, r)}")
         cut_val = sum(1 for u, v in edges if (u in Lset) != (v in Lset))
-        assert cut_val == w["approx_max_cut"], (
+        check(cut_val == w["approx_max_cut"], (
             f"cut_L achieves {cut_val}, expected {w['approx_max_cut']} for {(n, r)}"
-        )
-        assert sorted([len(Lset), n - len(Lset)]) == sorted(w["cut_split"]), (
+        ))
+        check(sorted([len(Lset), n - len(Lset)]) == sorted(w["cut_split"]), (
             f"cut_split mismatch for {(n, r)}: {(len(Lset), n - len(Lset))} vs {w['cut_split']}"
-        )
+        ))
+        cross_tri, mono_L, mono_R = cut_triangle_counts(n, adj_masks, Lset)
+        check(cross_tri + mono_L + mono_R == T, (
+            f"Triangle cut partition mismatch for {(n, r)}: {cross_tri}+{mono_L}+{mono_R} != {T}"
+        ))
+        if r >= 14:
+            r14_edge_fracs.append((Fraction(cut_val, E), (n, r)))
+            r14_tri_fracs.append((Fraction(cross_tri, T), (n, r)))
+            if mono_L == 0 and mono_R == 0:
+                r14_mono_free.append((n, r))
 
         full = (1 << n) - 1
         c_masks = [full ^ adj_masks[u] ^ (1 << u) for u in range(n)]
         c_lists = [[v for v in range(n) if (c_masks[u] >> v) & 1] for u in range(n)]
         c_r = n - 1 - r
         c_E = n * c_r // 2
-        assert all(m.bit_count() == c_r for m in c_masks)
+        check(all(m.bit_count() == c_r for m in c_masks), 'all(m.bit_count() == c_r for m in c_masks)')
         c_td, c_T = triangle_degrees_triple_and_cube(n, c_masks)
         c_conn, c_diam = bfs_connected_diameter(n, c_lists)
-        assert c_conn is True and c_diam == 2
+        check(c_conn is True and c_diam == 2, 'c_conn is True and c_diam == 2')
         nv_const = (n - 1) * (n - 2) // 2 - 3 * r * (n - r - 1) // 2
-        assert all(c_td[u] + td[u] == nv_const for u in range(n))
+        check(all(c_td[u] + td[u] == nv_const for u in range(n)), 'all(c_td[u] + td[u] == nv_const for u in range(n))')
         comp = w["complement"]
-        assert comp["r"] == c_r and comp["E"] == c_E and comp["T"] == c_T
-        assert comp["connected"] is c_conn
-        assert comp["sorted_td"] == sorted(c_td)
+        check(comp["r"] == c_r and comp["E"] == c_E and comp["T"] == c_T, 'comp["r"] == c_r and comp["E"] == c_E and comp["T"] == c_T')
+        check(comp["connected"] is c_conn, 'comp["connected"] is c_conn')
+        check(comp["sorted_td"] == sorted(c_td), 'comp["sorted_td"] == sorted(c_td)')
         if (n, r) == (22, 9):
-            assert c_td == [45 - v for v in range(22)] and c_r == 12 and c_E == 132 and c_T == 253
+            check(c_td == [45 - v for v in range(22)] and c_r == 12 and c_E == 132 and c_T == 253, 'c_td == [45 - v for v in range(22)] and c_r == 12 and c_E == 132 and c_T == 253')
 
         fr = Fraction(T, E)
         print(
             f"  OK ({n:2d},{r:2d}): |E|={E:3d}, T={T:3d}, T-|E|={T-E:+3d}, "
             f"T/|E|={str(fr):>7s} ({T/E:.4f}), diam={diam}, omega={om}, "
-            f"cut={cut_val}/{E} {tuple(w['cut_split'])}, td=[{td[0]}..{td[-1]}], "
+            f"cut={cut_val}/{E} {tuple(w['cut_split'])} "
+            f"tri_cross={cross_tri}/{T} ({100*cross_tri/T:.1f}%, mono={mono_L}+{mono_R}), "
+            f"td=[{td[0]}..{td[-1]}], "
             f"G^c: r={c_r} T={c_T} diam={c_diam}"
         )
 
-    assert sorted(strict_rs) == EXPECTED_STRICT_R, (
+    check(sorted(strict_rs) == EXPECTED_STRICT_R, (
         f"Strict regularities mismatch: {sorted(strict_rs)} vs {EXPECTED_STRICT_R}"
+    ))
+    check(len(r14_tri_fracs) == 16, f"Expected 16 witnesses with r >= 14, got {len(r14_tri_fracs)}")
+    min_ef, min_ef_nr = min(r14_edge_fracs)
+    max_ef, max_ef_nr = max(r14_edge_fracs)
+    min_tf, min_tf_nr = min(r14_tri_fracs)
+    max_tf, max_tf_nr = max(r14_tri_fracs)
+    check(min_ef == Fraction(204, 238) and min_ef_nr == (34, 14), 'min_ef == Fraction(204, 238) and min_ef_nr == (34, 14)')
+    check(max_ef == Fraction(660, 700) and max_ef_nr == (56, 25), 'max_ef == Fraction(660, 700) and max_ef_nr == (56, 25)')
+    check(min_tf == Fraction(189, 202) and min_tf_nr == (34, 14), 'min_tf == Fraction(189, 202) and min_tf_nr == (34, 14)')
+    check(max_tf == Fraction(1, 1), 'max_tf == Fraction(1, 1)')
+    check(sorted(r14_mono_free) == [(42, 18), (54, 24)], f"Unexpected mono-free cuts: {r14_mono_free}")
+    print(
+        f"  OK r>=14 stored cuts (16 graphs): crossing edges "
+        f"{min_ef} ({100*float(min_ef):.1f}%, G_{min_ef_nr}) .. "
+        f"{max_ef} ({100*float(max_ef):.1f}%, G_{max_ef_nr}); "
+        f"crossing triangles {min_tf} ({100*float(min_tf):.2f}%, G_{min_tf_nr}) .. "
+        f"100.00% (mono-free: {r14_mono_free})"
     )
     print(f"All {len(ws)} witnesses PASSED! Strict T < |E| regularities: {sorted(strict_rs)}")
 
@@ -335,17 +408,17 @@ def verify_zero_overlap_full_matrix(cert, k: int):
         mat = [[0] * k for _ in range(k)]
         for x in range(k):
             rx = rseq[x]
-            assert 0 <= rx <= k
+            check(0 <= rx <= k, '0 <= rx <= k')
             for y in range(k):
                 if (y - P) % k < rx:
                     mat[x][y] = 1
             P += rx
         c, rem = divmod(sum(rseq), k)
-        assert rem == 0
+        check(rem == 0, 'rem == 0')
         for x in range(k):
-            assert sum(mat[x]) == rseq[x]
+            check(sum(mat[x]) == rseq[x], 'sum(mat[x]) == rseq[x]')
         for y in range(k):
-            assert sum(mat[x][y] for x in range(k)) == c
+            check(sum(mat[x][y] for x in range(k)) == c, 'sum(mat[x][y] for x in range(k)) == c')
         return mat
 
     M = [[0] * nR for _ in range(nL)]
@@ -374,7 +447,7 @@ def verify_zero_overlap_full_matrix(cert, k: int):
     for u in range(nL):
         for v in range(nR):
             if M[u][v]:
-                assert sigL[u] == sigR[v]
+                check(sigL[u] == sigR[v], 'sigL[u] == sigR[v]')
 
     adj = [0] * N
     nbrL = [[] for _ in range(nL)]
@@ -402,7 +475,7 @@ def verify_zero_overlap_full_matrix(cert, k: int):
     ER = len(HR0) * k
     for u in range(N):
         au = adj[u]
-        assert not ((au >> u) & 1)
+        check(not ((au >> u) & 1), 'not ((au >> u) & 1)')
         deg = au.bit_count()
         s = 0
         m = au
@@ -411,19 +484,19 @@ def verify_zero_overlap_full_matrix(cert, k: int):
             w = lb.bit_length() - 1
             m ^= lb
             s += (au & adj[w]).bit_count()
-        assert s % 2 == 0
+        check(s % 2 == 0, 's % 2 == 0')
         td_exact = s // 2
         if u < nL:
-            assert deg == dL[u] + nR - cL[u]
+            check(deg == dL[u] + nR - cL[u], 'deg == dL[u] + nR - cL[u]')
             mdr = sum(M[u][v] * dR[v] for v in range(nR))
             td_form = ER + dL[u] * (nR - cL[u]) - sum(cL[w] for w in nbrL[u]) - mdr
-            assert td_exact == td_form
+            check(td_exact == td_form, 'td_exact == td_form')
         else:
             v = u - nL
-            assert deg == dR[v] + nL - cR[v]
+            check(deg == dR[v] + nL - cR[v], 'deg == dR[v] + nL - cR[v]')
             mtdl = sum(M[w][v] * dL[w] for w in range(nL))
             td_form = EL + dR[v] * (nL - cR[v]) - sum(cR[w] for w in nbrR[v]) - mtdl
-            assert td_exact == td_form
+            check(td_exact == td_form, 'td_exact == td_form')
     print(f"  OK {N}x{N} (k={k}) full-matrix (A^3)_{{uu}}/2 check of zero-overlap + rsMat lemmas!")
 
 
@@ -432,7 +505,7 @@ def rs_col_sums_exact(k: int, rseq):
     diff = [0] * (k + 1)
     P = 0
     for r in rseq:
-        assert 0 <= r <= k
+        check(0 <= r <= k, '0 <= r <= k')
         if r == k:
             diff[0] += 1
             diff[k] -= 1
@@ -462,9 +535,11 @@ def verify_concrete_member(cert, s: int):
       - Explicitly computes every cell's running-sum column sums via O(k) cyclic
         interval difference arrays (verifying every row sum and every column sum
         without assuming Lemma 4.2);
-      - Directly checks entry-level 0/1 cross-adjacency triangle degrees on sample
-        vertices of X1, X2, Y1, Y2 against the closed-form formula (without assuming
-        Lemma 4.1);
+      - Computes all 50*k vertex K_3-degrees via the linear zero-overlap formula
+        (Lemma 4.1) from those verified row/column sums;
+      - Directly checks entry-level 0/1 cross-adjacency triangle degrees on two
+        representative vertices, X1[9, k//3] and Y2[14, k//3], against that formula
+        (without invoking Lemma 4.1 or Lemma 4.2);
       - Confirms regularity, |E|, T, and pairwise distinctness of all 50*k K_3-degrees.
     """
     t0 = time.perf_counter()
@@ -480,8 +555,8 @@ def verify_concrete_member(cert, s: int):
     ax = [phi_M(Q, x // W) for x in range(k)]
     bx = [x % W - h for x in range(k)]
     psi = [W * ax[x] + bx[x] for x in range(k)]
-    assert sum(ax) == 0 and sum(bx) == 0 and sum(psi) == 0
-    assert len(set(psi)) == k
+    check(sum(ax) == 0 and sum(bx) == 0 and sum(psi) == 0, 'sum(ax) == 0 and sum(bx) == 0 and sum(psi) == 0')
+    check(len(set(psi)) == k, 'len(set(psi)) == k')
 
     all_td = []
     td_by_cls = {}
@@ -503,12 +578,12 @@ def verify_concrete_member(cert, s: int):
                     v, ev = V[i][j], E[i][j]
                     rseq = [base + v * ax[x] + ev * bx[x] for x in range(k)]
                     cseq = rs_col_sums_exact(k, rseq)
-                    assert all(cv == base for cv in cseq)
+                    check(all(cv == base for cv in cseq), 'all(cv == base for cv in cseq)')
                 else:
                     u, fv = U[i][j], F[i][j]
                     cseq = [base + u * ax[y] + fv * bx[y] for y in range(k)]
                     rseq = rs_col_sums_exact(k, cseq)
-                    assert all(rv == base for rv in rseq)
+                    check(all(rv == base for rv in rseq), 'all(rv == base for rv in rseq)')
                 dyj, dxi = dY[j], dX[i]
                 rci, rwi = row_c[i], row_w[i]
                 ccj, cwj = col_c[j], col_w[j]
@@ -523,21 +598,21 @@ def verify_concrete_member(cert, s: int):
                         cwj[idx] += dxi * cv
         for i in range(p):
             exp_cL = del_ * k + dX[i]
-            assert all(val == exp_cL for val in row_c[i])
+            check(all(val == exp_cL for val in row_c[i]), 'all(val == exp_cL for val in row_c[i])')
             pref = e * k + dX[i] * (c0 * k - dX[i]) - sX[i]
             tds = [pref - val for val in row_w[i]]
             td_by_cls[(f"X{b}", i)] = tds
             all_td.extend(tds)
         for j in range(p):
             exp_cR = del_ * k + dY[j]
-            assert all(val == exp_cR for val in col_c[j])
+            check(all(val == exp_cR for val in col_c[j]), 'all(val == exp_cR for val in col_c[j])')
             pref = e * k + dY[j] * (c0 * k - dY[j]) - sY[j]
             tds = [pref - val for val in col_w[j]]
             td_by_cls[(f"Y{b}", j)] = tds
             all_td.extend(tds)
 
-    # Direct entry-level 0/1 cross-adjacency spot check (no Lemma 4.1/4.2 shortcut)
-    # on one representative vertex per block class (X1[9], X2[14], Y1[9], Y2[14])
+    # Direct entry-level 0/1 cross-adjacency spot checks (no Lemma 4.1/4.2 shortcut)
+    # on two representative vertices: X1[9, k//3] (left) and Y2[14, k//3] (right)
     HL0 = [tuple(xy) for xy in cert["HL0"]]
     HR0 = [tuple(xy) for xy in cert["HR0"]]
     sr1 = set(tuple(xy) for xy in cert["Sr1"])
@@ -585,7 +660,7 @@ def verify_concrete_member(cert, s: int):
     m_row_x1 = [cell_row_bits(1, i_s, j, x_sample) for j in range(m1)]
     # Cross neighbors of (X1, i_s, x_sample): all of Y2 (m2*k) plus (Y1, j, y) where m_row_x1[j][y] == 0
     deg_x1 = dX1[i_s] + m2 * k + sum(k - sum(row) for row in m_row_x1)
-    assert deg_x1 == r0 * k
+    check(deg_x1 == r0 * k, 'deg_x1 == r0 * k')
     # Type LLR: each internal neighbor (X2, l, x_sample) has non-edges only in Y2, while (X1, i_s, x_sample)
     # has non-edges only in Y1; count common cross neighbors directly from explicit 0/1 rows!
     t_llr = 0
@@ -598,32 +673,32 @@ def verify_concrete_member(cert, s: int):
     # Type LRR: every edge ((Y1, a, y), (Y2, b, y)) of H_R where (X1, i_s, x_sample) is adjacent to both
     # (always adjacent to Y2, adjacent to (Y1, a, y) iff m_row_x1[a][y] == 0)
     t_lrr = sum(k - sum(m_row_x1[a]) for a, _ in HR0)
-    assert t_llr + t_lrr == td_by_cls[("X1", i_s)][x_sample]
+    check(t_llr + t_lrr == td_by_cls[("X1", i_s)][x_sample], 't_llr + t_lrr == td_by_cls[("X1", i_s)][x_sample]')
 
     # Symmetrically check Y2[14, x_sample] directly from explicit 0/1 columns
     j_s = 14
     m_col_y2 = [cell_col_bits(2, i, j_s, x_sample) for i in range(m2)]
     deg_y2 = dY2[j_s] + m1 * k + sum(k - sum(col) for col in m_col_y2)
-    assert deg_y2 == r0 * k
+    check(deg_y2 == r0 * k, 'deg_y2 == r0 * k')
     t_rrl = 0
     for a, b_idx in HR0:
         if b_idx == j_s:
             m_col_y1 = [cell_col_bits(1, i, a, x_sample) for i in range(m1)]
             t_rrl += sum(k - sum(col) for col in m_col_y1) + sum(k - sum(col) for col in m_col_y2)
     t_rll = sum(k - sum(m_col_y2[b_idx]) for _, b_idx in HL0)
-    assert t_rrl + t_rll == td_by_cls[("Y2", j_s)][x_sample]
+    check(t_rrl + t_rll == td_by_cls[("Y2", j_s)][x_sample], 't_rrl + t_rll == td_by_cls[("Y2", j_s)][x_sample]')
 
     n_val = 50 * k
     r_val = r0 * k
     E_val = n_val * r_val // 2
-    assert len(all_td) == n_val
-    assert len(set(all_td)) == n_val, f"Duplicate K_3-degree in G_{s}!"
+    check(len(all_td) == n_val, 'len(all_td) == n_val')
+    check(len(set(all_td)) == n_val, f"Duplicate K_3-degree in G_{s}!")
     s_td = sum(all_td)
-    assert s_td % 3 == 0
+    check(s_td % 3 == 0, 's_td % 3 == 0')
     T_val = s_td // 3
-    assert E_val == 475 * k * k
-    assert T_val == 442 * k * k - 168 * k
-    assert 475 * T_val < 442 * E_val
+    check(E_val == 475 * k * k, 'E_val == 475 * k * k')
+    check(T_val == 442 * k * k - 168 * k, 'T_val == 442 * k * k - 168 * k')
+    check(475 * T_val < 442 * E_val, '475 * T_val < 442 * E_val')
     parity = "ODD" if r_val % 2 == 1 else "EVEN"
     dt = time.perf_counter() - t0
     print(
@@ -639,34 +714,34 @@ def verify_infinite_family(path: pathlib.Path):
     m, del_, e, r0, c0 = cert["m"], cert["del"], cert["e"], cert["r0"], cert["c0"]
     m1, m2 = cert["m1"], cert["m2"]
     D, W, h, DW = cert["D"], cert["W"], cert["h"], cert["DW"]
-    assert (m, m1, m2, del_, e, r0, c0) == (25, 10, 15, 6, 17, 19, 13)
-    assert (D, W, h, DW) == (205, 71, 35, 14555)
-    assert W == 2 * h + 1 and D * W == DW
-    assert cert["t_min"] == 1 and cert["k0"] == DW
+    check((m, m1, m2, del_, e, r0, c0) == (25, 10, 15, 6, 17, 19, 13), '(m, m1, m2, del_, e, r0, c0) == (25, 10, 15, 6, 17, 19, 13)')
+    check((D, W, h, DW) == (205, 71, 35, 14555), '(D, W, h, DW) == (205, 71, 35, 14555)')
+    check(W == 2 * h + 1 and D * W == DW, 'W == 2 * h + 1 and D * W == DW')
+    check(cert["t_min"] == 1 and cert["k0"] == DW, 'cert["t_min"] == 1 and cert["k0"] == DW')
 
     HL0 = [tuple(xy) for xy in cert["HL0"]]
     HR0 = [tuple(xy) for xy in cert["HR0"]]
-    assert len(HL0) == len(set(HL0)) == e == 17
-    assert len(HR0) == len(set(HR0)) == e == 17
-    assert all(0 <= i < m1 and 0 <= j < m2 for i, j in HL0)
-    assert all(0 <= i < m1 and 0 <= j < m2 for i, j in HR0)
+    check(len(HL0) == len(set(HL0)) == e == 17, 'len(HL0) == len(set(HL0)) == e == 17')
+    check(len(HR0) == len(set(HR0)) == e == 17, 'len(HR0) == len(set(HR0)) == e == 17')
+    check(all(0 <= i < m1 and 0 <= j < m2 for i, j in HL0), 'all(0 <= i < m1 and 0 <= j < m2 for i, j in HL0)')
+    check(all(0 <= i < m1 and 0 <= j < m2 for i, j in HR0), 'all(0 <= i < m1 and 0 <= j < m2 for i, j in HR0)')
     dX1 = [sum(1 for i, _ in HL0 if i == a) for a in range(m1)]
     dX2 = [sum(1 for _, j in HL0 if j == b) for b in range(m2)]
     dY1 = [sum(1 for i, _ in HR0 if i == a) for a in range(m1)]
     dY2 = [sum(1 for _, j in HR0 if j == b) for b in range(m2)]
-    assert (dX1, dX2, dY1, dY2) == (cert["dX1"], cert["dX2"], cert["dY1"], cert["dY2"])
+    check((dX1, dX2, dY1, dY2) == (cert["dX1"], cert["dX2"], cert["dY1"], cert["dY2"]), '(dX1, dX2, dY1, dY2) == (cert["dX1"], cert["dX2"], cert["dY1"], cert["dY2"])')
     sigX1 = [sum(dX2[j] for i, j in HL0 if i == a) for a in range(m1)]
     sigX2 = [sum(dX1[i] for i, j in HL0 if j == b) for b in range(m2)]
     sigY1 = [sum(dY2[j] for i, j in HR0 if i == a) for a in range(m1)]
     sigY2 = [sum(dY1[i] for i, j in HR0 if j == b) for b in range(m2)]
-    assert (sigX1, sigX2, sigY1, sigY2) == (cert["sigX1"], cert["sigX2"], cert["sigY1"], cert["sigY2"])
+    check((sigX1, sigX2, sigY1, sigY2) == (cert["sigX1"], cert["sigX2"], cert["sigY1"], cert["sigY2"]), '(sigX1, sigX2, sigY1, sigY2) == (cert["sigX1"], cert["sigX2"], cert["sigY1"], cert["sigY2"])')
     sd2L = sum(x * x for x in dX1) + sum(x * x for x in dX2)
     sd2R = sum(x * x for x in dY1) + sum(x * x for x in dY2)
-    assert sd2L == cert["sd2L"] == 92 and sd2R == cert["sd2R"] == 76
-    assert cert["E_quad"] == m * r0 == 475
-    assert cert["T_quad"] == 2 * c0 * e == 442
-    assert cert["T_lin"] == sd2L + sd2R == 168
-    assert cert["ratio_num"] == 442 and cert["ratio_den"] == 475
+    check(sd2L == cert["sd2L"] == 92 and sd2R == cert["sd2R"] == 76, 'sd2L == cert["sd2L"] == 92 and sd2R == cert["sd2R"] == 76')
+    check(cert["E_quad"] == m * r0 == 475, 'cert["E_quad"] == m * r0 == 475')
+    check(cert["T_quad"] == 2 * c0 * e == 442, 'cert["T_quad"] == 2 * c0 * e == 442')
+    check(cert["T_lin"] == sd2L + sd2R == 168, 'cert["T_lin"] == sd2L + sd2R == 168')
+    check(cert["ratio_num"] == 442 and cert["ratio_den"] == 475, 'cert["ratio_num"] == 442 and cert["ratio_den"] == 475')
 
     min_sl = 10**9
     min_ulo = 10**9
@@ -680,25 +755,25 @@ def verify_infinite_family(path: pathlib.Path):
         Del = cert[f"Delta{b}"]
         sr = set(tuple(xy) for xy in cert[f"Sr{b}"])
         for mat in (N, V, U, E, F, Del):
-            assert len(mat) == p and all(len(row) == p and all(isinstance(v, int) for v in row) for row in mat)
+            check(len(mat) == p and all(len(row) == p and all(isinstance(v, int) for v in row) for row in mat), 'len(mat) == p and all(len(row) == p and all(isinstance(v, int) for v in row) for row in mat)')
         for i in range(p):
             for j in range(p):
                 if (i, j) in sr:
-                    assert U[i][j] == 0 and F[i][j] == 0
+                    check(U[i][j] == 0 and F[i][j] == 0, 'U[i][j] == 0 and F[i][j] == 0')
                 else:
-                    assert V[i][j] == 0 and E[i][j] == 0
+                    check(V[i][j] == 0 and E[i][j] == 0, 'V[i][j] == 0 and E[i][j] == 0')
         for i in range(p):
-            assert sum(N[i]) == del_ * D
-            assert sum(V[i]) == 0 and sum(E[i]) == 0
-            assert sum(dY[j] * V[i][j] for j in range(p)) == W
-            assert sum(dY[j] * E[i][j] for j in range(p)) == 1
-            assert sum(Del[i]) == dX[i]
+            check(sum(N[i]) == del_ * D, 'sum(N[i]) == del_ * D')
+            check(sum(V[i]) == 0 and sum(E[i]) == 0, 'sum(V[i]) == 0 and sum(E[i]) == 0')
+            check(sum(dY[j] * V[i][j] for j in range(p)) == W, 'sum(dY[j] * V[i][j] for j in range(p)) == W')
+            check(sum(dY[j] * E[i][j] for j in range(p)) == 1, 'sum(dY[j] * E[i][j] for j in range(p)) == 1')
+            check(sum(Del[i]) == dX[i], 'sum(Del[i]) == dX[i]')
         for j in range(p):
-            assert sum(N[i][j] for i in range(p)) == del_ * D
-            assert sum(U[i][j] for i in range(p)) == 0 and sum(F[i][j] for i in range(p)) == 0
-            assert sum(dX[i] * U[i][j] for i in range(p)) == W
-            assert sum(dX[i] * F[i][j] for i in range(p)) == 1
-            assert sum(Del[i][j] for i in range(p)) == dY[j]
+            check(sum(N[i][j] for i in range(p)) == del_ * D, 'sum(N[i][j] for i in range(p)) == del_ * D')
+            check(sum(U[i][j] for i in range(p)) == 0 and sum(F[i][j] for i in range(p)) == 0, 'sum(U[i][j] for i in range(p)) == 0 and sum(F[i][j] for i in range(p)) == 0')
+            check(sum(dX[i] * U[i][j] for i in range(p)) == W, 'sum(dX[i] * U[i][j] for i in range(p)) == W')
+            check(sum(dX[i] * F[i][j] for i in range(p)) == 1, 'sum(dX[i] * F[i][j] for i in range(p)) == 1')
+            check(sum(Del[i][j] for i in range(p)) == dY[j], 'sum(Del[i][j] for i in range(p)) == dY[j]')
         for i in range(p):
             for j in range(p):
                 ir = (i, j) in sr
@@ -713,13 +788,13 @@ def verify_infinite_family(path: pathlib.Path):
                 u_hi = 2 * DW - (2 * (N[i][j] * W + Del[i][j]) + D * abs(v) + 2 * h * abs(ev))
                 min_ulo = min(min_ulo, u_lo)
                 min_uhi = min(min_uhi, u_hi)
-                assert sl_lo >= 1 and sl_hi >= 1 and u_lo >= 0 and u_hi >= 0
+                check(sl_lo >= 1 and sl_hi >= 1 and u_lo >= 0 and u_hi >= 0, 'sl_lo >= 1 and sl_hi >= 1 and u_lo >= 0 and u_hi >= 0')
 
-    assert min_sl == cert["min_cell_sl"] == 1
-    assert min_ulo == cert["min_unif_lo"] == 1
-    assert min_uhi == cert["min_unif_hi"] == 4
-    assert max_vu == cert["max_vu"] == 69
-    assert max_ef == cert["max_ef"] == 1
+    check(min_sl == cert["min_cell_sl"] == 1, 'min_sl == cert["min_cell_sl"] == 1')
+    check(min_ulo == cert["min_unif_lo"] == 1, 'min_ulo == cert["min_unif_lo"] == 1')
+    check(min_uhi == cert["min_unif_hi"] == 4, 'min_uhi == cert["min_unif_hi"] == 4')
+    check(max_vu == cert["max_vu"] == 69, 'max_vu == cert["max_vu"] == 69')
+    check(max_ef == cert["max_ef"] == 1, 'max_ef == cert["max_ef"] == 1')
 
     blocks = []
     for b, p, dX, dY, sX, sY in [
@@ -736,17 +811,17 @@ def verify_infinite_family(path: pathlib.Path):
             cu = -dY[j] ** 2 - sY[j] - sum(Del[i][j] * dX[i] for i in range(p))
             blocks.append({"grp": f"Y{b}", "idx": j, "d": dY[j], "T": Tu, "c": cu})
     blocks.sort(key=lambda x: x["T"])
-    assert blocks == cert["sorted_blocks"], "Recomputed sorted_blocks disagrees with stored sorted_blocks!"
+    check(blocks == cert["sorted_blocks"], "Recomputed sorted_blocks disagrees with stored sorted_blocks!")
 
     min_slope = min(blocks[i + 1]["T"] - blocks[i]["T"] - D for i in range(len(blocks) - 1))
     min_gap_unif = min(
         (blocks[i + 1]["T"] - blocks[i]["T"]) * W + (blocks[i + 1]["c"] - blocks[i]["c"]) - (DW + 2 * h)
         for i in range(len(blocks) - 1)
     )
-    assert min_slope == cert["min_block_slope"] == 1
-    assert min_gap_unif == cert["min_block_gap_unif"] == 1
-    assert sum(b["T"] for b in blocks) == 3 * 442 * D == 271830
-    assert sum(b["c"] for b in blocks) == -3 * 168 == -504
+    check(min_slope == cert["min_block_slope"] == 1, 'min_slope == cert["min_block_slope"] == 1')
+    check(min_gap_unif == cert["min_block_gap_unif"] == 1, 'min_gap_unif == cert["min_block_gap_unif"] == 1')
+    check(sum(b["T"] for b in blocks) == 3 * 442 * D == 271830, 'sum(b["T"] for b in blocks) == 3 * 442 * D == 271830')
+    check(sum(b["c"] for b in blocks) == -3 * 168 == -504, 'sum(b["c"] for b in blocks) == -3 * 168 == -504')
     print(f"  OK symbolic certificate: D={D}, W={W} (DW={DW}), 50 blocks exact, min_slope={min_slope}, min_gap_unif={min_gap_unif}")
     print("  OK for ALL s >= 0 (k = 14555*(s+1)): n=50k, r=19k (odd & even!), |E|=475k^2, T=442k^2-168k < (442/475)|E|")
 

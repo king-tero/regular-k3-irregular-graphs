@@ -6,31 +6,45 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   python-and-audit:
     name: Python verifier, C++ build, and Lean hygiene audit
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Verify all 24 witnesses, balanced symbolic certificate, full-matrix A^3/2 tests, and G_0/G_1
-        run: python3 verify_k3.py
+      - name: Verify all 24 witnesses, crossing/monochromatic cuts, symbolic certificate, A^3/2 tests, and G_0/G_1 (-B and -BO)
+        run: |
+          set -euo pipefail
+          python3 -B -W error verify_k3.py > verify_B.log
+          python3 -BO -W error verify_k3.py > verify_BO.log
+          cat verify_B.log
+          diff -u <(sed -E 's/[0-9]+\.[0-9]+s/TIME/g' verify_B.log) <(sed -E 's/[0-9]+\.[0-9]+s/TIME/g' verify_BO.log)
 
-      - name: Tokenized Lean hygiene audit (no sorry/admit/axiom/native_decide/unsafe/set_option/...)
+      - name: Tokenized Lean hygiene audit and Checks.lean coverage check
         run: |
           python3 - <<'EOF'
-          import pathlib, re
+          import ast, pathlib, re
+
+          # Confirm verify_k3.py contains zero Python assert statements (safe under -BO)
+          tree = ast.parse(pathlib.Path("verify_k3.py").read_text(encoding="utf-8"))
+          assert not any(isinstance(n, ast.Assert) for n in ast.walk(tree)), "verify_k3.py contains assert"
 
           FORBIDDEN = {
               "sorry", "sorryAx", "admit", "axiom", "native_decide",
               "unsafe", "partial", "implemented_by", "extern", "csimp",
               "opaque", "set_option", "macro", "macro_rules", "elab",
               "syntax", "notation", "notation3", "infix", "infixl",
-              "infixr", "prefix", "postfix",
+              "infixr", "prefix", "postfix", "MeasureTheory",
           }
 
           def strip_lean_comments_and_strings(src: str) -> str:
@@ -57,7 +71,6 @@ jobs:
                       i += 1
                       out.append(" ")
                   elif src[i] == "'" and (i == 0 or not (src[i-1].isalnum() or src[i-1] in "_'")):
-                      # Lean character literal (e.g. '"' or '\n'), distinct from identifier primes
                       j = i + 2 if (i + 1 < n and src[i+1] == "\\") else i + 1
                       if j + 1 < n and src[j+1] == "'":
                           i = j + 2
@@ -69,51 +82,22 @@ jobs:
               assert depth == 0, "Unclosed block comment"
               return "".join(out)
 
-          for fn in ["GeneralTheorems.lean", "RefutationOpenProblem2.lean", "InfiniteFamily.lean"]:
-              code = strip_lean_comments_and_strings(pathlib.Path(fn).read_text())
+          for fn in ["Defs.lean", "GeneralTheorems.lean", "RefutationOpenProblem2.lean", "InfiniteFamily.lean"]:
+              code = strip_lean_comments_and_strings(pathlib.Path(fn).read_text(encoding="utf-8"))
               toks = set(re.findall(r"[A-Za-z_][A-Za-z0-9_']*", code))
               hits = sorted(toks & FORBIDDEN)
               assert not hits, f"Forbidden tokens in {fn}: {hits}"
               assert "+native" not in code, f"Forbidden +native in {fn}"
               print(f"OK {fn}: clean (0 forbidden tokens)")
-          EOF
 
-      - name: Build C++17 VNS solver (strict warnings)
-        run: |
-          g++ -O3 -std=c++17 -pthread -Wall -Wextra -Werror k3_vns_pro.cpp -o k3_vns_pro
-          # Quick CLI validation sanity checks (explicitly enforced under bash -e)
-          if ./k3_vns_pro minT 1 1 65 9; then exit 1; fi
-          if ./k3_vns_pro minT 1 1 21 9; then exit 1; fi
+          # Confirm Checks.lean guards all 17 exported theorems against standard axioms only
+          checks_src = pathlib.Path("Checks.lean").read_text(encoding="utf-8")
+          checks_code = strip_lean_comments_and_strings(checks_src)
+          checks_toks = set(re.findall(r"[A-Za-z_][A-Za-z0-9_']*", checks_code))
+          checks_hits = sorted(checks_toks & FORBIDDEN)
+          assert not checks_hits, f"Forbidden tokens in Checks.lean: {checks_hits}"
+          assert "+native" not in checks_code, "Forbidden +native in Checks.lean"
 
-  lean-verify:
-    name: Lean 4 + Mathlib kernel verification
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install elan and pinned Lean toolchain
-        run: |
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
-
-      - name: Fetch prebuilt Mathlib cache
-        run: lake exe cache get
-
-      - name: Build all Lean 4 targets (--wfail) and verify all 17 axiom signatures
-        run: |
-          set -o pipefail
-          # Build sequentially to keep peak RAM well under runner limits
-          {
-            lake build --wfail GeneralTheorems
-            lake build --wfail RefutationOpenProblem2
-            lake build --wfail InfiniteFamily
-          } 2>&1 | tee lean_build.log
-          # Confirm all 17 exported theorems depend ONLY on standard Lean axioms
-          # (Lake may wrap long axiom lists across multiple lines)
-          python3 - <<'EOF'
-          import pathlib, re
-          log = pathlib.Path("lean_build.log").read_text()
           expected = {
               "RegularK3Irregular.isRegular_and_isK3Irregular_compl",
               "RegularK3Irregular.order_window_of_triangles_le_edges",
@@ -133,14 +117,55 @@ jobs:
               "RegularK3Irregular.infinitely_many_counterexamples",
               "RegularK3Irregular.unbounded_edge_triangle_deficit",
           }
-          matches = re.findall(r"'([^']+)' depends on axioms: \[([^\]]+)\]", log, flags=re.S)
           allowed = {"propext", "Classical.choice", "Quot.sound"}
+          pat = re.compile(
+              r"/--\s*info:\s*'([^']+)' depends on axioms:\s*\[([^\]]+)\]\s*-/\s*#guard_msgs in\s*#print axioms (\S+)",
+              re.S,
+          )
           seen = set()
-          for thm, raw in matches:
+          for thm1, raw, thm2 in pat.findall(checks_src):
+              assert thm1 == thm2, f"Guard mismatch: {thm1} vs {thm2}"
               axs = {a.strip() for a in raw.split(",") if a.strip()}
-              print(f"  OK {thm}: {sorted(axs)}")
-              assert axs <= allowed, f"Non-standard axioms for {thm}: {axs - allowed}"
-              seen.add(thm)
-          assert seen == expected, f"Mismatch: missing={expected - seen}, extra={seen - expected}"
-          print(f"ALL {len(seen)} EXPORTED THEOREMS VERIFIED WITH STANDARD AXIOMS ONLY.")
+              assert axs <= allowed, f"Non-standard axioms guarded for {thm1}: {axs - allowed}"
+              seen.add(thm1)
+          assert seen == expected, f"Mismatch in Checks.lean: missing={expected - seen}, extra={seen - expected}"
+          print(f"OK Checks.lean: all {len(seen)} #guard_msgs axiom checks cover standard axioms only")
           EOF
+
+      - name: Build C++17 VNS solver (strict warnings)
+        run: |
+          g++ -O3 -std=c++17 -pthread -Wall -Wextra -Werror k3_vns_pro.cpp -o k3_vns_pro
+          # Quick CLI validation sanity checks (explicitly enforced under bash -e)
+          if ./k3_vns_pro minT 1 1 65 9; then exit 1; fi
+          if ./k3_vns_pro minT 1 1 21 9; then exit 1; fi
+
+  lean-verify:
+    name: Lean 4 + Mathlib kernel verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install elan and pinned Lean toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+
+      - name: Fetch prebuilt Mathlib cache
+        run: lake exe cache get
+
+      - name: Build all Lean 4 targets (autoImplicit=false, warningAsError=true) and run leanchecker
+        run: |
+          set -euo pipefail
+          # Build sequentially to keep peak RAM low; Checks verifies all 3 rfl unfoldings,
+          # all 17 exact top-level signatures, and all 17 #guard_msgs axiom checks.
+          lake build Defs
+          lake build GeneralTheorems
+          lake build InfiniteFamily
+          lake build RefutationOpenProblem2
+          lake build Checks
+          # `leanchecker --fresh` accepts a single module and replays its full transitive closure.
+          # Checks imports Defs, GeneralTheorems, InfiniteFamily, and RefutationOpenProblem2.
+          lake env leanchecker --fresh Checks

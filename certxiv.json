@@ -1,0 +1,6 @@
+{
+  "checks": [
+    {"run": "verify_k3.py", "timeout_seconds": 120}
+  ],
+  "lean": ["."]
+}

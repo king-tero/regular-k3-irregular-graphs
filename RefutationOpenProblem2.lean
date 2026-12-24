@@ -1,4 +1,7 @@
-import Mathlib
+import Defs
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # Formal Verification of All 24 Small-Regularity Witnesses and the `(22, 9)` Graph
@@ -36,38 +39,7 @@ open SimpleGraph Finset
 
 namespace RegularK3Irregular
 
-/-! ### Standard Definitions -/
-
-/-- The `K₃`-degree (triangle-degree) of a vertex `v` in a finite simple graph `G`:
-the number of triangles (`3`-cliques) of `G` that contain `v`. -/
-def triangleDegree {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) : ℕ :=
-  ((G.cliqueFinset 3).filter (fun s => v ∈ s)).card
-
-/-- A finite simple graph `G` is `K₃`-irregular (triangle-distinct) if every vertex
-belongs to a pairwise distinct number of triangles. -/
-def IsK3Irregular {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] : Prop :=
-  Function.Injective (triangleDegree G)
-
 /-! ### General Verification Lemmas -/
-
-/-- Double-counting triangles by vertices: `∑ v, triangleDegree G v = 3 * T(G)`. -/
-theorem sum_triangleDegree_eq_three_mul_card_triangles {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] :
-    (∑ v : V, triangleDegree G v) = 3 * (G.cliqueFinset 3).card := by
-  unfold triangleDegree
-  have hdouble := Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
-    (r := fun (v : V) (s : Finset V) => v ∈ s) (s := Finset.univ) (t := G.cliqueFinset 3)
-  simp only [Finset.bipartiteAbove, Finset.bipartiteBelow] at hdouble
-  rw [hdouble]
-  have h3 : ∀ s ∈ G.cliqueFinset 3, (Finset.univ.filter (fun v => v ∈ s)).card = 3 := by
-    intro s hs
-    have hfilt : Finset.univ.filter (fun v => v ∈ s) = s := by
-      ext x; simp
-    rw [hfilt]
-    exact (SimpleGraph.mem_cliqueFinset_iff.mp hs).2
-  rw [Finset.sum_congr rfl h3, Finset.sum_const, smul_eq_mul, mul_comm]
 
 /-- Count unordered adjacent pairs inside a duplicate-free list `l` (counting each pair once
 in list order: `u` precedes `w` in `l` and `adj u w = true`). -/
@@ -8278,13 +8250,5 @@ theorem exists_highlighted_witnesses :
    ⟨ce50r21Graph, ce50r21Graph_decAdj, ce50r21_connected, ce50r21_regular, ce50r21_k3Irregular,
     ce50r21_card_edges, ce50r21_card_triangles, ce50r21_deficit_eq_81,
     ce50r21_has_triangle_free_vertex⟩⟩
-
-#print axioms counterexample_24_9
-#print axioms not_always_triangles_gt_edges
-#print axioms not_always_triangles_ge_edges
-#print axioms strict_counterexamples_regularities_9_to_25
-#print axioms all_twentyfour_witnesses
-#print axioms exists_22_9_with_12_regular_complement
-#print axioms exists_highlighted_witnesses
 
 end RegularK3Irregular
